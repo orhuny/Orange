@@ -49,6 +49,14 @@ class FakeAudioContext {
 
     createBiquadFilter() { return this.node({ type: 'lowpass', frequency: param(350), Q: param(1), gain: param(0) }); }
 
+    createWaveShaper() { return this.node({ curve: null, oversample: 'none' }); }
+
+    createConvolver() { return this.node({ buffer: null }); }
+
+    createDynamicsCompressor() {
+        return this.node({ threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003), release: param(0.25) });
+    }
+
     createBuffer(channels, length, sampleRate = this.sampleRate) {
         const data = Array.from({ length: channels }, () => new Float32Array(length));
         return { sampleRate, length, duration: length / sampleRate, numberOfChannels: channels, getChannelData: (c) => data[c] };
@@ -77,6 +85,21 @@ function manifest() {
     return { cues };
 }
 
+/** Sugar Orchard's manifest: a tumble slot's cues, one take each (three for pop-1). */
+function tumbleManifest() {
+    const cues = {};
+    for (const cue of ['spin', 'land', 'win-0', 'win-1', 'win-2', 'win-3', 'win-4', 'pop-1', 'pop-2', 'pop-3', 'buzz', 'flame', 'scatter',
+        'star', 'stars', 'multiply', 'retrigger', 'fs-start', 'fs-end', 'big-big', 'big-mega', 'big-epic', 'big-max', 'tick', 'big-end',
+        'click', 'intro']) cues[cue] = [take(cue)];
+    cues['pop-1'].push(take('pop-1-2'), take('pop-1-3'));
+    // The build-up: from 0.05 s, peaking at 0.6 s
+    cues.build = [take('build', { offset: 0.05, end: 0.9, peak: 0.6 })];
+    cues['music-base'] = [take('music-base', { loop: { start: 1, end: 9, fade: 0.5 } })];
+    cues['music-free'] = [take('music-free', { loop: { start: 1, end: 9, fade: 0.5 } })];
+    cues.bed = [take('bed', { loop: { start: 0, end: 8, fade: 2, curve: 'power' } })];
+    return { cues };
+}
+
 const settle = async () => {
     for (let i = 0; i < 60; i++) await new Promise((r) => setTimeout(r, 0));
 };
@@ -87,6 +110,7 @@ let fetched;
 beforeAll(async () => {
     await import('../../public/js/orange/sound-files.js');
     await import('../../public/js/orange/sound-riviera.js');
+    await import('../../public/js/orange/sound-orchard.js');
 });
 
 beforeEach(() => {
@@ -294,5 +318,98 @@ describe('Tutti Frutti before or without its recordings', () => {
         expect(synthesised()).toBeGreaterThan(0);
         background.stop();
         vi.useRealTimers();
+    });
+});
+
+describe('a tumble slot with its recorded sound (Sugar Orchard)', () => {
+    let pack;
+
+    beforeEach(async () => {
+        pack = window.OrangeSound.orchard(ctx, ctx.createGain(), { files: tumbleManifest() });
+        await settle();
+        ctx.started = [];
+    });
+
+    const plays = (name, arg) => {
+        ctx.started = [];
+        pack.sfx(name, arg);
+        return played();
+    };
+
+    it('plays a tumble by its pay, a return of the stake or less only as a neutral tally', () => {
+        expect(plays('win', { chain: 0, x: 0.5, lead: 1 })).toEqual(['win-0']);
+        expect(plays('win', { chain: 0, x: 1, lead: 1 })).toEqual(['win-0']);
+        expect(plays('win', { chain: 0, x: 1.5, lead: 1 })).toEqual(['win-1']);
+        expect(plays('win', { chain: 0, x: 3, lead: 1 })).toEqual(['win-2']);
+        expect(plays('pop', { chain: 0, x: 1.5 })[0]).toMatch(/^pop-1(-[23])?$/); // any of its three takes
+        expect(plays('pop', { chain: 0, x: 3 })).toEqual(['pop-2']);
+        expect(plays('pop', { chain: 0, x: 12 })).toEqual(['pop-3']);
+        expect(['big', 'mega', 'epic', 'max'].map((tier) => plays('big', tier)[0])).toEqual(['big-big', 'big-mega', 'big-epic', 'big-max']);
+        expect(synthesised()).toBe(0);
+    });
+
+    it('builds up to the burst of a 5× win: its peak lands when the burst does', () => {
+        ctx.currentTime = 10;
+        expect(plays('win', { chain: 0, x: 7, lead: 1.4 })).toEqual(['win-3', 'build']);
+
+        const build = ctx.started[1];
+        // Cut 40 ms after its peak (0.6 s), started so that it ends at the burst, 1.4 s on
+        expect(build.offset).toBeCloseTo(0.05);
+        expect(build.duration).toBeCloseTo(0.59);
+        expect(build.startAt + build.duration).toBeCloseTo(11.4);
+
+        // With less time than the build-up lasts, it starts at once, skipping its beginning
+        plays('win', { chain: 0, x: 12, lead: 0.3 });
+        const short = ctx.started[1];
+        expect(short.startAt).toBe(10);
+        expect(short.offset).toBeCloseTo(0.34);
+        expect(short.startAt + short.duration).toBeCloseTo(10.3);
+    });
+
+    it('plays a tumble later in a chain higher, and each scatter higher', () => {
+        const rate = (name, arg) => {
+            ctx.started = [];
+            pack.sfx(name, arg);
+            return ctx.started[0].playbackRate.value;
+        };
+
+        expect(rate('win', { chain: 2, x: 3, lead: 1 })).toBeGreaterThan(rate('win', { chain: 0, x: 3, lead: 1 }));
+        expect(rate('pop', { chain: 3, x: 3 })).toBeGreaterThan(rate('pop', { chain: 1, x: 3 }));
+        expect(rate('scatter', 4)).toBeGreaterThan(rate('scatter', 3));
+    });
+
+    it('sends a swarm of bees for many winners, and plays the rest of the moments', () => {
+        expect(plays('buzz', 3)).toEqual(['buzz', 'buzz', 'buzz']);
+        for (const [name, cue] of [['flame', 'flame'], ['star', 'star'], ['stars', 'stars'], ['multiply', 'multiply'], ['retrigger', 'retrigger'],
+            ['fsStart', 'fs-start'], ['fsEnd', 'fs-end'], ['tick', 'tick'], ['bigEnd', 'big-end'], ['click', 'click'], ['intro', 'intro'],
+            ['spin', 'spin'], ['land', 'land']]) {
+            expect(plays(name, 1)).toEqual([cue]);
+        }
+    });
+
+    it("plays the recordings past the synth's compressor, through a clipper that is exact below -2 dBFS", () => {
+        pack.sfx('win', { chain: 0, x: 3, lead: 1 });
+        const shaper = ctx.started[0].dest.dest.dest.dest; // the take's gain → the bus → into the clipper → the shaper
+        const curve = shaper.curve;
+        const level = (i) => 1.5 * (i / 1024 - 1); // what curve point i stands for, at the speakers
+
+        for (const i of [0.5, 0.75, -0.5, -0.79].map((v) => Math.round((v / 1.5 + 1) * 1024))) {
+            expect(curve[i]).toBeCloseTo(level(i), 6);
+        }
+        expect(curve[2048]).toBeLessThan(1);
+        expect(curve[2048]).toBeGreaterThan(0.95);
+        expect(curve[0]).toBeCloseTo(-curve[2048], 6);
+    });
+
+    it("plays the day's music over the orchard, the night's in free spins", async () => {
+        const background = pack.ambience();
+        await settle();
+        const loops = () => ctx.started.filter((n) => n.loop);
+
+        expect(loops()).toHaveLength(2);
+        background.intensity(1);
+        expect(loops()).toHaveLength(3);
+        background.stop();
+        expect(loops().every((n) => n.stopped)).toBe(true);
     });
 });

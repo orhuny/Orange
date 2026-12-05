@@ -65,7 +65,16 @@
             if (m > off) last = i;
         }
         const l = loudness(await kweight(buf));
+        // The loudest 50 ms, by its middle: where a build-up peaks
+        const step = Math.floor(0.05 * sr);
+        let loudest = { at: 0, e: -1 };
+        for (let a = 0; a + step <= buf.length; a += Math.floor(step / 2)) {
+            let e = 0;
+            for (const d of chans) for (let i = a; i < a + step; i++) e += d[i] * d[i];
+            if (e > loudest.e) loudest = { at: a, e };
+        }
         return {
+            loudest: round((loudest.at + step / 2) / sr, 3),
             duration: round(buf.length / sr, 3),
             lead: round(Math.max(0, first) / sr, 3), // silence before the sound starts (under -50 dBFS)
             end: round((last + 1) / sr, 3), // where its tail falls under -60 dBFS

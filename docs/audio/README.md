@@ -3,7 +3,7 @@
 Audience: whoever generates the sound for our games, and the developer who builds it in. Every prompt in the docs below is complete; copy it as is.
 
 **Status (2026-12-05):**
-- **Tutti Frutti is recorded and plays its files.**
+- **Tutti Frutti and Sugar Orchard are recorded and play their files.**
 - Every other game still synthesises its sound in code (`public/js/orange/sound-*.js`).
 - A game plays a delivered file where one exists and its synthesised sound for anything missing, so a game can be delivered a few sounds at a time.
 - Each other game's pack needs the same small change Tutti Frutti's got (see [building them in](#for-the-developer-building-them-in)).
@@ -78,7 +78,7 @@ All four slots play the same set of moments, so their prompt docs list the same 
 | `bed` | 20 s, loop | the ambience under everything |
 | `music-base`, `music-free` | 60 to 90 s | the music in the base game and in free spins |
 
-Sugar Orchard and Trident of Poseidon play effects only today: their themes have music off. Their loops are written so that music can be turned on later; generate them last.
+Trident of Poseidon plays effects only today: its theme has music off. Its loops are written so that music can be turned on later; generate them last. Sugar Orchard's music came with its delivery and is on.
 
 ## For the developer: building them in
 
@@ -98,12 +98,11 @@ Tutti Frutti is the worked example. Every step needs Node 22+ and Google Chrome 
    - its gain, so each take is levelled on its own and the game can rotate them;
    - its loop.
 5. **Theme:** add `'audio' => '{game}'` in `theme.php`. The slot page turns `audio.json` into versioned urls, loads `public/js/orange/sound-files.js` and hands the manifest to the pack.
-6. **Pack:** map the pack's `sfx(name, arg)` calls to cues, as `recorded()` in `sound-riviera.js` does:
-   - pick the tier by the win's size;
-   - set the pitch per column, scatter or count by playback rate;
-   - pick the take.
-
-   It falls back to the synth whenever a cue has no file, or the file isn't decoded yet. `ambience()` loops the music and the bed, and crossfades the music when the intensity changes.
+6. **Pack:** map the pack's `sfx(name, arg)` calls to cues, falling back to the synth whenever a cue has no file or isn't decoded yet. `sound-files.js` does most of it:
+   - `files.tumble(out)` maps a tumble slot's calls to cues. It picks the tier by the win's size, plays the build-up so that its peak lands on the burst, and sets the pitch per column, chain step, scatter or count. Sugar Orchard uses it as it is; Trident and the Titan only add their own effects in front of it.
+   - `files.music(out, { fallback })` is a pack's `ambience()`: the songs over the bed, crossfaded when the intensity changes.
+   - `files.output(master)` is a bus straight to the master through a soft clipper, exact below −2 dBFS. Use it where the synth runs through a compressor: Web Audio's compressor dulls recorded transients well under its threshold.
+   - Tutti Frutti, a lines game, maps its own calls (`recorded()` in `sound-riviera.js`).
 
 Notes:
 - Tonal one-shots (`land`, `scatter`, `tick`, `line`, `amore`) are generated once; the game shifts their pitch.

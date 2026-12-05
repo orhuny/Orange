@@ -11,6 +11,7 @@
  * The files are served as delivered (no re-encoding, so no ffmpeg). What playing them needs is in
  * audio.json, per take:
  * - offset and end: where the sound starts (its leading silence skipped) and where its tail ends;
+ * - peak: its loudest moment (s), where a build-up is cut to land on its burst;
  * - gain (dB): brings the take to its cue's target loudness at the speakers. Every take of a cue
  *   is levelled on its own, so the game can rotate them;
  * - loop (music and ambience): the loop's start and end, and how long the end is crossfaded
@@ -19,6 +20,7 @@
  * The config ({game}.json):
  * - chain: the dB between a file and the speakers on each bus (the pack's bus gain and the page's
  *   master), so targets are what the player hears;
+ * - ceiling (dBFS, default -1): no take's peak goes above it at the speakers, whatever its target;
  * - cues: { target, measure ('mmax' the loudest 400 ms, the default for effects, or 'lufs'
  *   integrated, for loops), bus ('sfx' or 'music'), loop }.
  * Targets started from the synthesised pack's measured levels, so the mix stays as it was.
@@ -62,17 +64,23 @@ try {
         for (const file of takesOf(cue)) {
             const m = await chrome.evaluate(`measureAudio(${JSON.stringify(fs.readFileSync(path.join(rawDir, file)).toString('base64'))})`);
             const level = spec.measure === 'lufs' ? m.lufs : m.mmax;
-            const gain = round(spec.target - level - config.chain[spec.bus ?? 'sfx'], 1);
+            const chain = config.chain[spec.bus ?? 'sfx'];
+            // To its target, but its peak no higher than the ceiling at the speakers (-1 dBFS)
+            const ceiling = config.ceiling ?? -1;
+            let gain = round(spec.target - level - chain, 1);
+            if (m.peak + gain + chain > ceiling) {
+                const capped = round(ceiling - m.peak - chain, 1);
+                console.warn(`${file}: held ${round(gain - capped, 1)} dB under its target, so its peak stays at ${ceiling} dBFS`);
+                gain = capped;
+            }
             const take = spec.loop
                 ? { file, gain, loop: spec.loop }
                 // Keep 5 ms before the first sound, so its attack stays whole
-                : { file, offset: round(Math.max(0, m.lead - 0.005), 3), end: round(Math.min(m.duration, m.end + 0.02), 3), gain };
+                : { file, offset: round(Math.max(0, m.lead - 0.005), 3), end: round(Math.min(m.duration, m.end + 0.02), 3), gain, peak: m.loudest };
             if (spec.loop && spec.loop.end + (spec.loop.fade ?? 0) > m.duration) {
                 console.error(`${file}: the loop's end and crossfade pass the file's end (${m.duration} s)`);
                 problems++;
             }
-            const peakAtSpeakers = m.peak + gain + config.chain[spec.bus ?? 'sfx'];
-            if (peakAtSpeakers > -3) console.warn(`${file}: peaks at ${round(peakAtSpeakers, 1)} dBFS at the speakers`);
             console.log(`${file.padEnd(16)} ${String(m.duration).padStart(6)} s  ${spec.measure ?? 'mmax'} ${String(level).padStart(6)}  gain ${String(gain).padStart(5)} dB${take.offset ? `  skip ${take.offset} s` : ''}`);
             fs.copyFileSync(path.join(rawDir, file), path.join(outDir, file));
             takes.push(take);

@@ -294,9 +294,11 @@ it('serves the slot page with its theme, paytable and the shared bridge', functi
         ->assertSee('"paytable":', false)
         ->assertSee('"features":{"ante":true,"buy":false}', false)
         ->assertDontSee('"tables":', false)
-        // No recorded sound (public/audio/sugar-orchard/): the pack synthesises it all.
-        ->assertSee('"audio":null', false)
-        ->assertDontSee('sound-files.js', false);
+        // Its recorded sound (public/audio/sugar-orchard/) and the player for it, with music.
+        ->assertSee('sound-files.js', false)
+        ->assertSee('audio\/sugar-orchard\/win-0.mp3?v=', false)
+        ->assertSee('audio\/sugar-orchard\/music-base.mp3?v=', false)
+        ->assertSee('"music":true', false);
     get('/games/slot?game=nope')->assertNotFound();
 });
 

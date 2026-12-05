@@ -33,6 +33,11 @@ foreach ($names as $letter => [$name, $colour]) {
 
 return [
     'sound' => 'orchard',
+    // Recorded sound: public/audio/sugar-orchard/ (audio.json), built by scripts/audio/build.mjs.
+    // The pack plays a cue's recording once it is decoded, its synthesised sound until then.
+    'audio' => 'sugar-orchard',
+    // Background music: the recorded orchard tunes (day and, in free spins, night) over the orchard.
+    'music' => true,
     'logo' => $img('logo.webp'),
     'backgrounds' => [
         'day' => ['landscape' => $img('bg-day-landscape.webp'), 'portrait' => $img('bg-day-portrait.webp')],

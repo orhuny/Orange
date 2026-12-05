@@ -2,9 +2,9 @@
  * "Sugar Orchard" sound pack for the slot: sunny and sweet. A little orchard band (marimba,
  * pizzicato strings, a glockenspiel tune, upright-ish bass, shaker and claps) plays the
  * background; the effects are wooden thunks, juicy pops, chimes, bells and fanfares.
- * All synthesised, same shape as the crash packs:
+ * Same shape as the other packs:
  *
- *   const pack = window.OrangeSound.orchard(ctx, master);
+ *   const pack = window.OrangeSound.orchard(ctx, master, { files: theme.audio });
  *   pack.sfx('pop');                    // spin | land | win | buzz | flame | pop | scatter | star | stars |
  *                                       // multiply | retrigger | fsStart | fsEnd | big | tick | bigEnd | click | intro
  *   pack.sfx('scatter', 3);             // the third scatter: each one rings higher
@@ -15,6 +15,11 @@
  *   bg.intensity(1);                    // 0 base game · 1 free spins
  *
  * The music schedules ahead on the audio clock (bg.schedule() runs every 250 ms).
+ *
+ * Recorded sound (docs/audio/sugar-orchard-prompts.md, built into public/audio/sugar-orchard/ by
+ * scripts/audio/build.mjs, played by sound-files.js): a cue plays its recording once that is
+ * decoded (sound-files.js tumble()), and the synthesised one until then, or without files. The
+ * recordings go straight to the master, past the synth's compressor (they have their own dynamics).
  */
 (function () {
     'use strict';
@@ -45,9 +50,14 @@
     const STEP = [0.144, 0.123];
     const LEVEL = { sfx: 2.0, ambience: 1.6 };
 
-    function orchard(ctx, master) {
+    function orchard(ctx, master, options = {}) {
         let reverbIn = null;
         let effects = null;
+        const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
+        let recorded = null;
+
+        /** A bus for the recordings: past the synth's compressor, through sound-files' soft clipper. */
+        const filesOut = () => files.output(master);
 
         const white = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
         {
@@ -355,6 +365,11 @@
         }
 
         function sfx(name, arg = 0) {
+            if (files) recorded ??= files.tumble(filesOut());
+            if (!recorded || !recorded(name, arg)) synth(name, arg);
+        }
+
+        function synth(name, arg = 0) {
             const t = ctx.currentTime + 0.01;
             const bus = effectsBus();
             const opts = arg && typeof arg === 'object' ? arg : {}; // 'win' and 'pop' take { chain, x, lead }
@@ -538,7 +553,12 @@
 
         // ---- The background band ----
 
+        /** The recorded music over the orchard (files.music), or the synthesised band. */
         function ambience() {
+            return files ? files.music(filesOut(), { fallback: band }) : band();
+        }
+
+        function band() {
             const nodes = [];
             const keep = (n) => (nodes.push(n), n);
             const t0 = ctx.currentTime;

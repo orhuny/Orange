@@ -329,44 +329,7 @@
             const out = ctx.createGain();
             out.gain.value = LEVEL.music;
             out.connect(master);
-            let level = 0;
-            let running = true;
-            let song = null;
-            let bed = null;
-            let fallback = null;
-            const songFor = (l) => (l ? 'music-free' : 'music-base');
-            files.ready(['music-base', 'music-free'])
-                .then(() => files.ready(['bed']).catch(() => {}))
-                .then(() => {
-                    if (!running) return;
-                    bed = files.loop('bed', { out, fadeIn: 2 });
-                    song = files.loop(songFor(level), { out, fadeIn: 1.5 });
-                }, () => {
-                    if (!running) return;
-                    fallback = synthAmbience();
-                    fallback.intensity(level);
-                });
-            return {
-                stop() {
-                    running = false;
-                    song?.stop(0.6);
-                    bed?.stop(0.6);
-                    fallback?.stop();
-                },
-                intensity(v) {
-                    const next = num(v) > 0 ? 1 : 0;
-                    if (next === level) return;
-                    level = next;
-                    fallback?.intensity(level);
-                    if (song) {
-                        song.stop(1.5);
-                        song = files.loop(songFor(level), { out, fadeIn: 1.5 });
-                    }
-                },
-                schedule() {
-                    fallback?.schedule();
-                },
-            };
+            return files.music(out, { fallback: synthAmbience });
         }
 
         // The synthesised lounge groove: 112 bpm in eighths. The base: a bossa bass (root and

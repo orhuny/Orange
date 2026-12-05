@@ -4,6 +4,14 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 
 Delivery: `storage/app/audio/sugar-orchard/`.
 
+**Status (2026-12-05): delivered and in the game.**
+- **Delivered:** all 31 sounds, generated with ElevenLabs. They are in `storage/app/audio/sugar-orchard/`; `sources.json` records each file's original name.
+- **Built:** `node scripts/audio/build.mjs sugar-orchard` builds them into `public/audio/sugar-orchard/`. The levels (from the synthesised pack's own, which is louder than Tutti Frutti's) and the loop points are in `scripts/audio/sugar-orchard.json`.
+- **To redo a sound:** regenerate it with its prompt below, replace the file, and rerun the build.
+- **Music is on now:** its theme had effects only until the music came. The day's tune loops 8 bars (18.5 s at 104 BPM; it fades out from 28 s). The night's tune loops 12 bars (23.6 s).
+- **`pop-3`:** very spiky, so it plays 3 dB under its target to keep its peak at −1 dBFS. A take with a softer attack could be louder.
+- **The build-up** peaks at 0.65 s; the game cuts it there and lands that peak on the burst.
+
 **The game:** a 6×5 pay-anywhere slot with tumbles, set in a candy orchard at golden hour. Fruit and sweets burst in a sugar-frost explosion when they win. The host is the Queen Bee, and her worker bees fly out to the winners. Multipliers are candy stars. The scatter is a gift basket. Free spins are the orchard at night, with lanterns and fireflies.
 
 **The sound:** sweet, sunny and charming, a storybook candy world. A little orchard band plays: marimba, pizzicato strings, a glockenspiel tune, warm upright bass, shaker and claps. The effects are soft wooden thunks, juicy pops, crunchy sugar, glassy chimes, bells and fanfares.
