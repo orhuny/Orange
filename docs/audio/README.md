@@ -3,7 +3,7 @@
 Audience: whoever generates the sound for our games, and the developer who builds it in. Every prompt in the docs below is complete; copy it as is.
 
 **Status (2026-12-05):**
-- **Every game is recorded and plays its files, and so does the Majestic Games intro**, except Dice, which has no sound at all yet. Lucky Duck has one of its four music loops so far.
+- **Every game is recorded and plays its files, and so does the Majestic Games intro**, except Dice, which has no sound at all yet.
 - Every other game still synthesises its sound in code (`public/js/orange/sound-*.js`).
 - A game plays a delivered file where one exists and its synthesised sound for anything missing, so a game can be delivered a few sounds at a time.
 - Each other game's pack needs the same small change Tutti Frutti's got (see [building them in](#for-the-developer-building-them-in)).

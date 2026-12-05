@@ -8,7 +8,7 @@ it("reads a game's built sound, every take with a versioned url", function (): v
     $manifest = GameAudio::manifest('lucky-duck');
 
     expect($manifest)->not->toBeNull()
-        ->and($manifest['cues'])->toHaveKeys(['tick', 'bet', 'start', 'win', 'loss', 'shot', 'crash', 'bed', 'music-0'])
+        ->and($manifest['cues'])->toHaveKeys(['tick', 'bet', 'start', 'win', 'loss', 'shot', 'crash', 'bed', 'music-0', 'music-1', 'music-2', 'music-3'])
         ->and($manifest['cues']['bet'])->toHaveCount(3)
         ->and($manifest['cues']['crash'][0]['url'])->toContain('audio/lucky-duck/crash.mp3?v=')
         ->and($manifest['cues']['crash'][0])->toHaveKeys(['gain', 'offset', 'end', 'peak'])

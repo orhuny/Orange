@@ -25,13 +25,16 @@ Delivery: `storage/app/audio/lucky-duck/`.
 | `crash` | the fox hits: the round ends (everyone hears it) |
 | `bed` | the marsh ambience under the music, always |
 
-**Status (2026-12-05): delivered and in the game, but one of the four music loops.**
+**Status (2026-12-05): delivered and in the game, with all four music loops.**
 - **Delivered:** generated with ElevenLabs, in `storage/app/audio/lucky-duck/` with `sources.json` (each file's original name). `bet` has three takes and `shot` two; the game rotates them.
 - **Built:** `node scripts/audio/build.mjs lucky-duck`. Levels and loop points are in `scripts/audio/lucky-duck.json`. `resources/views/crash/scenes/marsh/scene.php` maps the skin to its folder.
 - **The crash:** the blunderbuss's boom is timed to land when the shot hits him, the page's `--boom-at` (0.18 s).
-- **Music:**
-  - Only `music-0` (betting, 160 bpm) came. It loops 16 bars (24 s) and plays at every height for now.
-  - Generate `music-1`, `music-2` and `music-3` with the prompts below. Then find each one's loop with `scripts/audio/find-loop.mjs`, add it to the config and rebuild. The game moves to each height's own loop by itself.
+- **Music:** a loop per height, crossfading as he climbs, each a little louder.
+  - `music-0`, betting: 160 bpm, 16 bars (24 s).
+  - `music-1`, flying: 172 bpm, 16 bars (22.3 s).
+  - `music-2`, golden: 186 bpm, 20 bars (25.8 s).
+  - `music-3`, sunset and dusk: 200 bpm, 16 bars (19.2 s).
+  - The higher three came as two takes each; the one that loops best is used. The others are kept in storage as `alt-music-1` to `-3` (not built).
 
 ### tick.wav · 1 s
 

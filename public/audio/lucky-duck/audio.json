@@ -107,6 +107,42 @@
      "curve": "power"
     }
    }
+  ],
+  "music-1": [
+   {
+    "file": "music-1.mp3",
+    "gain": -10.3,
+    "loop": {
+     "start": 1.18,
+     "end": 23.5086,
+     "fade": 0.35,
+     "curve": "power"
+    }
+   }
+  ],
+  "music-2": [
+   {
+    "file": "music-2.mp3",
+    "gain": -8.8,
+    "loop": {
+     "start": 0,
+     "end": 25.8115,
+     "fade": 0.32,
+     "curve": "power"
+    }
+   }
+  ],
+  "music-3": [
+   {
+    "file": "music-3.mp3",
+    "gain": -3.9,
+    "loop": {
+     "start": 0.54,
+     "end": 19.7425,
+     "fade": 0.6,
+     "curve": "power"
+    }
+   }
   ]
  }
 }
