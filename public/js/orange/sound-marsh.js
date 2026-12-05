@@ -2,9 +2,9 @@
  * "Lucky Duck" sound pack for the crash game (the marsh scene, "luckyduck" skin): a cheerful
  * bluegrass band (banjo rolls, slap bass, washboard, a whistled tune once he's flying high)
  * over the marsh air; the effects are quacks, wing flaps and a splash, coins, a deflating
- * kazoo and the fox's blunderbuss. All synthesised.
+ * kazoo and the fox's blunderbuss.
  *
- *   const pack = window.OrangeSound.marsh(ctx, master);
+ *   const pack = window.OrangeSound.marsh(ctx, master, { files, level: 0.35 });
  *   pack.sfx('win');                   // tick | bet | start | win | loss | crash | shot
  *   const bg = pack.ambience();        // continuous background, until bg.stop()
  *   bg.intensity(2);                   // 0 betting · 1 flying · 2 golden · 3 sunset and dusk
@@ -12,6 +12,12 @@
  * The music schedules ahead on the audio clock (bg.schedule() runs every 250 ms), so it keeps
  * time in a background tab. Intensity changes take effect on the next eighth; going up also
  * brings a banjo run up into the next bar.
+ *
+ * Recorded sound (docs/audio/lucky-duck-prompts.md, public/audio/lucky-duck/, built by
+ * scripts/audio/build.mjs, played by sound-files.js): each effect plays its recording once that is
+ * decoded, the synthesised one until then; the band is a recorded loop per height (those delivered:
+ * a height without its own plays the one below), over the marsh. `level` is the page's master
+ * gain when sound is on.
  */
 (function () {
     'use strict';
@@ -37,7 +43,13 @@
     const STEP = [0.19, 0.165, 0.15, 0.135];
     const LEVEL = { sfx: 1.8, ambience: 1.8 };
 
-    function marsh(ctx, master) {
+    // The recorded crash's boom lands when the shot hits him (the page's --boom-at)
+    const BOOM_AT = 0.18;
+    const SONGS = ['music-0', 'music-1', 'music-2', 'music-3'];
+
+    function marsh(ctx, master, options = {}) {
+        const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
+        const recorded = files?.crash(files.output(master, options.level), { boomAt: BOOM_AT });
         let reverbIn = null;
         let effects = null;
 
@@ -358,6 +370,10 @@
         }
 
         function sfx(name) {
+            if (!recorded?.(name)) synth(name);
+        }
+
+        function synth(name) {
             const t = ctx.currentTime + 0.01;
             const bus = effectsBus();
             switch (name) {
@@ -410,7 +426,12 @@
 
         // ---- Continuous background: the band in the marsh ----
 
+        /** The recorded band over the marsh (a loop per height, as delivered), or the synthesised band. */
         function ambience() {
+            return files ? files.music(files.output(master, options.level), { songs: SONGS, fallback: band }) : band();
+        }
+
+        function band() {
             const nodes = [];
             const keep = (n) => (nodes.push(n), n);
             const t0 = ctx.currentTime;

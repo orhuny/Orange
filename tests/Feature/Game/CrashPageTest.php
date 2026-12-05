@@ -99,14 +99,17 @@ it("gives each of the dive's skins its recorded sound, and the player for it", f
         ->and($jackpot['crash'][0])->toHaveKey('peak');
 })->skip(fn (): bool => ! is_file(public_path('audio/deep-dive/jackpot-reef/audio.json')), "Deep Dive's sound is not built.");
 
-it('leaves a crash game without recorded sound on its synthesised pack', function (): void {
+it('gives Lucky Duck its recorded sound, and none of the dive', function (): void {
     Game::factory()->create(['code' => 'lucky-duck', 'slug' => 'lucky-duck', 'type' => 'crash', 'name' => 'Lucky Duck', 'config' => ['scene' => 'marsh']]);
 
     get('/crash?game=lucky-duck')->assertOk()
         ->assertSee('sound-marsh.js', false)
-        ->assertSee('const AUDIO = {};', false)
-        ->assertDontSee('js/orange/sound-files.js', false);
-});
+        ->assertSee('js/orange/sound-files.js', false)
+        ->assertSee('const AUDIO = {"luckyduck":{"cues":', false)
+        ->assertSee('audio\/lucky-duck\/crash.mp3?v=', false)
+        ->assertSee('audio\/lucky-duck\/shot-2.mp3?v=', false)
+        ->assertDontSee('deep-dive', false);
+})->skip(fn (): bool => ! is_file(public_path('audio/lucky-duck/audio.json')), "Lucky Duck's sound is not built.");
 
 it('shows only the sea life switched on in config', function (): void {
     config()->set('crash.sea_life', ['fish' => false, 'creatures' => false, 'octopi' => false, 'jellyfish' => false]);

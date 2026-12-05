@@ -3,7 +3,7 @@
 Audience: whoever generates the sound for our games, and the developer who builds it in. Every prompt in the docs below is complete; copy it as is.
 
 **Status (2026-12-05):**
-- **Tutti Frutti, Sugar Orchard and Deep Dive (both skins) are recorded and play their files.**
+- **Tutti Frutti, Sugar Orchard, Deep Dive (both skins) and Lucky Duck are recorded and play their files.** Lucky Duck has one of its four music loops so far.
 - Every other game still synthesises its sound in code (`public/js/orange/sound-*.js`).
 - A game plays a delivered file where one exists and its synthesised sound for anything missing, so a game can be delivered a few sounds at a time.
 - Each other game's pack needs the same small change Tutti Frutti's got (see [building them in](#for-the-developer-building-them-in)).
@@ -101,7 +101,7 @@ Tutti Frutti is the worked example. Every step needs Node 22+ and Google Chrome 
 6. **Pack:** map the pack's `sfx(name, arg)` calls to cues, falling back to the synth whenever a cue has no file or isn't decoded yet. `sound-files.js` does most of it:
    - `files.tumble(out)` maps a tumble slot's calls to cues. It picks the tier by the win's size, plays the build-up so that its peak lands on the burst, and sets the pitch per column, chain step, scatter or count. Sugar Orchard uses it as it is; Trident and the Titan only add their own effects in front of it.
    - `files.crash(out, { boomAt })` maps a crash game's calls (tick, bet, start, win, loss, crash and a pack's own) to the cues of their names. The crash's loudest moment lands `boomAt` s on, the page's `--boom-at` for that skin.
-   - `files.music(out, { songs, fallback })` is a pack's `ambience()`: the songs over the bed, one per intensity (Jackpot Reef's four depths), crossfaded when the intensity changes.
+   - `files.music(out, { songs, fallback })` is a pack's `ambience()`: the songs over the bed, one per intensity (Jackpot Reef's four depths), crossfaded when the intensity changes. An intensity whose song wasn't delivered plays the nearest one below it, so a game can ship with fewer loops and gain the rest with a rebuild.
    - `files.output(master, level)` is a bus straight to the master through a soft clipper, exact below −2 dBFS. Use it where the synth runs through a compressor: Web Audio's compressor dulls recorded transients well under its threshold. Pass `level` (the master's gain with sound on) where the page mutes by zeroing its master, as the crash page does.
    - Tutti Frutti, a lines game, maps its own calls (`recorded()` in `sound-riviera.js`).
 

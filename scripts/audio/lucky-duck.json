@@ -1,0 +1,17 @@
+{
+    "chain": { "sfx": -9.12, "music": -9.12 },
+    "cues": {
+        "tick": { "target": -27 },
+        "bet": { "target": -33 },
+        "start": { "target": -24.5 },
+        "win": { "target": -22.5 },
+        "loss": { "target": -32 },
+        "shot": { "target": -24 },
+        "crash": { "target": -20 },
+        "bed": { "bus": "music", "measure": "lufs", "target": -42, "loop": { "start": 0, "end": 17.5, "fade": 2.5, "curve": "power" } },
+        "music-0": { "bus": "music", "measure": "lufs", "target": -32, "loop": { "start": 0.78, "end": 24.777, "fade": 0.375, "curve": "power" } },
+        "music-1": { "bus": "music", "measure": "lufs", "target": -30 },
+        "music-2": { "bus": "music", "measure": "lufs", "target": -29 },
+        "music-3": { "bus": "music", "measure": "lufs", "target": -27 }
+    }
+}

@@ -51,7 +51,7 @@ const takesOf = (cue) => raw.filter((f) => new RegExp(`^${cue}(-\\d+)?\\.(mp3|wa
 const missing = Object.keys(config.cues).filter((cue) => takesOf(cue).length === 0);
 const unknown = raw.filter((f) => !Object.keys(config.cues).some((cue) => takesOf(cue).includes(f)));
 if (unknown.length) console.warn(`not a cue in ${game}.json, skipped: ${unknown.join(', ')}`);
-if (missing.length) console.warn(`not delivered yet (the synth plays these): ${missing.join(', ')}`);
+if (missing.length) console.warn(`not delivered yet (the synth plays these; a missing song, the nearest delivered one): ${missing.join(', ')}`);
 
 const chrome = await openChrome();
 const manifest = { cues: {} };

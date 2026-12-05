@@ -231,8 +231,10 @@
 
         /**
          * A game's music: songs[intensity] looped over the bed (ambience), crossfaded over `fade` s
-         * when the intensity changes. Silent until they are decoded; if they fail, `fallback()`
-         * (the pack's synthesised music) plays instead. Same shape as a pack's ambience().
+         * when the intensity changes. An intensity whose song wasn't delivered plays the nearest
+         * one below it (Lucky Duck has one loop for its four heights so far). Silent until they are
+         * decoded; with none, or if they fail, `fallback()` (the pack's synthesised music) plays
+         * instead. Same shape as a pack's ambience().
          */
         function music(out, { songs = ['music-base', 'music-free'], bed = 'bed', fade = 1.5, fallback = null } = {}) {
             let level = 0;
@@ -240,12 +242,14 @@
             let song = null;
             let under = null;
             let synth = null;
-            ready(songs)
+            const delivered = songs.filter((s) => cues[s]);
+            const songFor = (l) => songs.slice(0, l + 1).reverse().find((s) => cues[s]) ?? delivered[0];
+            ready(delivered.length ? delivered : songs)
                 .then(() => ready([bed]).catch(() => {}))
                 .then(() => {
                     if (!running) return;
                     under = loop(bed, { out, fadeIn: 2 });
-                    song = loop(songs[level], { out, fadeIn: fade });
+                    song = loop(songFor(level), { out, fadeIn: fade });
                 }, () => {
                     if (!running || !fallback) return;
                     synth = fallback();
@@ -261,11 +265,12 @@
                 intensity(v) {
                     const next = Math.max(0, Math.min(songs.length - 1, Math.round(Number(v) || 0)));
                     if (next === level) return;
+                    const was = songFor(level);
                     level = next;
                     synth?.intensity?.(level);
-                    if (song) {
+                    if (song && songFor(level) !== was) {
                         song.stop(fade);
-                        song = loop(songs[level], { out, fadeIn: fade });
+                        song = loop(songFor(level), { out, fadeIn: fade });
                     }
                 },
                 schedule() {

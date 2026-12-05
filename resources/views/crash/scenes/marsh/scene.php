@@ -14,6 +14,9 @@ return (static function (): array {
         'titlePrefix' => '',
         // The sound pack (js/orange/sound-marsh.js, loaded by sounds.blade.php).
         'packs' => ['luckyduck' => 'marsh'],
+        // Its recorded sound: public/audio/lucky-duck/ (built by scripts/audio/build.mjs). The pack
+        // plays a recording once it is decoded, its synthesised sound until then.
+        'audio' => ['luckyduck' => 'lucky-duck'],
         // The page's words for a round: the status line, the crash banner and the rules.
         'text' => [
             'round' => 'flight',

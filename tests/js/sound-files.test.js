@@ -494,3 +494,65 @@ describe('a crash game with its recorded sound (Deep Dive)', () => {
         expect(played()).toEqual([]);
     });
 });
+
+describe('a crash game with fewer songs than heights (Lucky Duck)', () => {
+    beforeAll(async () => {
+        await import('../../public/js/orange/sound-marsh.js');
+    });
+
+    function duckManifest(songs) {
+        const cues = {};
+        for (const cue of ['tick', 'bet', 'start', 'win', 'loss', 'shot']) cues[cue] = [take(cue)];
+        cues.crash = [take('crash', { offset: 0.08, end: 0.9, peak: 0.15 })];
+        for (const song of songs) cues[song] = [take(song, { loop: { start: 1, end: 9, fade: 0.4 } })];
+        cues.bed = [take('bed', { loop: { start: 0, end: 8, fade: 2, curve: 'power' } })];
+        for (const song of songs) ctx.lengths[song] = 10;
+        return { cues };
+    }
+
+    it('keeps its one loop playing at every height, without a crossfade', async () => {
+        const pack = window.OrangeSound.marsh(ctx, ctx.createGain(), { files: duckManifest(['music-0']), level: 0.35 });
+        await settle();
+        const background = pack.ambience();
+        await settle();
+        const loops = () => ctx.started.filter((n) => n.loop);
+
+        expect(loops()).toHaveLength(2);
+        for (const height of [1, 2, 3, 0, 3]) background.intensity(height);
+        expect(loops()).toHaveLength(2);
+        expect(loops().some((n) => n.stopped)).toBe(false);
+        expect(synthesised()).toBe(0);
+    });
+
+    it("moves to a height's own loop where there is one, and the one below where not", async () => {
+        const pack = window.OrangeSound.marsh(ctx, ctx.createGain(), { files: duckManifest(['music-0', 'music-2']), level: 0.35 });
+        await settle();
+        const background = pack.ambience();
+        await settle();
+        const songs = () => ctx.started.filter((n) => n.loop).slice(1);
+
+        background.intensity(1); // no music-1: music-0 plays on
+        expect(songs()).toHaveLength(1);
+        background.intensity(2);
+        expect(songs()).toHaveLength(2);
+        background.intensity(3); // no music-3: music-2 plays on
+        expect(songs()).toHaveLength(2);
+        expect(songs()[0].stopped).toBe(true);
+        expect(songs()[1].stopped).toBeUndefined();
+    });
+
+    it("plays the fox's miss, and his hit with its boom when the shot lands", async () => {
+        const pack = window.OrangeSound.marsh(ctx, ctx.createGain(), { files: duckManifest(['music-0']), level: 0.35 });
+        await settle();
+
+        ctx.started = [];
+        pack.sfx('shot');
+        expect(played()).toEqual(['shot']);
+
+        ctx.currentTime = 2;
+        ctx.started = [];
+        pack.sfx('crash');
+        const [hit] = ctx.started;
+        expect(hit.startAt + (0.15 - hit.offset)).toBeCloseTo(2.18);
+    });
+});
