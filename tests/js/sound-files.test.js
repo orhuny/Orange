@@ -68,7 +68,7 @@ const take = (file, extra = {}) => ({ file: `${file}.mp3`, url: `/audio/t/${file
 function manifest() {
     const cues = {};
     for (const cue of ['spin', 'land', 'tease', 'line', 'win-0', 'win-1', 'win-2', 'win-3', 'win-4', 'pop-1', 'pop-2', 'pop-3', 'scatter',
-        'kiss', 'amore', 'multiply', 'retrigger', 'firework', 'fs-start', 'fs-end', 'big-big', 'big-mega', 'big-epic', 'big-max',
+        'kiss', 'multiply', 'retrigger', 'firework', 'fs-start', 'fs-end', 'big-big', 'big-mega', 'big-epic', 'big-max',
         'tick', 'big-end', 'click', 'intro']) cues[cue] = [take(cue)];
     cues.spin.push(take('spin-2'), take('spin-3'));
     cues['music-base'] = [take('music-base', { loop: { start: 1, end: 9, fade: 0.5 } })];
@@ -227,10 +227,21 @@ describe('Tutti Frutti with its recorded sound', () => {
         expect(shaker.stopped).toBe(true);
     });
 
-    it('blows two kisses for two, the second softer', () => {
-        expect(plays('kiss', 2)).toEqual(['kiss', 'kiss']);
-        expect(ctx.started[1].startAt).toBeGreaterThan(ctx.started[0].startAt);
-        expect(ctx.started[1].dest.gain.value).toBeLessThan(ctx.started[0].dest.gain.value);
+    it('keeps her voice for her own kisses: a kiss landing or joining Amore plays the vibraphone', () => {
+        expect(plays('star')).toEqual(['line']);
+        expect(plays('amore', 1)).toEqual(['line']);
+        expect(plays('stars', 3)).toEqual(['line']);
+        expect(synthesised()).toBe(0);
+    });
+
+    it('blows one kiss, then none for a while, except the farewell', () => {
+        expect(plays('kiss', 3)).toEqual(['kiss']);
+        ctx.currentTime = 5;
+        expect(plays('kiss', 1)).toEqual([]);
+        expect(synthesised()).toBe(0); // quiet, not the synth's kiss instead
+        expect(plays('kiss', 'smack')).toEqual(['kiss']);
+        ctx.currentTime = 13.5;
+        expect(plays('kiss')).toEqual(['kiss']);
     });
 
     it('synthesises what it has no recording of', () => {

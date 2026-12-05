@@ -470,8 +470,11 @@ export function createKit(api) {
     async function freeSpinsEnd() {
         if (!has('right', 'kiss')) return;
         strike('right', 'kiss', 2400);
-        sfx('kiss', 2);
-        if (!motion()) return;
+        // Her kiss sounds once, at the smack (or now, with no flight to watch)
+        if (!motion()) {
+            sfx('kiss', 'smack');
+            return;
+        }
         await wait(320);
         const girl = figs.find((fig) => sideOf(fig) === 'right' && fig.dataset.pose === 'kiss' && fig.getBoundingClientRect().width > 0)?.getBoundingClientRect();
         const from = point('right', 'kiss', 'palm') ?? (girl ? { x: girl.left + girl.width * 0.4, y: girl.top + girl.height * 0.2 } : { x: innerWidth * 0.8, y: innerHeight * 0.3 });
@@ -500,7 +503,7 @@ export function createKit(api) {
         setTimeout(() => {
             burstAt(cx, cy, size * 1.25);
             burstAt(cx, cy, size * 0.8);
-            sfx('kiss', 3);
+            sfx('kiss', 'smack');
             shake(6, 420);
         }, dur(2300 * 0.6));
         await flight;

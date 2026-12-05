@@ -160,14 +160,6 @@
     "gain": -6.4
    }
   ],
-  "amore": [
-   {
-    "file": "amore.mp3",
-    "offset": 0.069,
-    "end": 0.548,
-    "gain": -9.4
-   }
-  ],
   "multiply": [
    {
     "file": "multiply.mp3",

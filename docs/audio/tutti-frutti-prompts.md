@@ -11,6 +11,12 @@ Delivery: `storage/app/audio/tutti-frutti/`.
 - **One take only:** `scatter` (its second download was the same file).
 - **Worth regenerating:** `music-base` came out 30 s long and fades out from 24 s, so it loops only 8 bars (16 s). A 60–90 s take would repeat less often; find its loop with `scripts/audio/find-loop.mjs`. `music-free` loops 14 bars (27 s).
 - **The juice:** the game plays `pop-1`, `pop-2` or `pop-3` for a line's juice, by how much fruit bursts.
+- **Kisses (the user, 2026-12-05: "too much all the time"):**
+  - Her recorded kiss is only for her own kisses: a line won with a multiplier kiss, a girl being picked, and the farewell after free spins.
+  - It plays once, never doubled, and at most once every 8 s. The farewell kiss always plays.
+  - A kiss locket landing, or a kiss joining Amore, plays a soft vibraphone note instead (`line`).
+  - `amore` (itself a kiss) is no longer built or played.
+  - Don't add a kiss to any frequent sound.
 
 **The game:** a classic lines slot, 5 reels by 3 rows with 20 lines, at a glamorous beach club on the Italian Riviera. The base game is at noon; free spins are the Neon Night, the same terrace after dark with neon signs and heart-shaped fireworks over the bay. Two hostesses, picked by the player, flank the reels and blow kisses. The wild is the kiss, a heart-shaped locket that can carry a multiplier. The scatter is the house cocktail. In free spins every kiss fills Amore, a heart that multiplies every win.
 
@@ -35,8 +41,8 @@ It is a lines game, so it swaps a few of the shared slot sounds:
 | `line` | one winning line is shown on its own; the game raises the pitch for each line |
 | `pop-1`, `pop-2`, `pop-3` | the fruit on a winning line bursts with juice |
 | `scatter` | a cocktail lands; higher for each one |
-| `kiss` (keep 3) | a kiss lands on the reels, or a hostess blows one |
-| `amore` | a kiss joins Amore in free spins; higher as Amore climbs |
+| `kiss` (keep 3) | a hostess blows a kiss: a line won with a multiplier kiss, a girl picked, the farewell after free spins. At most once every 8 s, except the farewell |
+| `amore` | not played: the game plays `line`, rising, when a kiss lands or joins Amore (see the status above) |
 | `firework` (keep 2) | a heart firework over the bay at night |
 
 It has no `build`, `buzz`, `flame`, `star` or `stars`.
@@ -127,16 +133,16 @@ A crisp clink of two cocktail glasses with ice, ringing out on one bright note. 
 A young woman blows a playful kiss, a soft flirty "mwah", close to the microphone, with a tiny sparkle. Charming, light and sweet.
 ```
 
-### amore.wav · 0.8 s
+### amore.wav · 0.8 s · not used (a kiss on every Amore step was too much)
 
 ```text
 A soft kiss sound followed by a bright, warm vibraphone note and a little shimmer. Romantic and sweet.
 ```
 
-### multiply.wav · 1.5 s
+### multiply.wav · 1.5 s · plays on every Amore win, so no kiss in it (removed from the prompt after delivery)
 
 ```text
-A glamorous swell into a bright vibraphone and lounge brass hit, with sparkles and a playful kiss. Exciting and romantic.
+A glamorous swell into a bright vibraphone and lounge brass hit, with sparkles. Exciting and romantic.
 ```
 
 ### retrigger.wav · 1.5 s

@@ -5,6 +5,7 @@
  *   pack.sfx('scatter', 2);             // spin | land | win | buzz | flame | pop | scatter | star | stars | multiply |
  *                                       // retrigger | fsStart | fsEnd | big | tick | bigEnd | click | intro, and this
  *                                       // pack's own: tease | line | splash | kiss | amore | firework
+ *   pack.sfx('kiss', 'smack');          // the farewell kiss: heard even right after another kiss
  *   pack.sfx('win', { chain: 0, x: 6 }); // a line win paying 6× the bet: the bigger, the more it celebrates
  *   pack.sfx('big', 'mega');            // big | mega | epic | max, each bigger
  *   const bg = pack.ambience();         // the music, continuous until bg.stop()
@@ -41,12 +42,16 @@
     const up = (semitones) => Math.pow(2, semitones / 12);
     const step = (i, top = STEPS.length - 1) => up(STEPS[Math.max(0, Math.min(top, Math.floor(i)))]);
     const BIG = ['big', 'mega', 'epic', 'max'];
+    // Her recorded kiss is for her own kisses only (a kissed line, a girl picked, the farewell),
+    // once, and not again for this long: heard on every kiss it was far too much (the user).
+    const KISS_GAP = 8;
 
     function riviera(ctx, master, options = {}) {
         let noiseBuffer = null;
         let effects = null;
         const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
         let teasing = null; // the shaker while a reel spins on: { col, stop }
+        let kissQuietUntil = -Infinity; // audio clock
 
         function noise() {
             if (noiseBuffer) return noiseBuffer;
@@ -171,15 +176,17 @@
                     return play(num(arg) <= 4 ? 'pop-1' : num(arg) <= 9 ? 'pop-2' : 'pop-3');
                 case 'scatter':
                     return play('scatter', { rate: step(num(arg) - 1, 5) });
-                case 'star':
-                case 'kiss': {
+                case 'star': // a kiss locket lands on the reels: a soft vibraphone shimmer, not her voice
+                    return play('line', { rate: up(7), gain: -5 });
+                case 'kiss': { // she blows a kiss: her voice once, then quiet for KISS_GAP ('smack': the farewell, always)
+                    if (arg !== 'smack' && ctx.currentTime < kissQuietUntil) return true;
                     if (!play('kiss')) return false;
-                    if (num(arg) > 1) play('kiss', { at: ctx.currentTime + 0.22, gain: -4 });
+                    kissQuietUntil = ctx.currentTime + KISS_GAP;
                     return true;
                 }
                 case 'stars':
-                case 'amore': // higher as Amore climbs, a fifth at most (a kiss pitched further sounds silly)
-                    return play('amore', { rate: up([0, 2, 4, 5, 7][Math.max(0, Math.min(4, num(arg) - 1))]) });
+                case 'amore': // a kiss joins Amore, or a heart lands on one: a vibraphone note, higher as it climbs
+                    return play('line', { rate: step(num(arg) - 1, 5), gain: -2 });
                 case 'multiply':
                     return play('multiply', { gain: Math.min(3, Math.log2(Math.max(2, num(arg))) - 1) });
                 case 'retrigger':
@@ -247,7 +254,9 @@
                 case 'tease': // two cocktails down: a shaker rattling, faster as the reel spins on
                     for (let i = 0; i < 10; i++) hiss({ at: t + i * 0.09, dur: 0.05, gain: 0.03 + i * 0.002, freq: 5200, q: 1.5 });
                     break;
-                case 'star': // a kiss lands on the reels
+                case 'star': // a kiss lands on the reels: a soft high note (the kiss is for her own kisses)
+                    marimba(SCALE[7], { at: t, gain: 0.04, dur: 0.4 });
+                    break;
                 case 'kiss':
                     kiss(t);
                     if (num(arg) > 1) kiss(t + 0.18, 0.05);
