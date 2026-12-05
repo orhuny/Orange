@@ -73,6 +73,8 @@ export function startSlot(cfg) {
     // where the theme asks for it (theme.music): the pack's ambience, from the first sound the
     // browser lets the page make, until the sound is switched off; paused in a hidden tab.
     const sound = { ctx: null, pack: null, music: null, on: readPref('sound', true) };
+    // A theme's recorded sound (theme.audio, sound-files.js): fetched now, decoded once there's a context.
+    if (theme.audio && sound.on) window.OrangeSound?.prefetch?.(theme.audio);
     function audio() {
         if (!sound.on) return null;
         if (!sound.ctx) {
@@ -83,7 +85,7 @@ export function startSlot(cfg) {
             const master = sound.ctx.createGain();
             master.gain.value = 0.5;
             master.connect(sound.ctx.destination);
-            sound.pack = factory(sound.ctx, master);
+            sound.pack = factory(sound.ctx, master, { files: theme.audio ?? null });
         }
         if (sound.ctx.state === 'suspended' && !document.hidden) sound.ctx.resume();
         music();

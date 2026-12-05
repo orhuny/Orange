@@ -57,7 +57,10 @@ foreach ((array) ($art['girls'] ?? []) as $name => $girl) {
 return [
     'layout' => 'duet',
     'sound' => 'riviera',
-    // Background music: the pack's summer lounge groove (sound-riviera.js).
+    // Recorded sound: public/audio/tutti-frutti/ (audio.json), built by scripts/audio/build.mjs.
+    // The pack plays a cue's recording once it is decoded, its synthesised sound until then.
+    'audio' => 'tutti-frutti',
+    // Background music: the pack's summer lounge music (sound-riviera.js).
     'music' => true,
     'kit' => 'riviera',
     'logo' => $img((string) ($art['logo'] ?? '')),

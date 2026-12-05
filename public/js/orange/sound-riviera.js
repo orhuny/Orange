@@ -1,17 +1,20 @@
 /**
- * "Tutti Frutti" sound pack for the slot: a Riviera beach club. Marimba and steel-drum plucks,
- * juicy splashes, a kiss ("mwah") for the kisses, glass clinks for the cocktails, and a soft
- * summer lounge groove (bossa rhythm, warm bass, a marimba line in the Neon Night). All
- * synthesised, same shape as the other packs:
+ * "Tutti Frutti" sound pack for the slot: a Riviera beach club. Same shape as the other packs:
  *
- *   const pack = window.OrangeSound.riviera(ctx, master);
+ *   const pack = window.OrangeSound.riviera(ctx, master, { files: theme.audio });
  *   pack.sfx('scatter', 2);             // spin | land | win | buzz | flame | pop | scatter | star | stars | multiply |
  *                                       // retrigger | fsStart | fsEnd | big | tick | bigEnd | click | intro, and this
  *                                       // pack's own: tease | line | splash | kiss | amore | firework
  *   pack.sfx('win', { chain: 0, x: 6 }); // a line win paying 6× the bet: the bigger, the more it celebrates
  *   pack.sfx('big', 'mega');            // big | mega | epic | max, each bigger
- *   const bg = pack.ambience();         // the lounge groove, continuous until bg.stop()
+ *   const bg = pack.ambience();         // the music, continuous until bg.stop()
  *   bg.intensity(1);                    // 0 noon · 1 the Neon Night
+ *
+ * Recorded sound (docs/audio/tutti-frutti-prompts.md, built into public/audio/tutti-frutti/ by
+ * scripts/audio/build.mjs, played by sound-files.js): a lounge band (bossa at noon, lounge house
+ * at night) over the sea, juice, glass, a cocktail shaker and a woman's kiss. A cue plays its
+ * recording once that is decoded (`recorded`), and the synthesised one until then, or without
+ * files (`synth`): marimba and steel-drum plucks, splashes, a "mwah" and a bossa groove.
  */
 (function () {
     'use strict';
@@ -33,10 +36,17 @@
         77, 0, 74, 77, 0, 79, 77, 0, 74, 0, 71, 72, 0, 74, 0, 0,
     ];
     const LEVEL = { sfx: 0.9, music: 0.32 };
+    // The recordings' pitch steps (semitones), a major pentatonic as the synth's plucks.
+    const STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
+    const up = (semitones) => Math.pow(2, semitones / 12);
+    const step = (i, top = STEPS.length - 1) => up(STEPS[Math.max(0, Math.min(top, Math.floor(i)))]);
+    const BIG = ['big', 'mega', 'epic', 'max'];
 
-    function riviera(ctx, master) {
+    function riviera(ctx, master, options = {}) {
         let noiseBuffer = null;
         let effects = null;
+        const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
+        let teasing = null; // the shaker while a reel spins on: { col, stop }
 
         function noise() {
             if (noiseBuffer) return noiseBuffer;
@@ -124,6 +134,75 @@
         }
 
         function sfx(name, arg = 0) {
+            if (!files || !recorded(name, arg)) synth(name, arg);
+        }
+
+        /** Plays the cue's recording; false when it has none or it isn't decoded yet. */
+        function recorded(name, arg) {
+            const opts = arg && typeof arg === 'object' ? arg : {};
+            const play = (cue, o = {}) => files.play(cue, { out: bus(), ...o }) !== null;
+            switch (name) {
+                case 'spin':
+                    return play('spin', { rate: up(Math.random() - 0.5) });
+                case 'land': // a semitone higher each reel; the reel the shaker played for has stopped
+                    if (teasing && num(arg) >= teasing.col) {
+                        teasing.stop(0.12);
+                        teasing = null;
+                    }
+                    return play('land', { rate: up(Math.min(6, num(arg))) });
+                case 'tease': { // each reel that spins on plays more of the shaker, which speeds up
+                    teasing?.stop(0.1);
+                    const node = files.play('tease', { out: bus(), offset: Math.min(1.6, Math.max(0, num(arg) - 2) * 0.8), duration: 1.25, fade: 0.15 });
+                    teasing = node && { col: num(arg), stop: node.stop };
+                    return node !== null;
+                }
+                case 'line':
+                    return play('line', { rate: step((num(arg) - 1) % 6) });
+                case 'win': { // a win of the stake or less is not celebrated: win-0 is a neutral tally
+                    const x = num(opts.x ?? arg);
+                    const tier = x <= 1 ? 0 : x < 2 ? 1 : x < 5 ? 2 : x < 10 ? 3 : 4;
+                    return play(`win-${tier}`, { rate: up(Math.min(4, num(opts.chain))) });
+                }
+                case 'pop': {
+                    const x = num(opts.x ?? arg);
+                    return play(x < 2 ? 'pop-1' : x < 5 ? 'pop-2' : 'pop-3');
+                }
+                case 'splash': // the fruit of the winning lines burst (arg: how many)
+                    return play(num(arg) <= 4 ? 'pop-1' : num(arg) <= 9 ? 'pop-2' : 'pop-3');
+                case 'scatter':
+                    return play('scatter', { rate: step(num(arg) - 1, 5) });
+                case 'star':
+                case 'kiss': {
+                    if (!play('kiss')) return false;
+                    if (num(arg) > 1) play('kiss', { at: ctx.currentTime + 0.22, gain: -4 });
+                    return true;
+                }
+                case 'stars':
+                case 'amore': // higher as Amore climbs, a fifth at most (a kiss pitched further sounds silly)
+                    return play('amore', { rate: up([0, 2, 4, 5, 7][Math.max(0, Math.min(4, num(arg) - 1))]) });
+                case 'multiply':
+                    return play('multiply', { gain: Math.min(3, Math.log2(Math.max(2, num(arg))) - 1) });
+                case 'retrigger':
+                case 'firework':
+                case 'click':
+                case 'intro':
+                    return play(name);
+                case 'fsStart':
+                    return play('fs-start');
+                case 'fsEnd':
+                    return play('fs-end');
+                case 'big':
+                    return play(`big-${BIG.includes(arg) ? arg : 'big'}`);
+                case 'tick':
+                    return play('tick', { rate: step(num(arg) * STEPS.length) });
+                case 'bigEnd':
+                    return play('big-end');
+                default:
+                    return false;
+            }
+        }
+
+        function synth(name, arg = 0) {
             const t = ctx.currentTime + 0.01;
             const opts = arg && typeof arg === 'object' ? arg : {};
             switch (name) {
@@ -231,12 +310,61 @@
             }
         }
 
-        // ---- The lounge groove ------------------------------------------------------------------
-        // 112 bpm in eighths. The base: a bossa bass (root and fifth), a rim-click pattern and
-        // soft chord stabs. The Neon Night (intensity 1) adds a shaker, the marimba line and a
-        // brighter stab on every off-beat.
+        // ---- The music ------------------------------------------------------------------------
+        // Recorded: the noon bossa (music-base) or the Neon Night's lounge house (music-free),
+        // crossfaded when free spins start and end, over the sea and the beach club (bed). Until
+        // they are decoded there is silence; if they fail, the synthesised groove plays instead.
 
         function ambience() {
+            if (!files) return synthAmbience();
+            const out = ctx.createGain();
+            out.gain.value = LEVEL.music;
+            out.connect(master);
+            let level = 0;
+            let running = true;
+            let song = null;
+            let bed = null;
+            let fallback = null;
+            const songFor = (l) => (l ? 'music-free' : 'music-base');
+            files.ready(['music-base', 'music-free'])
+                .then(() => files.ready(['bed']).catch(() => {}))
+                .then(() => {
+                    if (!running) return;
+                    bed = files.loop('bed', { out, fadeIn: 2 });
+                    song = files.loop(songFor(level), { out, fadeIn: 1.5 });
+                }, () => {
+                    if (!running) return;
+                    fallback = synthAmbience();
+                    fallback.intensity(level);
+                });
+            return {
+                stop() {
+                    running = false;
+                    song?.stop(0.6);
+                    bed?.stop(0.6);
+                    fallback?.stop();
+                },
+                intensity(v) {
+                    const next = num(v) > 0 ? 1 : 0;
+                    if (next === level) return;
+                    level = next;
+                    fallback?.intensity(level);
+                    if (song) {
+                        song.stop(1.5);
+                        song = files.loop(songFor(level), { out, fadeIn: 1.5 });
+                    }
+                },
+                schedule() {
+                    fallback?.schedule();
+                },
+            };
+        }
+
+        // The synthesised lounge groove: 112 bpm in eighths. The base: a bossa bass (root and
+        // fifth), a rim-click pattern and soft chord stabs. The Neon Night (intensity 1) adds a
+        // shaker, the marimba line and a brighter stab on every off-beat.
+
+        function synthAmbience() {
             const out = ctx.createGain();
             out.gain.value = LEVEL.music;
             out.connect(master);

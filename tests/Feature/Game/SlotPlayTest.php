@@ -293,7 +293,10 @@ it('serves the slot page with its theme, paytable and the shared bridge', functi
         ->assertSee('host\/queen-honey.webp', false)
         ->assertSee('"paytable":', false)
         ->assertSee('"features":{"ante":true,"buy":false}', false)
-        ->assertDontSee('"tables":', false);
+        ->assertDontSee('"tables":', false)
+        // No recorded sound (public/audio/sugar-orchard/): the pack synthesises it all.
+        ->assertSee('"audio":null', false)
+        ->assertDontSee('sound-files.js', false);
     get('/games/slot?game=nope')->assertNotFound();
 });
 

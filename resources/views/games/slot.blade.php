@@ -10,6 +10,15 @@
     // What the script needs of the theme (@json splits its argument on commas: pass one variable).
     $pageTheme = array_intersect_key($theme, array_flip(['sound', 'symbols', 'stars', 'tiers', 'fragments', 'fx', 'banners', 'host', 'hostWing', 'hostBee',
         'hostReactions', 'effects', 'pace', 'text', 'kitArt', 'music', 'wilds', 'girls', 'pair', 'girlFrame', 'idle', 'lineColours']));
+    // Recorded sound (theme 'audio': its folder in public/audio/, built by scripts/audio/build.mjs):
+    // audio.json's takes, each with its versioned url. Without it the pack synthesises everything.
+    $audioDir = is_string($theme['audio'] ?? null) ? 'audio/'.$theme['audio'] : null;
+    $audioManifest = $audioDir !== null && is_file(public_path("{$audioDir}/audio.json"))
+        ? (array) json_decode((string) file_get_contents(public_path("{$audioDir}/audio.json")), true) : [];
+    $pageTheme['audio'] = ($audioManifest['cues'] ?? []) === [] ? null : ['cues' => array_map(
+        static fn (array $takes): array => array_map(static fn (array $take): array => $take + ['url' => $v("{$audioDir}/{$take['file']}")], $takes),
+        (array) $audioManifest['cues'],
+    )];
     // How much more often the ante brings free spins: measured per model (docs/slots/*-maths.md).
     $anteOften = (string) ($theme['text']['anteOften'] ?? 'about 1.75× as often');
     // The intro's two medallions beside the logo: the gold multiplier and the rarest one.
@@ -737,6 +746,9 @@
         @includeIf("games.slot.layouts.{$layout}")
         @includeIf("games.slot.themes.{$themeKey}.style")
     </style>
+    @if ($pageTheme['audio'])
+    <script src="{{ $v('js/orange/sound-files.js') }}"></script>
+    @endif
     <script src="{{ $v("js/orange/sound-{$theme['sound']}.js") }}"></script>
 </head>
 <body class="layout-{{ $layout }}">

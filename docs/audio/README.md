@@ -2,7 +2,11 @@
 
 Audience: whoever generates the sound for our games, and the developer who builds it in. Every prompt in the docs below is complete; copy it as is.
 
-**Status (2026-12-05): not generated yet.** Today every sound is synthesised in code (`public/js/orange/sound-*.js`), with no audio files. These prompts produce studio-quality recordings to replace it. Once the files are wired in, the game plays a delivered file where one exists and falls back to the synth for anything missing, so a game can be delivered a few sounds at a time. The wiring is a code change still to do.
+**Status (2026-12-05):**
+- **Tutti Frutti is recorded and plays its files.**
+- Every other game still synthesises its sound in code (`public/js/orange/sound-*.js`).
+- A game plays a delivered file where one exists and its synthesised sound for anything missing, so a game can be delivered a few sounds at a time.
+- Each other game's pack needs the same small change Tutti Frutti's got (see [building them in](#for-the-developer-building-them-in)).
 
 ## The prompts, per game
 
@@ -78,8 +82,30 @@ Sugar Orchard and Trident of Poseidon play effects only today: their themes have
 
 ## For the developer: building them in
 
-- Trim the silence at the start of each file. Set the loudness per kind of sound (UI, effects, celebrations, ambience, music), and keep the soft spin-and-land level the synth has today (Sugar Orchard's spin: about −34 dB RMS). Then encode for the web into `public/audio/{game}/`.
-- Tonal one-shots (`land`, `scatter`, `tick`, `line`, `amore`) are generated once. Tune each to its music's key, and let the game shift its pitch per column, per scatter, or as the count climbs.
+Tutti Frutti is the worked example. Every step needs Node 22+ and Google Chrome (headless): the scripts decode and measure in the browser's own engine, so no ffmpeg is needed.
+
+1. **Raw files.**
+   - Put the delivery in `storage/app/audio/{game}/`, one file per cue: `{cue}.mp3`, and extra takes as `{cue}-2.mp3`, `{cue}-3.mp3`.
+   - Add `sources.json`, with the name the tool gave each file and the date, as the provenance record.
+   - A cue's name must not be another cue's name followed by `-2` or another number.
+2. **Loop points**, for music and ambience:
+   - Run `node scripts/audio/find-loop.mjs <file>` to get the tempo.
+   - Then run `node scripts/audio/find-loop.mjs <file> <bpm> [from] [to]` for the best loop at each number of bars. Use `from` and `to` to keep an intro or a fade-out out of the loop.
+   - Pick the longest loop with a correlation above about 0.8.
+3. **Config:** in `scripts/audio/{game}.json`, give each cue its target loudness at the speakers. Start from the synthesised pack's own levels, so the mix stays as it was. Add the loop points, and the gain from a file to the speakers on each bus (`chain`).
+4. **Build:** run `node scripts/audio/build.mjs {game}`. It measures every take and writes `public/audio/{game}/`: the files, unchanged, plus `audio.json`. For each take that lists:
+   - where the sound starts, past its silence, and where it ends;
+   - its gain, so each take is levelled on its own and the game can rotate them;
+   - its loop.
+5. **Theme:** add `'audio' => '{game}'` in `theme.php`. The slot page turns `audio.json` into versioned urls, loads `public/js/orange/sound-files.js` and hands the manifest to the pack.
+6. **Pack:** map the pack's `sfx(name, arg)` calls to cues, as `recorded()` in `sound-riviera.js` does:
+   - pick the tier by the win's size;
+   - set the pitch per column, scatter or count by playback rate;
+   - pick the take.
+
+   It falls back to the synth whenever a cue has no file, or the file isn't decoded yet. `ambience()` loops the music and the bed, and crossfades the music when the intensity changes.
+
+Notes:
+- Tonal one-shots (`land`, `scatter`, `tick`, `line`, `amore`) are generated once; the game shifts their pitch.
 - A tumble later in a chain plays its sounds a little higher, as the synth does now. There is no file per chain step.
-- Each pack keeps its `sfx(name, arg)` and `ambience()` shape: a file where one is delivered, otherwise the synth.
-- Crossfade between a game's music loops over about one bar when the intensity changes.
+- To check the levels and the loop seams the pack really plays, render it offline in headless Chrome with `scripts/audio/lib/measure.js` (`measureBuffer`).

@@ -155,3 +155,22 @@ it('serves its page in the duet layout: the reels, the girls and their picker, A
         ->assertSee('symbols\/kiss-gold.webp', false)
         ->assertDontSee('class="tumble"', false);
 })->skip(fn (): bool => ! is_file(public_path('images/tutti-frutti/art.json')), 'Tutti Frutti\'s art is not built.');
+
+it('gives the page its recorded sound: every take with a versioned url, and the player for it', function (): void {
+    tuttiSetup();
+    $manifest = json_decode((string) file_get_contents(public_path('audio/tutti-frutti/audio.json')), true);
+    $page = get('/games/slot?game=tutti-frutti')->assertOk()
+        ->assertSee('sound-files.js', false)
+        ->assertSee('sound-riviera.js', false)
+        ->getContent();
+
+    foreach ($manifest['cues'] as $takes) {
+        foreach ($takes as $take) {
+            expect($page)->toContain('audio\/tutti-frutti\/'.$take['file'].'?v=');
+            expect(is_file(public_path('audio/tutti-frutti/'.$take['file'])))->toBeTrue();
+        }
+    }
+    // A win of the stake or less has its own neutral take; the loops say where they loop.
+    expect($manifest['cues'])->toHaveKeys(['win-0', 'win-4', 'music-base', 'music-free', 'bed']);
+    expect($manifest['cues']['music-base'][0]['loop'])->toHaveKeys(['start', 'end', 'fade']);
+})->skip(fn (): bool => ! is_file(public_path('images/tutti-frutti/art.json')) || ! is_file(public_path('audio/tutti-frutti/audio.json')), 'Tutti Frutti\'s art or sound is not built.');

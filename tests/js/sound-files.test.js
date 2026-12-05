@@ -1,0 +1,287 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * Recorded sound (sound-files.js) and Tutti Frutti's pack playing it (sound-riviera.js). A fake
+ * Web Audio API (jsdom has none) whose decoder turns a file's url into a buffer named after it.
+ */
+function param(value = 0) {
+    const p = { value };
+    p.setValueAtTime = (v) => { p.value = v; return p; };
+    for (const m of ['exponentialRampToValueAtTime', 'linearRampToValueAtTime', 'setTargetAtTime', 'cancelScheduledValues']) p[m] = () => p;
+    return p;
+}
+
+function fakeBuffer(name, seconds = 1, sampleRate = 100) {
+    const length = Math.round(seconds * sampleRate);
+    // Each sample is its own index, so a test can see which samples a loop took
+    const data = [0, 1].map(() => Float32Array.from({ length }, (_, i) => i));
+    return { name, sampleRate, length, duration: length / sampleRate, numberOfChannels: 2, getChannelData: (c) => data[c] };
+}
+
+class FakeAudioContext {
+    constructor(lengths = {}) {
+        this.currentTime = 0;
+        this.sampleRate = 100;
+        this.started = [];
+        this.lengths = lengths;
+        this.destination = this.node();
+    }
+
+    node(extra = {}) {
+        const n = { connect: (dest) => { n.dest = dest; return dest; }, disconnect() {}, ...extra };
+        return n;
+    }
+
+    source(extra) {
+        const n = this.node({
+            start: (when = 0, offset = 0, duration = undefined) => { Object.assign(n, { startAt: when, offset, duration }); this.started.push(n); },
+            stop: (when = 0) => { n.stopped = true; n.stopAt = when; },
+            ...extra,
+        });
+        return n;
+    }
+
+    createGain() { return this.node({ gain: param(1) }); }
+
+    createOscillator() { return this.source({ type: 'sine', frequency: param(440), detune: param(0) }); }
+
+    createBufferSource() { return this.source({ buffer: null, loop: false, playbackRate: param(1) }); }
+
+    createBiquadFilter() { return this.node({ type: 'lowpass', frequency: param(350), Q: param(1), gain: param(0) }); }
+
+    createBuffer(channels, length, sampleRate = this.sampleRate) {
+        const data = Array.from({ length: channels }, () => new Float32Array(length));
+        return { sampleRate, length, duration: length / sampleRate, numberOfChannels: channels, getChannelData: (c) => data[c] };
+    }
+
+    decodeAudioData(data, ok) {
+        const name = new TextDecoder().decode(data).split('/').pop().replace('.mp3', '');
+        const buffer = fakeBuffer(name, this.lengths[name] ?? 1, this.sampleRate);
+        ok?.(buffer);
+        return Promise.resolve(buffer);
+    }
+}
+
+const take = (file, extra = {}) => ({ file: `${file}.mp3`, url: `/audio/t/${file}.mp3`, gain: -6, offset: 0.05, end: 0.5, ...extra });
+
+/** Tutti Frutti's manifest, one take per cue (three for spin), as audio.json lists them. */
+function manifest() {
+    const cues = {};
+    for (const cue of ['spin', 'land', 'tease', 'line', 'win-0', 'win-1', 'win-2', 'win-3', 'win-4', 'pop-1', 'pop-2', 'pop-3', 'scatter',
+        'kiss', 'amore', 'multiply', 'retrigger', 'firework', 'fs-start', 'fs-end', 'big-big', 'big-mega', 'big-epic', 'big-max',
+        'tick', 'big-end', 'click', 'intro']) cues[cue] = [take(cue)];
+    cues.spin.push(take('spin-2'), take('spin-3'));
+    cues['music-base'] = [take('music-base', { loop: { start: 1, end: 9, fade: 0.5 } })];
+    cues['music-free'] = [take('music-free', { loop: { start: 1, end: 9, fade: 0.5 } })];
+    cues.bed = [take('bed', { loop: { start: 0, end: 8, fade: 2, curve: 'power' } })];
+    return { cues };
+}
+
+const settle = async () => {
+    for (let i = 0; i < 60; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+let ctx;
+let fetched;
+
+beforeAll(async () => {
+    await import('../../public/js/orange/sound-files.js');
+    await import('../../public/js/orange/sound-riviera.js');
+});
+
+beforeEach(() => {
+    ctx = new FakeAudioContext({ 'music-base': 10, 'music-free': 10, bed: 10 });
+    fetched = [];
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+        fetched.push(url);
+        if (url.includes('missing')) return { ok: false, status: 404 };
+        return { ok: true, arrayBuffer: async () => new TextEncoder().encode(url).buffer };
+    }));
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+/** The recorded takes a call started, by name (oscillators and noise are the synth's). */
+const played = () => ctx.started.filter((n) => n.buffer?.name).map((n) => n.buffer.name);
+const synthesised = () => ctx.started.filter((n) => n.frequency).length;
+
+describe('recorded sound files', () => {
+    it('fetches each file once, however often it is asked for', async () => {
+        const m = { cues: { a: [take('once-a')], b: [take('once-b')] } };
+        window.OrangeSound.prefetch(m);
+        window.OrangeSound.prefetch(m);
+        await window.OrangeSound.files(ctx, m).ready(['a', 'b']);
+
+        expect(fetched.filter((u) => u.includes('once-a'))).toHaveLength(1);
+        expect(fetched.filter((u) => u.includes('once-b'))).toHaveLength(1);
+    });
+
+    it('plays nothing until a cue is decoded, then its take: past its silence, to its end, at its gain', async () => {
+        const files = window.OrangeSound.files(ctx, { cues: { pluck: [take('pluck', { gain: -20, offset: 0.1, end: 0.6 })] } });
+        const out = ctx.createGain();
+
+        expect(files.play('pluck', { out })).toBeNull();
+        await files.ready(['pluck']);
+        expect(files.play('pluck', { out, at: 2 })).not.toBeNull();
+
+        const [src] = ctx.started;
+        expect(src.buffer.name).toBe('pluck');
+        expect(src.startAt).toBe(2);
+        expect(src.offset).toBeCloseTo(0.1);
+        expect(src.duration).toBeCloseTo(0.5);
+        expect(src.dest.gain.value).toBeCloseTo(0.1); // -20 dB
+        expect(src.dest.dest).toBe(out);
+    });
+
+    it('never plays the same take twice in a row', async () => {
+        const files = window.OrangeSound.files(ctx, { cues: { tap: [take('tap'), take('tap-2'), take('tap-3')] } });
+        await files.ready(['tap']);
+
+        for (let i = 0; i < 60; i++) files.play('tap', { out: ctx.destination });
+
+        const names = played();
+        expect(new Set(names)).toEqual(new Set(['tap', 'tap-2', 'tap-3']));
+        for (let i = 1; i < names.length; i++) expect(names[i]).not.toBe(names[i - 1]);
+    });
+
+    it('loops music from its start to its end, the sound after the end crossfaded into the start', async () => {
+        const m = { cues: { song: [take('song', { loop: { start: 1, end: 9, fade: 0.5 } })] } };
+        ctx.lengths.song = 10;
+        const files = window.OrangeSound.files(ctx, m);
+        await files.ready(['song']);
+
+        files.loop('song', { out: ctx.destination });
+
+        const [src] = ctx.started;
+        const data = src.buffer.getChannelData(0);
+        expect(src.loop).toBe(true);
+        expect(src.buffer.length).toBe(800); // 1 s to 9 s at 100 Hz
+        expect(data[0]).toBe(900); // the crossfade starts on the sound just after the end…
+        expect(data[25]).toBeCloseTo(0.5 * 125 + 0.5 * 925); // …halfway through, half each…
+        expect(data[50]).toBe(150); // …and after it, the loop's own start
+        expect(data[799]).toBe(899);
+    });
+
+    it('says when a file could not be loaded', async () => {
+        const files = window.OrangeSound.files(ctx, { cues: { gone: [take('missing')] } });
+
+        await expect(files.ready(['gone'])).rejects.toThrow();
+        expect(files.has('gone')).toBe(false);
+    });
+});
+
+describe('Tutti Frutti with its recorded sound', () => {
+    let pack;
+
+    beforeEach(async () => {
+        pack = window.OrangeSound.riviera(ctx, ctx.createGain(), { files: manifest() });
+        await settle();
+        ctx.started = [];
+    });
+
+    const plays = (name, arg) => {
+        ctx.started = [];
+        pack.sfx(name, arg);
+        return played();
+    };
+
+    it('plays a win by its size, and a win of the stake or less only as a neutral tally', () => {
+        expect(plays('win', { chain: 0, x: 0.4 })).toEqual(['win-0']);
+        expect(plays('win', { chain: 0, x: 1 })).toEqual(['win-0']);
+        expect(plays('win', { chain: 0, x: 1.5 })).toEqual(['win-1']);
+        expect(plays('win', { chain: 0, x: 3 })).toEqual(['win-2']);
+        expect(plays('win', { chain: 0, x: 7 })).toEqual(['win-3']);
+        expect(plays('win', { chain: 0, x: 40 })).toEqual(['win-4']);
+    });
+
+    it('bursts more juice for more fruit, and plays each big-win tier', () => {
+        expect(plays('splash', 3)).toEqual(['pop-1']);
+        expect(plays('splash', 6)).toEqual(['pop-2']);
+        expect(plays('splash', 12)).toEqual(['pop-3']);
+        expect(['big', 'mega', 'epic', 'max'].map((tier) => plays('big', tier)[0])).toEqual(['big-big', 'big-mega', 'big-epic', 'big-max']);
+        expect(plays('fsStart')).toEqual(['fs-start']);
+        expect(plays('bigEnd', 'max')).toEqual(['big-end']);
+    });
+
+    it('rings each cocktail and each reel a step higher', () => {
+        const rate = (name, arg) => {
+            ctx.started = [];
+            pack.sfx(name, arg);
+            return ctx.started[0].playbackRate.value;
+        };
+
+        expect(rate('scatter', 2)).toBeGreaterThan(rate('scatter', 1));
+        expect(rate('scatter', 3)).toBeGreaterThan(rate('scatter', 2));
+        expect(rate('land', 4)).toBeGreaterThan(rate('land', 0));
+    });
+
+    it('stops the cocktail shaker when the reel it played for lands', () => {
+        pack.sfx('tease', 3);
+        const [shaker] = ctx.started;
+        pack.sfx('land', 2);
+        expect(shaker.stopped).toBeUndefined();
+
+        pack.sfx('land', 3);
+        expect(shaker.stopped).toBe(true);
+    });
+
+    it('blows two kisses for two, the second softer', () => {
+        expect(plays('kiss', 2)).toEqual(['kiss', 'kiss']);
+        expect(ctx.started[1].startAt).toBeGreaterThan(ctx.started[0].startAt);
+        expect(ctx.started[1].dest.gain.value).toBeLessThan(ctx.started[0].dest.gain.value);
+    });
+
+    it('synthesises what it has no recording of', () => {
+        pack.sfx('buzz');
+
+        expect(played()).toEqual([]);
+        expect(ctx.started.length).toBeGreaterThan(0);
+    });
+
+    it('plays the noon music over the sea, crossfades to the Neon Night and back, and stops it all', async () => {
+        const background = pack.ambience();
+        await settle();
+
+        const loops = () => ctx.started.filter((n) => n.loop);
+        expect(loops()).toHaveLength(2); // the bed and the noon music
+        expect(synthesised()).toBe(0);
+
+        background.intensity(1);
+        expect(loops()).toHaveLength(3);
+        expect(loops()[1].stopped).toBe(true); // noon fades out as the night fades in
+        expect(loops()[2].stopped).toBeUndefined();
+
+        background.intensity(0);
+        expect(loops()).toHaveLength(4);
+        expect(loops()[2].stopped).toBe(true);
+
+        background.stop();
+        expect(loops().every((n) => n.stopped)).toBe(true);
+    });
+});
+
+describe('Tutti Frutti before or without its recordings', () => {
+    it('synthesises a cue while its file is still loading', () => {
+        const pack = window.OrangeSound.riviera(ctx, ctx.createGain(), { files: manifest() });
+
+        pack.sfx('win', { chain: 0, x: 3 });
+
+        expect(played()).toEqual([]);
+        expect(synthesised()).toBeGreaterThan(0);
+    });
+
+    it('plays the synthesised groove when the music cannot be loaded', async () => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+        const m = manifest();
+        m.cues['music-base'] = [take('missing-base', { loop: { start: 0, end: 1 } })];
+        const pack = window.OrangeSound.riviera(ctx, ctx.createGain(), { files: m });
+        const background = pack.ambience();
+        await settle();
+
+        expect(synthesised()).toBeGreaterThan(0);
+        background.stop();
+        vi.useRealTimers();
+    });
+});

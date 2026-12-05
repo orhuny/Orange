@@ -4,6 +4,14 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 
 Delivery: `storage/app/audio/tutti-frutti/`.
 
+**Status (2026-12-05): delivered and in the game.**
+- **Delivered:** all 31 sounds, generated with ElevenLabs. They are in `storage/app/audio/tutti-frutti/`; `sources.json` records each file's original name.
+- **Built:** `node scripts/audio/build.mjs tutti-frutti` builds them into `public/audio/tutti-frutti/`. The levels and loop points are in `scripts/audio/tutti-frutti.json`.
+- **To redo a sound:** regenerate it with its prompt below, replace the file, and rerun the build.
+- **One take only:** `scatter` (its second download was the same file).
+- **Worth regenerating:** `music-base` came out 30 s long and fades out from 24 s, so it loops only 8 bars (16 s). A 60–90 s take would repeat less often; find its loop with `scripts/audio/find-loop.mjs`. `music-free` loops 14 bars (27 s).
+- **The juice:** the game plays `pop-1`, `pop-2` or `pop-3` for a line's juice, by how much fruit bursts.
+
 **The game:** a classic lines slot, 5 reels by 3 rows with 20 lines, at a glamorous beach club on the Italian Riviera. The base game is at noon; free spins are the Neon Night, the same terrace after dark with neon signs and heart-shaped fireworks over the bay. Two hostesses, picked by the player, flank the reels and blow kisses. The wild is the kiss, a heart-shaped locket that can carry a multiplier. The scatter is the house cocktail. In free spins every kiss fills Amore, a heart that multiplies every win.
 
 **The sound:** chic, sunny and flirty, a Riviera beach club. A lounge band plays a bossa groove at noon and a soft house groove at night: nylon-string guitar, vibraphone, an electric piano, warm upright bass and light Latin percussion. The effects are juicy fruit splashes, glass clinks with ice, a cocktail shaker, a woman's playful kiss and soft fireworks over the sea.

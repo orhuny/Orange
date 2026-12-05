@@ -18,8 +18,10 @@ Audience: anyone adding or changing a game's art. How a game uses its art: [addi
 | The admin panel's brand, Majestic Games: the logo | `resources/views/filament/brand-logo.blade.php` | yes |
 | The admin panel's brand: the favicon | `public/images/majestic/favicon.svg` | yes |
 | The admin panel's brand: the stylesheet (plain CSS, no build) | `public/css/majestic-admin.css` | yes |
-| Sound packs, synthesised in code (no audio files) | `public/js/orange/sound-{pack}.js` | yes |
-| The prompts for recorded sound, to replace the synth (see [docs/audio](../audio/README.md)) | `docs/audio/{game}-prompts.md` | yes |
+| Sound packs: synthesised in code, playing a game's recorded files where it has them | `public/js/orange/sound-{pack}.js`, `public/js/orange/sound-files.js` | yes |
+| Recorded sound and its `audio.json`, built by `scripts/audio/build.mjs` (see [docs/audio](../audio/README.md)) | `public/audio/{game}/` | yes |
+| Raw sound deliveries | `storage/app/audio/{game}/` | **no**: keep a backup |
+| The prompts for recorded sound | `docs/audio/{game}-prompts.md` | yes |
 
 ## The games
 
