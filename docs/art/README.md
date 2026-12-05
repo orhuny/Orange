@@ -19,6 +19,7 @@ Audience: anyone adding or changing a game's art. How a game uses its art: [addi
 | The admin panel's brand: the favicon | `public/images/majestic/favicon.svg` | yes |
 | The admin panel's brand: the stylesheet (plain CSS, no build) | `public/css/majestic-admin.css` | yes |
 | Sound packs, synthesised in code (no audio files) | `public/js/orange/sound-{pack}.js` | yes |
+| The prompts for recorded sound, to replace the synth (see [docs/audio](../audio/README.md)) | `docs/audio/{game}-prompts.md` | yes |
 
 ## The games
 
