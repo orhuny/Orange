@@ -413,3 +413,84 @@ describe('a tumble slot with its recorded sound (Sugar Orchard)', () => {
         expect(loops().every((n) => n.stopped)).toBe(true);
     });
 });
+
+describe('a crash game with its recorded sound (Deep Dive)', () => {
+    /** Jackpot Reef's manifest: the six effects (two bets), a loop per depth and the bed. */
+    function crashManifest(songs) {
+        const cues = {};
+        for (const cue of ['tick', 'start', 'win', 'loss']) cues[cue] = [take(cue)];
+        cues.bet = [take('bet'), take('bet-2')];
+        cues.crash = [take('crash', { offset: 0.01, end: 0.9, peak: 0.2 })];
+        for (const song of songs) cues[song] = [take(song, { loop: { start: 1, end: 9, fade: 0.5 } })];
+        cues.bed = [take('bed', { loop: { start: 0, end: 8, fade: 2, curve: 'power' } })];
+        return { cues };
+    }
+
+    beforeAll(async () => {
+        await import('../../public/js/orange/sound-jackpot.js');
+        await import('../../public/js/orange/sound-gothic.js');
+    });
+
+    beforeEach(() => {
+        for (const song of ['music', 'music-0', 'music-1', 'music-2', 'music-3']) ctx.lengths[song] = 10;
+    });
+
+    it("plays each moment of the round, the crash with its boom on the picture's flash", async () => {
+        const master = ctx.createGain();
+        master.gain.value = 0; // muted when the pack is made: the clipper still works at the page's level
+        const pack = window.OrangeSound.jackpot(ctx, master, { files: crashManifest(['music-0', 'music-1', 'music-2', 'music-3']), level: 0.35 });
+        await settle();
+
+        for (const cue of ['tick', 'start', 'win', 'loss']) {
+            ctx.started = [];
+            pack.sfx(cue);
+            expect(played()).toEqual([cue]);
+        }
+        ctx.started = [];
+        pack.sfx('bet');
+        expect(played()[0]).toMatch(/^bet(-2)?$/);
+
+        ctx.currentTime = 4;
+        ctx.started = [];
+        pack.sfx('crash');
+        const [boom] = ctx.started;
+        // Its loudest moment (0.2 s into the file) lands at 4.45 s, the implosion's full flash
+        expect(boom.startAt + (0.2 - boom.offset)).toBeCloseTo(4.45);
+        expect(synthesised()).toBe(0);
+
+        const shaper = boom.dest.dest.dest.dest;
+        expect(shaper.dest.gain.value).toBeCloseTo(1 / 0.35); // back out of the speakers' level
+    });
+
+    it("plays the band's loop for each depth, crossfading as the sub goes deeper", async () => {
+        const pack = window.OrangeSound.jackpot(ctx, ctx.createGain(), { files: crashManifest(['music-0', 'music-1', 'music-2', 'music-3']), level: 0.35 });
+        await settle();
+        const background = pack.ambience();
+        await settle();
+        const songs = () => ctx.started.filter((n) => n.loop && n.buffer.length === 800);
+
+        expect(songs()).toHaveLength(2); // the bed and the betting loop (both 8 s)
+        for (const depth of [1, 2, 3, 0]) background.intensity(depth);
+        expect(songs()).toHaveLength(6);
+        expect(songs().filter((n) => !n.stopped)).toHaveLength(2);
+        background.stop();
+        expect(songs().every((n) => n.stopped)).toBe(true);
+    });
+
+    it('plays the Gothic waltz whatever the depth, and synthesises what has no recording', async () => {
+        const pack = window.OrangeSound.gothic(ctx, ctx.createGain(), { files: crashManifest(['music']), level: 0.35 });
+        await settle();
+        const background = pack.ambience();
+        await settle();
+        const loops = () => ctx.started.filter((n) => n.loop);
+
+        expect(loops()).toHaveLength(2);
+        background.intensity(3);
+        expect(loops()).toHaveLength(2);
+        background.stop();
+
+        ctx.started = [];
+        pack.sfx('shot'); // not a Deep Dive moment: nothing recorded, nothing synthesised
+        expect(played()).toEqual([]);
+    });
+});

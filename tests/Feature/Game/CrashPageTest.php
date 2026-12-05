@@ -76,6 +76,38 @@ it('draws each crash game in its own scene', function (): void {
         ->assertDontSee('images/lucky-duck/', false);
 });
 
+it("gives each of the dive's skins its recorded sound, and the player for it", function (): void {
+    Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'type' => 'crash']);
+    $page = get('/crash')->assertOk()
+        ->assertSee('js/orange/sound-files.js', false)
+        ->assertSee('sound-jackpot.js', false)
+        ->assertSee('sound-gothic.js', false)
+        ->getContent();
+
+    foreach (['burton' => 'deep-dive/gothic-nightmare', 'jackpot' => 'deep-dive/jackpot-reef'] as $skin => $folder) {
+        $manifest = json_decode((string) file_get_contents(public_path("audio/{$folder}/audio.json")), true);
+        expect($page)->toContain('"'.$skin.'":{"cues":');
+        foreach ($manifest['cues'] as $takes) {
+            foreach ($takes as $take) {
+                expect($page)->toContain(str_replace('/', '\/', "audio/{$folder}/{$take['file']}").'?v=');
+            }
+        }
+    }
+    // The Jackpot band has a loop per depth; the crash's boom is timed by its loudest moment.
+    $jackpot = json_decode((string) file_get_contents(public_path('audio/deep-dive/jackpot-reef/audio.json')), true)['cues'];
+    expect($jackpot)->toHaveKeys(['tick', 'bet', 'start', 'win', 'loss', 'crash', 'bed', 'music-0', 'music-1', 'music-2', 'music-3'])
+        ->and($jackpot['crash'][0])->toHaveKey('peak');
+})->skip(fn (): bool => ! is_file(public_path('audio/deep-dive/jackpot-reef/audio.json')), "Deep Dive's sound is not built.");
+
+it('leaves a crash game without recorded sound on its synthesised pack', function (): void {
+    Game::factory()->create(['code' => 'lucky-duck', 'slug' => 'lucky-duck', 'type' => 'crash', 'name' => 'Lucky Duck', 'config' => ['scene' => 'marsh']]);
+
+    get('/crash?game=lucky-duck')->assertOk()
+        ->assertSee('sound-marsh.js', false)
+        ->assertSee('const AUDIO = {};', false)
+        ->assertDontSee('js/orange/sound-files.js', false);
+});
+
 it('shows only the sea life switched on in config', function (): void {
     config()->set('crash.sea_life', ['fish' => false, 'creatures' => false, 'octopi' => false, 'jellyfish' => false]);
 

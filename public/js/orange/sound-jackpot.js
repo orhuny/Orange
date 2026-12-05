@@ -2,9 +2,9 @@
  * "Jackpot Reef" sound pack for the crash game (the "jackpot" theme): lively and a
  * little cheesy. A tropical pop band (drums, bass, brass stabs, a steel-drum hook,
  * marimba) plays the background and follows the dive; the effects are coins, a cash
- * register, fanfares, bubbles, a slide whistle and a sad trombone. All synthesised.
+ * register, fanfares, bubbles, a slide whistle and a sad trombone.
  *
- *   const pack = window.OrangeSound.jackpot(ctx, master);
+ *   const pack = window.OrangeSound.jackpot(ctx, master, { files, level: 0.35 });
  *   pack.sfx('win');                   // tick | bet | start | win | loss | crash
  *   const bg = pack.ambience();        // continuous background, until bg.stop()
  *   bg.intensity(2);                   // 0 betting · 1 diving · 2 deep · 3 abyss
@@ -12,6 +12,11 @@
  * The music schedules ahead on the audio clock (bg.schedule() runs every 250 ms), so
  * it keeps time in a background tab. Intensity changes take effect on the next step;
  * going up also brings a rising sweep and a cymbal on the next bar.
+ *
+ * Recorded sound (docs/audio/deep-dive-prompts.md, public/audio/deep-dive/jackpot-reef/, built by
+ * scripts/audio/build.mjs, played by sound-files.js): each effect plays its recording once that is
+ * decoded, the synthesised one until then; the band is four recorded loops, one per depth,
+ * crossfaded as the sub goes deeper. `level` is the page's master gain when sound is on.
  */
 (function () {
     'use strict';
@@ -50,7 +55,13 @@
     // -30 dBFS RMS, under the effects but clearly there.
     const LEVEL = { sfx: 2.0, ambience: 2.0 };
 
-    function jackpot(ctx, master) {
+    // The recorded crash's boom lands on the implosion sprite's full flash (the page's --boom-at)
+    const BOOM_AT = 0.45;
+    const SONGS = ['music-0', 'music-1', 'music-2', 'music-3'];
+
+    function jackpot(ctx, master, options = {}) {
+        const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
+        const recorded = files?.crash(files.output(master, options.level), { boomAt: BOOM_AT });
         let reverbIn = null;
         let effects = null;
 
@@ -380,6 +391,10 @@
         }
 
         function sfx(name) {
+            if (!recorded?.(name)) synth(name);
+        }
+
+        function synth(name) {
             const t = ctx.currentTime + 0.01;
             const bus = effectsBus();
             switch (name) {
@@ -443,7 +458,12 @@
 
         // ---- Continuous background: the band, following the dive ----
 
+        /** The recorded band (a loop per depth) over the reef, or the synthesised band. */
         function ambience() {
+            return files ? files.music(files.output(master, options.level), { songs: SONGS, fallback: band }) : band();
+        }
+
+        function band() {
             const nodes = [];
             const keep = (n) => (nodes.push(n), n);
             const t0 = ctx.currentTime;

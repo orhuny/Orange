@@ -7,6 +7,12 @@
     $sceneDef = require resource_path("views/crash/scenes/{$scene}/scene.php");
     // The skins offered (picker, CSS, ?theme=, saved choice), in order; the first is the default.
     $themes = $sceneDef['themes'];
+    // Each skin's recorded sound (scene 'audio': skin => its folder in public/audio/), for its pack;
+    // a skin without it synthesises everything (docs/audio/README.md).
+    $sceneAudio = array_filter(array_map(
+        static fn (string $folder): ?array => \App\Support\GameAudio::manifest($folder),
+        (array) ($sceneDef['audio'] ?? []),
+    ));
     $rgb = static fn (string $hex): string => implode(',', sscanf($hex, '#%02x%02x%02x'));
 
     // The game being played (CrashPageController). Its rounds go out on game.{code}, and
@@ -2264,6 +2270,9 @@
     </div>
 
     {{-- Each illustrated skin's own sounds (used by the audio engine below while that skin is on). --}}
+    @if ($sceneAudio !== [])
+    <script src="{{ asset('js/orange/sound-files.js') }}?v={{ filemtime(public_path('js/orange/sound-files.js')) }}"></script>
+    @endif
     @includeIf("crash.scenes.{$scene}.sounds")
     <script type="module">
         const $stage = document.getElementById('stage');
@@ -3320,20 +3329,25 @@
             let themeAmbience = null; // the running ambience of a theme pack, if any
             const PACKS = @json($sceneDef['packs']);
             const packs = {};
+            const LEVEL = 0.35; // the master's gain with sound on
+            // Each skin's recorded sound (sound-files.js): fetched now for the skin on show, decoded by its pack.
+            const AUDIO = @json((object) $sceneAudio);
+            if (!isMuted()) window.OrangeSound?.prefetch?.(AUDIO[document.documentElement.getAttribute('data-theme')]);
 
             /** The current theme's sound pack, or null for the built-in underwater set. */
             function themePack() {
-                const name = PACKS[document.documentElement.getAttribute('data-theme')];
+                const theme = document.documentElement.getAttribute('data-theme');
+                const name = PACKS[theme];
                 if (!name || !window.OrangeSound?.[name]) return null;
                 init();
-                return packs[name] ??= window.OrangeSound[name](ctx, master);
+                return packs[name] ??= window.OrangeSound[name](ctx, master, { files: AUDIO[theme] ?? null, level: LEVEL });
             }
 
             function init() {
                 if (ctx) return;
                 ctx = new (window.AudioContext || window.webkitAudioContext)();
                 master = ctx.createGain();
-                master.gain.value = 0.35;
+                master.gain.value = LEVEL;
                 master.connect(ctx.destination);
             }
 
@@ -3607,7 +3621,7 @@
 
             function setMuted(muted) {
                 musicEnabled = !muted;
-                if (master) master.gain.value = muted ? 0 : 0.35;
+                if (master) master.gain.value = muted ? 0 : LEVEL;
                 try { localStorage.setItem(STORAGE_KEY, muted ? '1' : '0'); } catch (_) {}
                 document.getElementById('audio-btn')?.classList.toggle('is-muted', muted);
                 if (muted) stopMusic();

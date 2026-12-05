@@ -10,6 +10,7 @@
  *   files.ready(['music-base']).then(…);            // decoded (rejects if one of them failed)
  *   const bg = files.music(out, { fallback });       // a pack's ambience(): the songs over the bed
  *   const recorded = files.tumble(out);             // a tumble slot's sfx(name, arg) → its cues
+ *   const recorded = files.crash(out, { boomAt });  // a crash game's: tick, bet, start, win, loss, crash
  *
  * The manifest (the page's theme.audio): { cues: { cue: [take] } }, a take being
  * { url, gain (dB), offset and end (s, where the sound starts and stops) } or, for music and
@@ -126,9 +127,11 @@
          * out over its last `fade` s. With `endAt` it ends then instead: it starts late enough,
          * or skips its beginning when there isn't time (a build-up that lands on a burst).
          * `toPeak` cuts it at its loudest moment (take.peak), so with endAt that lands then.
+         * `peakAt` times its loudest moment instead (a crash's boom on the picture's flash),
+         * skipping into it if that moment is already too close.
          * Returns { stop(fade) }, or null when it isn't decoded yet (or has no time left).
          */
-        function play(cue, { out, at = ctx.currentTime, rate = 1, gain = 0, offset = 0, duration = Infinity, fade = 0, endAt = null, toPeak = false } = {}) {
+        function play(cue, { out, at = ctx.currentTime, rate = 1, gain = 0, offset = 0, duration = Infinity, fade = 0, endAt = null, toPeak = false, peakAt = null } = {}) {
             const take = pick(cue);
             if (!take) return null;
             const buffer = buffers.get(take);
@@ -143,6 +146,16 @@
                     length -= late * rate;
                 } else {
                     at = endAt - length / rate;
+                }
+                if (length < 0.05) return null;
+            }
+            if (peakAt !== null && take.peak != null) {
+                at = peakAt - (take.peak - from) / rate;
+                if (at < ctx.currentTime) {
+                    const skip = (ctx.currentTime - at) * rate;
+                    from += skip;
+                    length -= skip;
+                    at = ctx.currentTime;
                 }
                 if (length < 0.05) return null;
             }
@@ -184,13 +197,14 @@
         /**
          * A new bus into `master` for recordings, through one soft clipper: exactly linear below
          * -2 dBFS at the speakers, rounding peaks off above it, so a win, its burst and a big win
-         * landing together never clip. It works at the speakers' level (the master's gain in,
-         * and back out). A compressor would be safer in theory, but Web Audio's dulls transients
-         * well under its threshold.
+         * landing together never clip. It works at the speakers' level: the master's gain in, and
+         * back out. Pass that `level` where the page mutes by zeroing its master (the crash page).
+         * A compressor would be safer in theory, but Web Audio's dulls transients well under its
+         * threshold.
          */
-        function output(master) {
+        function output(master, level = null) {
             if (!clipper) {
-                const k = master.gain?.value > 0 ? master.gain.value : 1;
+                const k = level > 0 ? level : master.gain?.value > 0 ? master.gain.value : 1;
                 const HEAD = 1.5; // how far over full scale the curve reaches (+3.5 dB)
                 const KNEE = 0.8; // -2 dBFS
                 const curve = new Float32Array(2049);
@@ -327,6 +341,19 @@
             };
         }
 
+        /**
+         * The page's effects in a crash game (tick, bet, start, win, loss, crash and a pack's own,
+         * such as Lucky Duck's shot): each the cue of its name. The crash's loudest moment lands
+         * `boomAt` s on, when the picture flashes (the page's --boom-at). Returns recorded(name):
+         * true when it played, false to let the pack synthesise it.
+         */
+        function crash(out, { boomAt = 0 } = {}) {
+            return function recorded(name) {
+                if (!cues[name]) return false;
+                return play(name, { out, ...(name === 'crash' ? { peakAt: ctx.currentTime + boomAt } : {}) }) !== null;
+            };
+        }
+
         return {
             has: (cue) => (cues[cue] ?? []).some((t) => buffers.has(t)),
             ready,
@@ -334,6 +361,7 @@
             loop,
             music,
             tumble,
+            crash,
             output,
         };
     }

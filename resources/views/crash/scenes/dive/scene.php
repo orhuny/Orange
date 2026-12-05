@@ -74,6 +74,9 @@ return (static function (): array {
         // Each skin's sound pack (js/orange/sound-*.js, loaded by sounds.blade.php); other
         // skins play the built-in underwater set.
         'packs' => ['burton' => 'gothic', 'jackpot' => 'jackpot'],
+        // Each skin's recorded sound: its folder in public/audio/ (built by scripts/audio/build.mjs).
+        // The pack plays a recording once it is decoded, its synthesised sound until then.
+        'audio' => ['burton' => 'deep-dive/gothic-nightmare', 'jackpot' => 'deep-dive/jackpot-reef'],
         // The page's words for a round: the status line, the crash banner and the rules.
         'text' => [
             'round' => 'dive',              // "seconds before each dive", "at any moment of the dive"

@@ -1,0 +1,13 @@
+{
+    "chain": { "sfx": -9.12, "music": -9.12 },
+    "cues": {
+        "tick": { "target": -28 },
+        "bet": { "target": -31 },
+        "start": { "target": -20 },
+        "win": { "target": -20.5 },
+        "loss": { "target": -25 },
+        "crash": { "target": -16 },
+        "bed": { "bus": "music", "measure": "lufs", "target": -40, "loop": { "start": 0, "end": 17.5, "fade": 2.5, "curve": "power" } },
+        "music": { "bus": "music", "measure": "lufs", "target": -29, "loop": { "start": 3.75, "end": 28.264, "fade": 1.36, "curve": "power" } }
+    }
+}

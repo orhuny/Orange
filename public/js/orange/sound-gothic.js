@@ -1,14 +1,19 @@
 /**
  * "Gothic Nightmare" sound pack for the crash game (the "burton" theme): a storybook
  * palette of music box, harpsichord, church bell, pipe organ and theremin, all sent
- * through a generated cathedral reverb. Everything is synthesised; no audio files.
+ * through a generated cathedral reverb.
  *
- *   const pack = window.OrangeSound.gothic(ctx, master);
+ *   const pack = window.OrangeSound.gothic(ctx, master, { files, level: 0.35 });
  *   pack.sfx('crash');                 // tick | bet | start | win | loss | crash
  *   const bg = pack.ambience();        // continuous background, until bg.stop()
  *
  * The ambience schedules ahead on the audio clock (bg.schedule() runs every 250 ms),
  * so it keeps time even while timers are throttled in a background tab.
+ *
+ * Recorded sound (docs/audio/deep-dive-prompts.md, public/audio/deep-dive/gothic-nightmare/, built
+ * by scripts/audio/build.mjs, played by sound-files.js): each effect plays its recording once that
+ * is decoded, the synthesised one until then; the waltz is a recorded loop over the sunken
+ * cathedral. `level` is the page's master gain when sound is on.
  */
 (function () {
     'use strict';
@@ -28,7 +33,12 @@
     // (crash); the background sits near -31 dBFS RMS, under the effects but clearly there.
     const LEVEL = { sfx: 2.2, ambience: 3 };
 
-    function gothic(ctx, master) {
+    // The recorded crash's peak lands on the burst frame (the page's --boom-at for this skin)
+    const BOOM_AT = 0.17;
+
+    function gothic(ctx, master, options = {}) {
+        const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
+        const recorded = files?.crash(files.output(master, options.level), { boomAt: BOOM_AT });
         let reverbIn = null;
         let effects = null;
 
@@ -260,6 +270,10 @@
         }
 
         function sfx(name) {
+            if (!recorded?.(name)) synth(name);
+        }
+
+        function synth(name) {
             const t = ctx.currentTime + 0.01;
             const bus = effectsBus();
             switch (name) {
@@ -301,7 +315,12 @@
 
         // ---- Continuous background ----
 
+        /** The recorded waltz over the sunken cathedral, or the synthesised one. */
         function ambience() {
+            return files ? files.music(files.output(master, options.level), { songs: ['music'], fallback: waltz }) : waltz();
+        }
+
+        function waltz() {
             const nodes = [];
             const keep = (n) => (nodes.push(n), n);
             const t0 = ctx.currentTime;

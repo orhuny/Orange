@@ -1,0 +1,125 @@
+{
+ "cues": {
+  "tick": [
+   {
+    "file": "tick.mp3",
+    "offset": 0.001,
+    "end": 0.882,
+    "gain": -2.4,
+    "peak": 0.2
+   }
+  ],
+  "bet": [
+   {
+    "file": "bet.mp3",
+    "offset": 0,
+    "end": 0.303,
+    "gain": 2,
+    "peak": 0.025
+   },
+   {
+    "file": "bet-2.mp3",
+    "offset": 0.001,
+    "end": 0.348,
+    "gain": 0,
+    "peak": 0.05
+   }
+  ],
+  "start": [
+   {
+    "file": "start.mp3",
+    "offset": 0.02,
+    "end": 1.935,
+    "gain": 8.7,
+    "peak": 0.725
+   }
+  ],
+  "win": [
+   {
+    "file": "win.mp3",
+    "offset": 0,
+    "end": 2.237,
+    "gain": 1.2,
+    "peak": 0.375
+   }
+  ],
+  "loss": [
+   {
+    "file": "loss.mp3",
+    "offset": 0.014,
+    "end": 1.758,
+    "gain": -2.5,
+    "peak": 0.325
+   }
+  ],
+  "crash": [
+   {
+    "file": "crash.mp3",
+    "offset": 0.007,
+    "end": 2.952,
+    "gain": -1,
+    "peak": 0.225
+   }
+  ],
+  "bed": [
+   {
+    "file": "bed.mp3",
+    "gain": 5.8,
+    "loop": {
+     "start": 0,
+     "end": 17.5,
+     "fade": 2.5,
+     "curve": "power"
+    }
+   }
+  ],
+  "music-0": [
+   {
+    "file": "music-0.mp3",
+    "gain": -7.6,
+    "loop": {
+     "start": 1.1,
+     "end": 27.2798,
+     "fade": 1.09,
+     "curve": "power"
+    }
+   }
+  ],
+  "music-1": [
+   {
+    "file": "music-1.mp3",
+    "gain": -6.2,
+    "loop": {
+     "start": 0.92,
+     "end": 25.3248,
+     "fade": 0.1,
+     "curve": "linear"
+    }
+   }
+  ],
+  "music-2": [
+   {
+    "file": "music-2.mp3",
+    "gain": -4.9,
+    "loop": {
+     "start": 1.48,
+     "end": 26.2574,
+     "fade": 0.95,
+     "curve": "power"
+    }
+   }
+  ],
+  "music-3": [
+   {
+    "file": "music-3.mp3",
+    "gain": -5.2,
+    "loop": {
+     "start": 1.38,
+     "end": 22.559,
+     "fade": 0.88,
+     "curve": "power"
+    }
+   }
+  ]
+ }
+}

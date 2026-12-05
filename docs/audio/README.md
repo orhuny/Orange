@@ -3,7 +3,7 @@
 Audience: whoever generates the sound for our games, and the developer who builds it in. Every prompt in the docs below is complete; copy it as is.
 
 **Status (2026-12-05):**
-- **Tutti Frutti and Sugar Orchard are recorded and play their files.**
+- **Tutti Frutti, Sugar Orchard and Deep Dive (both skins) are recorded and play their files.**
 - Every other game still synthesises its sound in code (`public/js/orange/sound-*.js`).
 - A game plays a delivered file where one exists and its synthesised sound for anything missing, so a game can be delivered a few sounds at a time.
 - Each other game's pack needs the same small change Tutti Frutti's got (see [building them in](#for-the-developer-building-them-in)).
@@ -97,14 +97,16 @@ Tutti Frutti is the worked example. Every step needs Node 22+ and Google Chrome 
    - where the sound starts, past its silence, and where it ends;
    - its gain, so each take is levelled on its own and the game can rotate them;
    - its loop.
-5. **Theme:** add `'audio' => '{game}'` in `theme.php`. The slot page turns `audio.json` into versioned urls, loads `public/js/orange/sound-files.js` and hands the manifest to the pack.
+5. **Theme:** a slot sets `'audio' => '{game}'` in its `theme.php`. A crash scene sets `'audio' => [skin => '{game}/{skin}']` in its `scene.php`, one folder per skin (build each with `node scripts/audio/build.mjs {game}/{skin}`). The page turns `audio.json` into versioned urls (`App\Support\GameAudio`), loads `public/js/orange/sound-files.js` and hands the manifest to the pack.
 6. **Pack:** map the pack's `sfx(name, arg)` calls to cues, falling back to the synth whenever a cue has no file or isn't decoded yet. `sound-files.js` does most of it:
    - `files.tumble(out)` maps a tumble slot's calls to cues. It picks the tier by the win's size, plays the build-up so that its peak lands on the burst, and sets the pitch per column, chain step, scatter or count. Sugar Orchard uses it as it is; Trident and the Titan only add their own effects in front of it.
-   - `files.music(out, { fallback })` is a pack's `ambience()`: the songs over the bed, crossfaded when the intensity changes.
-   - `files.output(master)` is a bus straight to the master through a soft clipper, exact below −2 dBFS. Use it where the synth runs through a compressor: Web Audio's compressor dulls recorded transients well under its threshold.
+   - `files.crash(out, { boomAt })` maps a crash game's calls (tick, bet, start, win, loss, crash and a pack's own) to the cues of their names. The crash's loudest moment lands `boomAt` s on, the page's `--boom-at` for that skin.
+   - `files.music(out, { songs, fallback })` is a pack's `ambience()`: the songs over the bed, one per intensity (Jackpot Reef's four depths), crossfaded when the intensity changes.
+   - `files.output(master, level)` is a bus straight to the master through a soft clipper, exact below −2 dBFS. Use it where the synth runs through a compressor: Web Audio's compressor dulls recorded transients well under its threshold. Pass `level` (the master's gain with sound on) where the page mutes by zeroing its master, as the crash page does.
    - Tutti Frutti, a lines game, maps its own calls (`recorded()` in `sound-riviera.js`).
 
 Notes:
 - Tonal one-shots (`land`, `scatter`, `tick`, `line`, `amore`) are generated once; the game shifts their pitch.
 - A tumble later in a chain plays its sounds a little higher, as the synth does now. There is no file per chain step.
+- AI music tracks are through-composed, so long loops rarely match sample for sample. Then take a long loop on whole bars (from `find-loop.mjs`) with a crossfade of two beats (`curve: power`); a short loop that matches above 0.85 can use a 0.08 s linear crossfade.
 - To check the levels and the loop seams the pack really plays, render it offline in headless Chrome with `scripts/audio/lib/measure.js` (`measureBuffer`).

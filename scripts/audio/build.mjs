@@ -2,6 +2,7 @@
  * Builds a game's served sound from the raw deliveries.
  *
  *   node scripts/audio/build.mjs tutti-frutti
+ *   node scripts/audio/build.mjs deep-dive/jackpot-reef     (a game with skins: one folder per skin)
  *
  * Reads storage/app/audio/{game}/ (one file per cue, named as in docs/audio/{game}-prompts.md;
  * extra takes as {cue}-2, {cue}-3) and scripts/audio/{game}.json, and writes public/audio/{game}/:
@@ -34,7 +35,7 @@ import { openChrome } from './lib/chrome.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const game = process.argv[2];
-if (!game || !/^[a-z0-9-]+$/.test(game)) {
+if (!game || !/^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(game)) {
     console.error('usage: node scripts/audio/build.mjs <game>');
     process.exit(1);
 }

@@ -16,6 +16,18 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 | `crash` | the dive ends: the submarine is crushed (everyone hears it) |
 | `bed` | the ambience under the music, always |
 
+**Status (2026-12-05): delivered and in the game, both skins.**
+- **Delivered:** generated with ElevenLabs, in `storage/app/audio/deep-dive/jackpot-reef/` and `…/gothic-nightmare/`, each with `sources.json` (each file's original name).
+- **Built:** `node scripts/audio/build.mjs deep-dive/jackpot-reef` (and `deep-dive/gothic-nightmare`). Levels and loop points are in `scripts/audio/deep-dive/`.
+- **The scene:** `resources/views/crash/scenes/dive/scene.php` maps each skin to its folder (`audio`).
+- **The crash:** each skin's crash recording is timed so that its loudest moment lands on the picture's flash (`--boom-at`): 0.45 s for Jackpot Reef, 0.17 s for Gothic Nightmare.
+- **Jackpot Reef's band:**
+  - The four loops play at 110, 118, 126 and 136 bpm, crossfading as the sub goes deeper.
+  - `music-1` loops 12 bars almost exactly.
+  - `music-0`, `music-2` and `music-3` change more as they go, so they loop 12–13 bars with a two-beat crossfade at the seam.
+- **Gothic Nightmare's waltz:** loops 12 bars of 3/4 (24.5 s) with a two-beat crossfade. A tighter 6-bar loop (12 s, a near-exact match) is the fallback if the seam shows.
+- **Extra takes:** `bet` has three takes for Gothic and two for Jackpot; the game rotates them.
+
 ---
 
 ## Jackpot Reef
