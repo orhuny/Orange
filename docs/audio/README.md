@@ -3,7 +3,7 @@
 Audience: whoever generates the sound for our games, and the developer who builds it in. Every prompt in the docs below is complete; copy it as is.
 
 **Status (2026-12-05):**
-- **Tutti Frutti, Sugar Orchard, Deep Dive (both skins) and Lucky Duck are recorded and play their files.** Lucky Duck has one of its four music loops so far.
+- **Tutti Frutti, Sugar Orchard, Stones of the Titan, Deep Dive (both skins) and Lucky Duck are recorded and play their files.** Lucky Duck has one of its four music loops so far. Still synthesised: Trident of Poseidon, Dice and the Majestic Games intro.
 - Every other game still synthesises its sound in code (`public/js/orange/sound-*.js`).
 - A game plays a delivered file where one exists and its synthesised sound for anything missing, so a game can be delivered a few sounds at a time.
 - Each other game's pack needs the same small change Tutti Frutti's got (see [building them in](#for-the-developer-building-them-in)).

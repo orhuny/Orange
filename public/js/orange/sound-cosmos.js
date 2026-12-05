@@ -2,10 +2,10 @@
  * "Stones of the Titan" sound pack for the slot: the Titan's realm in a golden nebula and, in
  * free spins, the Eclipse. Crystal bells and a slow harp-like shimmer over a vast, dark pad;
  * stone that cracks and shatters; a deep sub-boom when the Titan crushes his meteors; low war
- * drums and a brass call for the big moments; a choir rising for the Eclipse. All synthesised,
- * same shape as the other packs:
+ * drums and a brass call for the big moments; a choir rising for the Eclipse. Same shape as
+ * the other packs:
  *
- *   const pack = window.OrangeSound.cosmos(ctx, master);
+ *   const pack = window.OrangeSound.cosmos(ctx, master, { files: theme.audio });
  *   pack.sfx('pop');                    // spin | land | win | buzz | flame | pop | scatter | star | stars | crush |
  *                                       // multiply | retrigger | eclipse | fsStart | fsEnd | big | tick | bigEnd | click | intro
  *   pack.sfx('scatter', 3);             // the third scatter: each one rings higher
@@ -16,6 +16,12 @@
  *   bg.intensity(1);                    // 0 the nebula · 1 free spins in the Eclipse
  *
  * ambience() is the background music: a man humming with echo (the theme turns it on: theme.php 'music').
+ *
+ * Recorded sound (docs/audio/stones-of-the-titan-prompts.md, built into public/audio/stones-of-the-titan/
+ * by scripts/audio/build.mjs, played by sound-files.js): a cue plays its recording once that is decoded
+ * (sound-files.js tumble(), with the Titan's crush and eclipse in front), and the synthesised one until
+ * then, or without files. The recordings go straight to the master through sound-files' soft clipper,
+ * past the synth's compressor.
  */
 (function () {
     'use strict';
@@ -61,9 +67,16 @@
     const AH = [730, 1150, 2650];
     const FORMANT = [[1, 5], [0.55, 7], [0.22, 9]];
 
-    function cosmos(ctx, master) {
+    // The recorded eclipse's peak lands as the moon covers the star and the screen shakes
+    // (slot-kit-cosmos.js eclipse(): 2.3 s, the moon home at 55%, the shake at 60%).
+    const ECLIPSE_AT = 1.4;
+
+    function cosmos(ctx, master, options = {}) {
         let reverbIn = null;
         let effects = null;
+        const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
+        let filesBus = null;
+        let recorded = null;
         const nyquist = ctx.sampleRate / 2.2;
 
         const white = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
@@ -421,6 +434,23 @@
         }
 
         function sfx(name, arg = 0) {
+            if (files && own(name, arg)) return;
+            if (files) recorded ??= files.tumble(filesBus ??= files.output(master));
+            if (!recorded || !recorded(name, arg)) synth(name, arg);
+        }
+
+        /** The Titan's own recorded moments: the crush (bigger for a bigger multiplier) and the eclipse. */
+        function own(name, arg) {
+            const out = (filesBus ??= files.output(master));
+            if (name === 'crush') {
+                const m = num(arg);
+                return files.play('crush', { out, gain: m >= 25 ? 3 : m >= 10 ? 1.5 : 0 }) !== null;
+            }
+            if (name === 'eclipse') return files.play('eclipse', { out, peakAt: ctx.currentTime + ECLIPSE_AT }) !== null;
+            return false;
+        }
+
+        function synth(name, arg = 0) {
             const t = ctx.currentTime + 0.01;
             const bus = effectsBus();
             const opts = arg && typeof arg === 'object' ? arg : {}; // 'win' and 'pop' take { chain, x, lead }
@@ -691,6 +721,10 @@
          * hums a fifth above him, the war drums keep a heartbeat and crystal bells ring the tune.
          */
         function ambience() {
+            return files ? files.music(files.output(master), { fallback: humming }) : humming();
+        }
+
+        function humming() {
             const nodes = [];
             const keep = (n) => (nodes.push(n), n);
             const t0 = ctx.currentTime;

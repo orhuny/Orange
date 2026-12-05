@@ -4,6 +4,16 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 
 Delivery: `storage/app/audio/stones-of-the-titan/`.
 
+**Status (2026-12-05): delivered and in the game.**
+- **Delivered:** all 33 sounds, generated with ElevenLabs, in `storage/app/audio/stones-of-the-titan/` with `sources.json` (each file's original name).
+- **Built:** `node scripts/audio/build.mjs stones-of-the-titan`. Levels (from the synthesised pack's own) and loop points are in `scripts/audio/stones-of-the-titan.json`.
+- **The crush** booms about 0.1 s after the fist flares, as the synth did, and plays louder for a bigger multiplier.
+- **The eclipse** is timed so that its peak lands at 1.4 s, as the moon covers the star and the screen shakes.
+- **The humming:**
+  - The day's track has no sharp beats; its loudness swells every two bars of 79 bpm. It loops 8 bars (24.2 s).
+  - The Eclipse's track (97.5 bpm) loops 8 bars (19.8 s).
+  - Both seams are a two-beat crossfade.
+
 **The game:** a 6×5 pay-anywhere slot with tumbles, in the Titan's realm in a golden nebula. The Titan is a giant of black obsidian with the cosmos showing through his cracks, a nebula mane and a gold sceptre. The symbols are stones and relics that shatter when they win. Multipliers are meteors, which the Titan crushes in his fist. In free spins the moon slides across the star: the Eclipse, a running multiplier.
 
 **The sound:** vast, dark and epic. Crystal bells and a slow harp-like shimmer over a huge dark pad. Stone cracks and shatters, a deep sub-boom lands when the Titan crushes his meteors, low war drums and a heroic brass call mark the big moments, and a choir rises for the Eclipse. The music is a deep male voice humming with echo.

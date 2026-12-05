@@ -167,6 +167,23 @@ it('serves its page in the throne layout: the kit, sound, cards, plaque, meteors
         ->assertDontSee('images/trident-of-poseidon', false);
 });
 
+it('gives the Titan his recorded sound: the player, every take, his crush and eclipse, and the humming', function (): void {
+    titanSetup();
+    $page = get('/games/slot?game=stones-of-the-titan')->assertOk()
+        ->assertSee('sound-files.js', false)
+        ->assertSee('sound-cosmos.js', false)
+        ->assertSee('"music":true', false)
+        ->getContent();
+    $cues = json_decode((string) file_get_contents(public_path('audio/stones-of-the-titan/audio.json')), true)['cues'];
+
+    expect($cues)->toHaveKeys(['crush', 'eclipse', 'win-0', 'build', 'music-base', 'music-free', 'bed']);
+    foreach ($cues as $takes) {
+        foreach ($takes as $take) {
+            expect($page)->toContain('audio\/stones-of-the-titan\/'.$take['file'].'?v=');
+        }
+    }
+})->skip(fn (): bool => ! is_file(public_path('audio/stones-of-the-titan/audio.json')), "The Titan's sound is not built.");
+
 it('keeps the other slots on the classic layout, with no super buy', function (): void {
     titanSetup(code: 'trident-of-poseidon');
 

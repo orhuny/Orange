@@ -43,6 +43,9 @@ $meteors = array_map($img, (array) ($art['meteors'] ?? []));
 return [
     'layout' => 'throne',
     'sound' => 'cosmos',
+    // Recorded sound: public/audio/stones-of-the-titan/ (audio.json), built by scripts/audio/build.mjs.
+    // The pack plays a cue's recording once it is decoded, its synthesised sound until then.
+    'audio' => 'stones-of-the-titan',
     // Background music: the pack's ambience, a man humming with echo (sound-cosmos.js).
     'music' => true,
     'kit' => 'cosmos',

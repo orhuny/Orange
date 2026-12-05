@@ -556,3 +556,50 @@ describe('a crash game with fewer songs than heights (Lucky Duck)', () => {
         expect(hit.startAt + (0.15 - hit.offset)).toBeCloseTo(2.18);
     });
 });
+
+describe('the Titan with his recorded sound (Stones of the Titan)', () => {
+    beforeAll(async () => {
+        await import('../../public/js/orange/sound-cosmos.js');
+    });
+
+    let pack;
+
+    beforeEach(async () => {
+        const m = tumbleManifest();
+        m.cues.crush = [take('crush')];
+        m.cues.eclipse = [take('eclipse', { offset: 0.02, end: 0.95, peak: 0.6 })];
+        pack = window.OrangeSound.cosmos(ctx, ctx.createGain(), { files: m });
+        await settle();
+        ctx.started = [];
+    });
+
+    it('crushes the meteors harder for a bigger multiplier', () => {
+        const level = (factor) => {
+            ctx.started = [];
+            pack.sfx('crush', factor);
+            expect(played()).toEqual(['crush']);
+            return ctx.started[0].dest.gain.value;
+        };
+
+        expect(level(10)).toBeGreaterThan(level(4));
+        expect(level(50)).toBeGreaterThan(level(10));
+        expect(synthesised()).toBe(0);
+    });
+
+    it('lands the eclipse when the moon covers the star', () => {
+        ctx.currentTime = 7;
+        pack.sfx('eclipse');
+        const [eclipse] = ctx.started;
+
+        expect(played()).toEqual(['eclipse']);
+        expect(eclipse.startAt + (0.6 - eclipse.offset)).toBeCloseTo(8.4);
+    });
+
+    it('plays the shared slot moments from the same recordings as any tumble slot', () => {
+        pack.sfx('win', { chain: 0, x: 7, lead: 1 });
+        expect(played()).toEqual(['win-3', 'build']);
+        ctx.started = [];
+        pack.sfx('big', 'epic');
+        expect(played()).toEqual(['big-epic']);
+    });
+});
