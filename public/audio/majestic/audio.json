@@ -1,0 +1,13 @@
+{
+ "cues": {
+  "intro-sting": [
+   {
+    "file": "intro-sting.mp3",
+    "offset": 0.021,
+    "end": 3.299,
+    "gain": -12.1,
+    "peak": 1.174
+   }
+  ]
+ }
+}

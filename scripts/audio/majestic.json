@@ -1,0 +1,6 @@
+{
+    "chain": { "sfx": 0 },
+    "cues": {
+        "intro-sting": { "target": -21 }
+    }
+}

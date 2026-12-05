@@ -14,6 +14,11 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 
 Delivery: `storage/app/audio/majestic/`.
 
+**Status (2026-12-05): delivered and playing in the lobby intro.**
+- **The takes:** four came from one generation. `intro-sting.mp3` is take (2), the only one that rises for about a second into its impact, as the prompt asks. The other three hit at once; they are kept as `alt-take-0`, `-1` and `-3` but not built. To use one, rename it to `intro-sting.mp3` and rebuild.
+- **Built:** `node scripts/audio/build.mjs majestic` (`scripts/audio/majestic.json`), at a little above the old chime's level.
+- **Playing:** `resources/views/play/provider-intro.blade.php` fetches it as the intro starts and times it so that its impact lands as the crown does (0.95 s), skipping into the rise if decoding took a moment. If it can't be decoded before the crown lands, the synthesised bells play as before.
+
 ### intro-sting.wav · 3.5 s · keep 2
 
 ```text

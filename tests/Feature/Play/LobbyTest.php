@@ -43,6 +43,8 @@ it('opens the lobby with the operator\'s theme, and lets the operator\'s origins
         ->assertSee('play-host.js', false)
         // It opens with the Majestic Games intro, which holds for the first list of games.
         ->assertSeeInOrder(['id="mgi"', 'window.orangeIntro = {', 'window.orangeIntro?.waitFor(firstLoad)'], false)
+        // Its sound: the recorded sonic logo where it is built (public/audio/majestic/), else the bells.
+        ->assertSee(is_file(public_path('audio/majestic/audio.json')) ? 'audio\/majestic\/intro-sting.mp3?v=' : 'const STING = null', false)
         // The host script's bridge import resolves to a versioned URL, so a deploy reaches browsers at once.
         ->assertSee(json_encode(asset('js/orange/bridge.js').'?v='.filemtime(public_path('js/orange/bridge.js'))), false);
     expect($response->headers->get('Content-Security-Policy'))

@@ -10,6 +10,9 @@
       first list of games), so it fades into a page that is all there.
     - window.orangeIntro.done resolves as it fades.
     - config('games.provider_intro'): enabled, sound.
+    - The sound: the recorded sonic logo (public/audio/majestic/, built by scripts/audio/build.mjs from
+      docs/audio/majestic-prompts.md), its impact on the crown's landing; the synthesised chime when
+      it isn't built or can't be decoded in time.
 --}}
 @if (config('games.provider_intro.enabled', true))
 <link rel="preload" href="{{ asset('fonts/sora/sora-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
@@ -232,12 +235,20 @@
         // Once the page is ready, a tap skips the rest.
         root.addEventListener('pointerdown', () => { if (ready) finish(); });
 
+        // The recorded sonic logo (App\Support\GameAudio: url, gain, offset, end, peak), fetched at once
+        const STING = @json(\App\Support\GameAudio::manifest('majestic')['cues']['intro-sting'][0] ?? null);
+        const stingBytes = sound && !reduced && STING
+            ? fetch(STING.url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+            : null;
+        stingBytes?.catch(() => {});
+
         if (sound && !reduced) chime();
 
         /**
-         * The sonic logo: a rolled major chord of bells as the crown lands, sparkles with the
-         * gleam. Only where the browser lets sound start (it often does not before a tap), and
-         * never when the player muted a game's sound.
+         * The sonic logo, only where the browser lets sound start (it often does not before a
+         * tap), and never when the player muted a game's sound: the recording, its loudest moment
+         * (the impact) as the crown lands; or, without it, a rolled major chord of bells as the
+         * crown lands and sparkles with the gleam.
          */
         function chime() {
             try {
@@ -248,8 +259,49 @@
             let ctx;
             try { ctx = new Ctx(); } catch (_) { return; }
             const close = () => ctx.close().catch(() => {});
+            const landIn = () => 0.95 - (performance.now() - started) / 1000; // s until the crown lands
 
+            /** The recording if it is decoded before the crown lands; the bells otherwise. */
             function play() {
+                if (!stingBytes) return bells();
+                let decided = false;
+                const late = setTimeout(() => {
+                    if (decided) return;
+                    decided = true;
+                    bells();
+                }, Math.max(0, (landIn() - 0.1) * 1000));
+                stingBytes
+                    .then((data) => new Promise((resolve, reject) => {
+                        const p = ctx.decodeAudioData(data.slice(0), resolve, reject);
+                        if (p && typeof p.then === 'function') p.then(resolve, reject);
+                    }))
+                    .then((buffer) => {
+                        if (decided) return;
+                        decided = true;
+                        clearTimeout(late);
+                        const now = ctx.currentTime;
+                        let from = STING.offset ?? 0;
+                        let at = now + Math.max(0.03, landIn()) - ((STING.peak ?? from) - from);
+                        if (at < now) {
+                            from += now - at;
+                            at = now;
+                        }
+                        const src = ctx.createBufferSource();
+                        const level = ctx.createGain();
+                        src.buffer = buffer;
+                        level.gain.value = Math.pow(10, (STING.gain ?? 0) / 20);
+                        src.connect(level).connect(ctx.destination);
+                        src.start(at, from, Math.max(0.05, (STING.end ?? buffer.duration) - from));
+                        setTimeout(close, 6000);
+                    }, () => {
+                        if (decided) return;
+                        decided = true;
+                        clearTimeout(late);
+                        bells();
+                    });
+            }
+
+            function bells() {
                 const land = ctx.currentTime + Math.max(0.03, 0.95 - (performance.now() - started) / 1000);
                 const master = ctx.createGain();
                 master.gain.value = 0.16;

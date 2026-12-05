@@ -37,6 +37,11 @@ $frame = (array) ($art['frame'] ?? []);
 
 return [
     'sound' => 'tides',
+    // Recorded sound: public/audio/trident-of-poseidon/ (audio.json), built by scripts/audio/build.mjs.
+    // The pack plays a cue's recording once it is decoded, its synthesised sound until then.
+    'audio' => 'trident-of-poseidon',
+    // Background music: the recorded shallows and, in free spins, the abyss, over the sea.
+    'music' => true,
     'kit' => 'tides',
     'logo' => $img((string) ($art['logo'] ?? '')),
     'backgrounds' => [

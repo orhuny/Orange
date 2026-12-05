@@ -2,9 +2,9 @@
  * "Trident of Poseidon" sound pack for the slot: the sunlit shallows and, in free spins, the
  * glowing abyss. Harp plucks and glass bells over a deep, warm pad; water everywhere (splashes,
  * bubbles, a rising swell); a soft low drum and an airy whoosh for every strike; and a choir
- * rising out of the deep for free spins. All synthesised, same shape as the other packs:
+ * rising out of the deep for free spins. Same shape as the other packs:
  *
- *   const pack = window.OrangeSound.tides(ctx, master);
+ *   const pack = window.OrangeSound.tides(ctx, master, { files: theme.audio });
  *   pack.sfx('pop');                    // spin | land | win | buzz | flame | pop | scatter | star | stars |
  *                                       // multiply | retrigger | fsStart | fsEnd | big | tick | bigEnd | click | intro
  *   pack.sfx('scatter', 3);             // the third scatter: each one rings higher
@@ -15,6 +15,11 @@
  *   bg.intensity(1);                    // 0 the shallows · 1 free spins in the abyss
  *
  * The music schedules ahead on the audio clock (bg.schedule() runs every 250 ms).
+ *
+ * Recorded sound (docs/audio/trident-of-poseidon-prompts.md, built into public/audio/trident-of-poseidon/
+ * by scripts/audio/build.mjs, played by sound-files.js): a cue plays its recording once that is decoded
+ * (sound-files.js tumble()), and the synthesised one until then, or without files. The recordings go
+ * straight to the master through sound-files' soft clipper, past the synth's compressor.
  */
 (function () {
     'use strict';
@@ -53,9 +58,11 @@
     const AH = [730, 1150, 2650];
     const FORMANT = [[1, 5], [0.55, 7], [0.22, 9]];
 
-    function tides(ctx, master) {
+    function tides(ctx, master, options = {}) {
         let reverbIn = null;
         let effects = null;
+        const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
+        let recorded = null;
         const nyquist = ctx.sampleRate / 2.2;
 
         const white = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
@@ -424,6 +431,11 @@
         }
 
         function sfx(name, arg = 0) {
+            if (files) recorded ??= files.tumble(files.output(master));
+            if (!recorded || !recorded(name, arg)) synth(name, arg);
+        }
+
+        function synth(name, arg = 0) {
             const t = ctx.currentTime + 0.01;
             const bus = effectsBus();
             const opts = arg && typeof arg === 'object' ? arg : {}; // 'win' and 'pop' take { chain, x, lead }
@@ -640,7 +652,12 @@
 
         // ---- The background music ----
 
+        /** The recorded music over the sea (files.music), or the synthesised one. */
         function ambience() {
+            return files ? files.music(files.output(master), { fallback: sea }) : sea();
+        }
+
+        function sea() {
             const nodes = [];
             const keep = (n) => (nodes.push(n), n);
             const t0 = ctx.currentTime;

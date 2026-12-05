@@ -126,10 +126,11 @@
 
     /**
      * Loop points: for each start s on a 20 ms grid through the first bar from `from`, and each
-     * whole number of bars, the end e (searched ±80 ms around s + bars) whose waveform best
-     * matches the one after s. The best per number of bars, by correlation (1 is a perfect match).
+     * whole number of bars, the end e (searched ±`slack` s around s + bars, 80 ms by default;
+     * wider when the tempo is only roughly known) whose waveform best matches the one after s.
+     * The best per number of bars, by correlation (1 is a perfect match).
      */
-    function loops(buf, { bpm, from = 0, to = buf.length / buf.sampleRate, beatsPerBar = 4 }) {
+    function loops(buf, { bpm, from = 0, to = buf.length / buf.sampleRate, beatsPerBar = 4, slack = 0.08 }) {
         const sr = buf.sampleRate;
         const L = buf.getChannelData(0);
         const R = buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0);
@@ -152,7 +153,7 @@
         for (let s = from; s < from + bar; s += 0.02) {
             for (let bars = 4; s + bars * bar + 0.5 < to; bars++) {
                 let best = { c: -2, e: 0 };
-                for (let e = s + bars * bar - 0.08; e <= s + bars * bar + 0.08; e += 0.0005) {
+                for (let e = s + bars * bar - slack; e <= s + bars * bar + slack; e += 0.0005) {
                     const c = corr(Math.floor(s * sr), Math.floor(e * sr));
                     if (c > best.c) best = { c, e };
                 }

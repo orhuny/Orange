@@ -193,7 +193,9 @@ it('keeps the other slots on the classic layout, with no super buy', function ()
         ->assertDontSee('class="tumble"', false)
         ->assertDontSee('<aside class="throne">', false)
         ->assertDontSee('--fy:', false)
-        // No recorded sound yet (public/audio/trident-of-poseidon/): the pack synthesises it all.
-        ->assertSee('"audio":null', false)
-        ->assertDontSee('sound-files.js', false);
+        // Its recorded sound (public/audio/trident-of-poseidon/) and the player for it, with music.
+        ->assertSee('sound-files.js', false)
+        ->assertSee('audio\/trident-of-poseidon\/win-0.mp3?v=', false)
+        ->assertSee('audio\/trident-of-poseidon\/music-free.mp3?v=', false)
+        ->assertSee('"music":true', false);
 });

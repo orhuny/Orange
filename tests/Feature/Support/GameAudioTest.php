@@ -18,7 +18,7 @@ it("reads a game's built sound, every take with a versioned url", function (): v
 it('has nothing for a game without built sound, or a folder that is not one', function (?string $folder): void {
     expect(GameAudio::manifest($folder))->toBeNull();
 })->with([
-    'no sound yet' => ['trident-of-poseidon'],
+    'no sound yet' => ['dice'],
     'none asked for' => [null],
     'outside public/audio' => ['../images'],
     'too deep' => ['a/b/c'],

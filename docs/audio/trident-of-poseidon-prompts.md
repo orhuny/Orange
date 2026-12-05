@@ -4,6 +4,13 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 
 Delivery: `storage/app/audio/trident-of-poseidon/`.
 
+**Status (2026-12-05): delivered and in the game.**
+- **Delivered:** all 31 sounds, generated with ElevenLabs, in `storage/app/audio/trident-of-poseidon/` with `sources.json` (each file's original name). The three that begin "A deep drum strike" were told apart by length: 3 s `big-big`, 4 s `big-mega`, 2.5 s `big-end`.
+- **Built:** `node scripts/audio/build.mjs trident-of-poseidon`. Levels (from the synthesised pack's own) and loop points are in `scripts/audio/trident-of-poseidon.json`.
+- **Music is on now:** its theme had effects only until the music came.
+  - The shallows (83 bpm) and the abyss (100 bpm) each loop 8 bars (23.1 s and 19.2 s), with a two-beat crossfade at the seam.
+  - Neither track repeats closely, so each loop's end was set by exact bar arithmetic, keeping the beat across the seam, rather than by matching the waveform.
+
 **The game:** a 6×5 pay-anywhere slot with tumbles, under the sea. The base game is in the sunlit shallows; free spins sink into the glowing Abyss. Poseidon, with a coral crown, rises from a column of water as the host, and his sea creatures dart out to the winners. Multipliers are pearls that land in their shells. In free spins, the Tide grows as a running multiplier.
 
 **The sound:** majestic, mysterious and wet. Harp plucks and glass bells over a deep, warm pad. Water is everywhere: splashes, bubbles and a rising swell. A soft low drum and an airy whoosh mark every strike, and a wordless choir rises out of the deep for free spins.

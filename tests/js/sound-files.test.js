@@ -603,3 +603,29 @@ describe('the Titan with his recorded sound (Stones of the Titan)', () => {
         expect(played()).toEqual(['big-epic']);
     });
 });
+
+describe('Trident of Poseidon with its recorded sound', () => {
+    beforeAll(async () => {
+        await import('../../public/js/orange/sound-tides.js');
+    });
+
+    it('plays the shared slot moments and its music from its recordings', async () => {
+        const pack = window.OrangeSound.tides(ctx, ctx.createGain(), { files: tumbleManifest() });
+        await settle();
+        ctx.started = [];
+
+        pack.sfx('win', { chain: 0, x: 12, lead: 1 });
+        expect(played()).toEqual(['win-4', 'build']);
+        ctx.started = [];
+        pack.sfx('scatter', 2);
+        expect(played()).toEqual(['scatter']);
+        expect(synthesised()).toBe(0);
+
+        const background = pack.ambience();
+        await settle();
+        expect(ctx.started.filter((n) => n.loop)).toHaveLength(2);
+        background.intensity(1);
+        expect(ctx.started.filter((n) => n.loop)).toHaveLength(3);
+        background.stop();
+    });
+});
