@@ -90,6 +90,17 @@ return [
         // Measured: free spins come 1 in 380 spins, 1 in 184 with the ante (docs/slots/trident-of-poseidon-maths.md).
         'anteOften' => 'about twice as often',
         'freeSpins' => 'Pearls that land in a winning free spin join the Tide, and the Tide multiplies every winning free spin after.',
+        'tideName' => 'The Tide',
+        // The game info (slot-game.js rules()).
+        'overview' => 'Trident of Poseidon is a 6-reel, 5-row video slot set in Poseidon’s sunken kingdom. Symbols pay anywhere on the grid, winning symbols tumble away for new ones to fall in, and pearl multipliers can surface on any spin. In free spins, down in the Abyss, every winning pearl feeds the Tide, a multiplier that only ever rises.',
+        'multiplierTitle' => 'Pearl multipliers and the Tide',
+        'multipliers' => [
+            'Pearls are multiplier symbols. In the base game each pearl carries a value from 2× to 100×; in free spins pearls can reach 500×.',
+            'Base game: when a spin’s tumbling sequence ends with a win, the values of all pearls on the grid are added together and multiply the win from symbols. Pearls on a spin without a win have no effect.',
+            'Free spins: the Tide starts at 0. When a free spin ends with a win, the values of the pearls on the grid are added to the Tide, and that spin’s win is multiplied by the whole Tide.',
+            'The Tide never decreases: it multiplies every winning free spin until the feature ends. A winning free spin while the Tide is still 0 is paid without a multiplier.',
+        ],
+        'volatility' => 'High volatility: on average this game pays less often, but its wins can be considerably larger.',
     ],
     'fx' => [
         'frostBurst' => $one('splash-burst'),

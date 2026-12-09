@@ -89,6 +89,8 @@ return (static function (): array {
             'nextIn' => 'Next dive in',
             'awaiting' => 'Awaiting next dive…',
             'banner' => 'Hull breach',
+            // The rules' opening paragraph ("Game overview").
+            'overview' => 'A multiplayer crash game. In every dive the submarine descends and the multiplier climbs from 1.00× until the hull implodes, at a crash point fixed before the round began. Cash out before the implosion to win your stake multiplied by the multiplier at that moment.',
         ],
         // The built-in intro's backdrop per skin.
         'introBg' => [

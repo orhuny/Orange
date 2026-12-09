@@ -96,6 +96,8 @@
         .overlay.dim { background: rgba(0, 8, 16, .7); }
         .dialog { background: linear-gradient(180deg, #f3feff, #d4f3f6); border-color: var(--wood-hi); }
         .dialog .kicker, .dialog h2, .dialog h3, table.pays th { color: #07506a; }
+        .info .lead { color: #07506a; }
+        .info section { border-top-color: rgba(7, 80, 106, .2); }
         .dialog .huge { color: #12b8c8; -webkit-text-stroke: 3px #04304a; }
         .dialog.plaque { color: #e4fbff; }
         .dialog.plaque .huge { color: var(--gold); -webkit-text-stroke: 3px #022231; text-shadow: 0 4px 0 #022231, 0 0 24px rgba(80, 230, 240, .45); }

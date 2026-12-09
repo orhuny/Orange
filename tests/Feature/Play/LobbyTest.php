@@ -87,7 +87,7 @@ it('lists the operator\'s playable games by category, with recent and popular', 
     [$operator, $token] = lobbyLaunch();
     $crash = Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'name' => 'DeepDive', 'category_id' => $crashCategory->id]);
     $dice = Game::factory()->create(['code' => 'dice', 'slug' => 'dice', 'type' => 'dice', 'name' => 'Dice', 'access' => GameAccess::Listed,
-        'category_id' => $originals->id, 'rtp_target' => 0.99, 'house_edge' => 0.01]);
+        'category_id' => $originals->id, 'rtp_target' => 0.99, 'house_edge' => 0.01, 'description' => "Pick a number.\n\nRoll."]);
     OperatorGame::factory()->direct()->create(['operator_id' => $operator->id, 'game_id' => $dice->id]);
     OperatorGame::factory()->direct()->create(['operator_id' => $operator->id, 'game_id' => $crash->id]);
     Game::factory()->create(['code' => 'other-dice', 'slug' => 'other-dice', 'type' => 'dice', 'access' => GameAccess::Listed]);
@@ -113,6 +113,8 @@ it('lists the operator\'s playable games by category, with recent and popular', 
     expect($tiles['dice']['frame_url'])->toBe(url('/games/dice').'?game=dice')
         ->and($tiles['crash']['frame_url'])->toBe(url('/crash').'?game=crash')
         ->and($tiles['crash']['rtp'])->toBe('0.9700')
+        ->and($tiles['dice']['description'])->toBe("Pick a number.\n\nRoll.")
+        ->and($tiles['crash']['description'])->toBeNull()
         ->and($tiles['rocket']['playable'])->toBeFalse()
         ->and($tiles['dice']['playable'])->toBeTrue()
         // "Win up to …": dice's top multiplier is RTP over its smallest chance; crash points are uncapped.

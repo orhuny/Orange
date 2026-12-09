@@ -2649,6 +2649,8 @@
         const rules = (function rulesPanel() {
             const RTP = @json($rtp ?? null);
             const BETTING_SECONDS = @json((int) config('crash.betting_seconds', 10));
+            // More than one skin: the menu offers the theme switch (the rules mention it).
+            const SKINS = @json(count($themes));
             const opts = { limits: null, currency: '', twoBets: false, money: (v) => Number(v).toFixed(2) };
             const { el } = sheet;
 
@@ -2661,40 +2663,54 @@
                 const h = (text) => el('h3', {}, text);
                 const p = (...children) => el('p', {}, ...children);
 
+                const li = (...children) => el('li', {}, ...children);
+                const b = (text) => el('strong', {}, text);
+                const round = TEXT.round;
+
                 sheet.panel('rules', 'Rules', el('div', { class: 'rules' },
+                    h('Game overview'),
+                    p(TEXT.overview ?? `A multiplayer crash game. In every ${round} the multiplier climbs from 1.00× until the round crashes, at a crash point fixed before the round began. Cash out before the crash to win your stake multiplied by the multiplier at that moment.`),
                     h('How to play'),
                     el('ol', {},
-                        el('li', {}, `Place your bet while betting is open: ${BETTING_SECONDS} seconds before each ${TEXT.round}.`),
-                        el('li', {}, `${TEXT.rise} and the multiplier climbs from 1.00×.`),
-                        el('li', {}, `Cash out at any moment of the ${TEXT.round}: you win your bet × the multiplier at that moment.`),
-                        el('li', {}, `If ${TEXT.lose} before you cash out, the bet is lost.`)),
-                    h('Auto cash out'),
-                    p(`Switch it on and set a multiplier (1.01× or more). The bet is cashed out the moment the ${TEXT.round} reaches it, by our server, so it works even if your connection drops. You can still cash out sooner yourself.`),
-                    h('Auto bet'),
-                    p('Places the same bet, with its auto cash out, for the number of rounds you choose, and shows how many it has placed (3/10). It stops after the last one, when you press it again, or when a bet is refused, for example when your balance runs out. While it runs, its bet and auto cash out are locked.'),
+                        li('Set your stake with − and + or type it in, then press ', b('Place Bet'), ` while betting is open. Betting is open for ${BETTING_SECONDS} seconds before each ${round}.`),
+                        li(`${TEXT.rise} as soon as betting closes, and the multiplier climbs from 1.00×.`),
+                        li('Press ', b('Cash Out'), ` at any moment during the ${round}. Your win is your stake multiplied by the multiplier at the moment you cash out.`),
+                        li(`If ${TEXT.lose} before you cash out, the bet is lost.`)),
+                    p(`The crash point is random and can be any multiplier from 1.00× upwards, so a ${round} can also end at 1.00×.`),
+                    h('Auto Cash Out'),
+                    p(`Switch Auto Cash Out on and set a target multiplier of 1.01× or more. The server cashes the bet out the moment the ${round} reaches the target, so it works even if your connection drops. You can still cash out manually before the target is reached.`),
+                    h('Auto Bet'),
+                    p('Auto Bet places the same bet, with the same Auto Cash Out, for the number of rounds you choose, and shows its progress (for example 3/10). It stops after the last round, when you press it again, or when a bet is declined, for example because your balance is too low. While Auto Bet runs, its stake and Auto Cash Out are locked.'),
                     opts.twoBets ? h('Two bets') : null,
-                    opts.twoBets ? p('+ adds a second bet in the same round, with its own amount, auto cash out and auto bet.') : null,
-                    h('Limits'),
+                    opts.twoBets ? p(`Press + to add a second bet to the same ${round}. Each bet has its own stake, Auto Cash Out and Auto Bet, and is cashed out and settled on its own.`) : null,
+                    h('Live bets and history'),
+                    p(`All bets lists every player’s bet in the current ${round}, with each cash-out as it happens. My bets lists your own bets and their results. The crash points of the latest rounds are shown at the top of the screen.`),
+                    h('Bet limits'),
                     limits
                         ? el('dl', { class: 'rules-grid' },
                             el('div', {}, el('dt', {}, 'Min bet'), el('dd', {}, amount(limits.min_bet, `0.01 ${currency}`.trim()))),
                             el('div', {}, el('dt', {}, 'Max bet'), el('dd', {}, amount(limits.max_bet, 'No limit'))),
                             el('div', {}, el('dt', {}, 'Max win'), el('dd', {}, amount(limits.max_win, 'No limit'))))
-                        : p('Your casino sets the minimum and maximum bet; a bet outside them is refused, with the reason.'),
-                    limits?.max_win ? el('p', { class: 'is-muted' }, 'Max win is per bet: a bet that reaches it is cashed out automatically.') : null,
+                        : p('Your casino sets the minimum and maximum bet. A bet outside them is declined, with the reason.'),
+                    limits?.max_win ? el('p', { class: 'is-muted' }, 'The maximum win applies per bet. A bet that reaches it is cashed out automatically.') : null,
                     pct ? h('Return to player') : null,
-                    pct ? p(`The game’s theoretical return to player (RTP) is ${pct}.`) : null,
+                    pct ? p(`The theoretical return to player (RTP) of this game is ${pct}. RTP is a long-term average over a very large number of rounds; the result of a single round or session can be well above or below it.`) : null,
                     h('Provably fair'),
-                    p('Every result is fixed before betting opens: we publish the SHA-256 of the round’s server seed in advance and reveal the seed once the round is over. Tap a past result at the top of the screen to check it.'),
+                    p('Every crash point is fixed before betting opens. The SHA-256 hash of the round’s server seed is published in advance and the seed itself is revealed once the round is over, so anyone can confirm that the result was never changed. Tap a past result at the top of the screen to verify it.'),
+                    h('Settings'),
+                    p(SKINS > 1
+                        ? 'Use the menu to switch the sound on or off, go full screen where your device allows it, and change the theme. A theme changes only the look and sound of the game, never its results.'
+                        : 'Use the menu to switch the sound on or off and go full screen where your device allows it.'),
                     h('If you lose connection'),
-                    p(`A bet with auto cash out is still cashed out at its multiplier. A bet without it stays in the round, and is lost if ${TEXT.lose} before you cash out.`),
+                    p(`Your bets are settled on the server whether you are connected or not. A bet with Auto Cash Out is still cashed out at its target. A bet without it stays in the ${round} and is lost if ${TEXT.lose} before you cash out. Reopen the game to see the result in My bets.`),
                     // What the platform does (crash:loop's orphan rounds, the stake confirmation,
                     // wallet:reconcile): keep this in step with them.
                     h('Malfunction'),
                     el('ul', {},
-                        el('li', {}, 'If a fault on our side cuts a round short, the round is cancelled and every bet still in it is refunded in full. Bets already cashed out keep their win.'),
-                        el('li', {}, 'A bet only counts once your casino confirms its stake. If that can’t be confirmed, the bet is cancelled and anything taken for it is returned.'),
-                        el('li', {}, 'If paying a win to your casino fails, it is sent again automatically.'))));
+                        li('If a technical fault on our side interrupts a round, the round is cancelled and every bet still active in it is refunded in full. Bets already cashed out keep their winnings.'),
+                        li('A bet is accepted only once your casino has confirmed its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.'),
+                        li('If a win cannot be paid to your casino account at once, it is sent again automatically.'),
+                        li('Every bet is settled on the game server. If the screen ever differs from the server’s record, the server’s record applies.'))));
             }
             document.getElementById('rules-btn')?.addEventListener('click', open);
 

@@ -118,6 +118,8 @@
         .overlay.dim { background: rgba(4, 0, 10, .72); }
         .dialog { background: linear-gradient(180deg, #fffaf0, #f1e6d2); border-color: var(--wood-hi); }
         .dialog .kicker, .dialog h2, .dialog h3, table.pays th { color: #4a2a5a; }
+        .info .lead { color: #4a2a5a; }
+        .info section { border-top-color: rgba(74, 42, 90, .2); }
         .dialog .huge { color: #e0962a; -webkit-text-stroke: 3px #2a1206; }
         .dialog.plaque { color: #f6ecff; }
         .dialog.plaque .huge { color: var(--gold); -webkit-text-stroke: 3px #120a1c; text-shadow: 0 4px 0 #120a1c, 0 0 26px rgba(255, 190, 80, .5); }

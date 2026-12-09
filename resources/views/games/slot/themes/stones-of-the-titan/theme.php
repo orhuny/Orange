@@ -105,10 +105,16 @@ return [
         'freeSpins' => 'Meteors that land in a winning free spin join the Eclipse, and the Eclipse multiplies every winning free spin after.',
         'tideName' => 'The Eclipse',
         'superBuy' => 'Super Eclipse',
+        // The game info (slot-game.js rules()).
+        'overview' => 'Stones of the Titan is a 6-reel, 5-row video slot set at the edge of the cosmos, before the obsidian Titan. Symbols pay anywhere on the grid, winning symbols tumble away for new ones to fall in, and meteor multipliers can strike on any spin. In free spins every winning meteor feeds the Eclipse, a multiplier that only ever grows.',
+        'multiplierTitle' => 'Meteor multipliers and the Eclipse',
         'multipliers' => [
-            'Meteors (2× to 100×) land in the base game too. When a spin\'s tumbles end with a win, the meteors on the grid add up and multiply it.',
-            'In free spins meteors reach 500×. The meteors of every winning free spin join the Eclipse, and from then on the Eclipse multiplies every winning free spin.',
+            'Meteors are multiplier symbols. In the base game each meteor carries a value from 2× to 100×; in free spins meteors can reach 500×.',
+            'Base game: when a spin’s tumbling sequence ends with a win, the values of all meteors on the grid are added together and multiply the win from symbols. Meteors on a spin without a win have no effect.',
+            'Free spins: the Eclipse starts at 0. When a free spin ends with a win, the values of the meteors on the grid are added to the Eclipse, and that spin’s win is multiplied by the whole Eclipse.',
+            'The Eclipse never decreases: it multiplies every winning free spin until the feature ends. A winning free spin while the Eclipse is still 0 is paid without a multiplier.',
         ],
+        'volatility' => 'High volatility: on average this game pays less often, but its wins can be considerably larger.',
         'headlines' => [['THE ECLIPSE', 'MULTIPLIES EVERY WIN']],
     ],
     'fx' => [

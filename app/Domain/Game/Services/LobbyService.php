@@ -34,6 +34,7 @@ final class LobbyService
             ->map(fn (array $game): array => [
                 'code' => $game['code'],
                 'name' => $game['name'],
+                'description' => $game['description'],
                 'type' => $game['type'],
                 'category' => $game['category'],
                 'thumbnail_url' => $game['thumbnail_url'],

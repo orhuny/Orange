@@ -1499,34 +1499,122 @@ export function startSlot(cfg) {
         }
     }
 
+    // ---- Game info: rules() (tumbling games) and linesRules() (paylines games) ---------------------
+
+    const infoIcon = (name) => `<span class="info-icon">${name}</span>`;
+
+    /** "How to play": the controls every slot has, around the game's own line on what wins. */
+    function playSteps(win) {
+        return `<section><h3>${infoIcon('🎯')} How to play</h3>
+            <ol class="steps">
+                <li><strong>Set your bet</strong> with − and +, or tap <strong>BET</strong> to choose it from the list.</li>
+                <li><strong>Spin</strong> with the spin button or the space bar.</li>
+                <li>${win}</li>
+                <li><strong>Turbo</strong> (⚡) plays faster. <strong>Autoplay</strong> plays 10, 25, 50 or 100 spins in a row and can stop when free spins are triggered; press it again to stop at any time. Tap the ${LINES ? 'reels' : 'grid'} during a spin to show its result at once.</li>
+                <li>Where your casino offers it, the <strong>history</strong> button lists your recent bets and their results.</li>
+            </ol></section>`;
+    }
+
+    /** "Game rules" (max win, RTP, settlement, malfunction) and "Provably fair": the same in every slot. */
+    function infoClosing(r, cur) {
+        const f = state.fairness;
+        return `<section><h3>${infoIcon('ℹ️')} Game rules</h3>
+            <ul class="rules-list">
+                <li>Maximum win: <strong>${Number(r.max_win).toLocaleString('en')}× your bet</strong> per round, free spins included. When it is reached, the round ends at once and any remaining free spins are forfeited.</li>
+                ${state.limits?.max_win ? `<li>Your casino pays at most <strong>${shown(state.limits.max_win)}${cur}</strong> per bet.</li>` : ''}
+                <li>The theoretical return to player (RTP) of this game is <strong>${(Number(r.rtp) * 100).toFixed(2)}%</strong>. RTP is a long-term average over many millions of spins; the result of any single session can be well above or below it.</li>
+                ${theme.text?.volatility ? `<li>${theme.text.volatility}</li>` : ''}
+                <li>Every bet is settled on the game server the moment you spin; the animation only shows the result.</li>
+                <li>A bet is played only once your casino has accepted its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.</li>
+                <li>If a win cannot be paid to your casino account at once, it is sent again automatically.</li>
+                <li>If the screen ever differs from the server’s record, the server’s record applies.</li>
+            </ul></section>
+
+            <section><h3>${infoIcon('🔒')} Provably fair</h3>
+            <p class="note">${LINES ? 'Every spin and free spin' : 'Every spin, tumble and free spin'} is drawn from your seed pair before anything moves. Rotate your seeds to reveal the server seed, then verify any bet at ${cfg.verifyUrl}.</p>
+            ${f ? `<p class="mono">Last bet: server seed hash ${f.server_seed_hash} · client seed ${f.client_seed} · nonce ${f.nonce}</p>` : ''}</section>`;
+    }
+
+    /**
+     * A tumbling game's info: the overview, how to play, the paytable at the player's bet, the
+     * tumble, the theme's multipliers (theme.text), free spins, the ante and buy, the game rules and
+     * how to verify a bet.
+     */
     function rules() {
         if (LINES) return linesRules();
         const r = cfg.rules;
         const bet = toUnits(state.bet);
         const amount = (x) => shown((bet * BigInt(Math.round(Number(x) * 100))) / 100n);
-        const rows = (r.paytable ?? []).map((p) => `<tr><td><img src="${theme.symbols[p.symbol]?.img}" alt="${p.name}"></td>
-            ${Object.values(p.pays).map((x) => `<td>${amount(x)}</td>`).join('')}</tr>`).join('');
+        const cur = state.currency ? ` ${state.currency}` : '';
         const tiers = Object.keys(r.paytable?.[0]?.pays ?? {});
-        const scatter = Object.entries(r.scatter_pays ?? {}).map(([n, x]) => `${n}× → ${amount(x)}`).join(' · ');
-        const f = state.fairness;
-        dialog(`<h2>Paytable</h2><p class="note">Pays at your bet of ${shown(state.bet)} ${state.currency}. Symbols pay anywhere.</p>
-            <table class="pays"><thead><tr><th></th>${tiers.map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-            <p><img class="inline" src="${theme.symbols.S?.img}" alt=""> <strong>Scatter</strong>: ${scatter}. 4 or more anywhere award ${r.free_spins?.awarded} free spins; ${r.free_spins?.retrigger_scatters} or more in free spins add ${r.free_spins?.retrigger_awarded}.</p>
-            <h3>How it plays</h3>
-            <ul><li>8 or more of a symbol anywhere on the ${r.grid?.columns}×${r.grid?.rows} grid win.</li>
-            <li>Winning symbols burst, the rest fall, and new ones drop in; this repeats while there are wins.</li>
-            ${(theme.text?.multipliers ?? ['In free spins, sugar stars (2× to 100×) land on the grid. When a free spin\'s tumbles end with a win, the stars\' values add up and multiply it.'])
-        .map((line) => `<li>${line}</li>`).join('')}
-            ${features.ante ? `<li>Ante bet: your stake is 1.25× the bet and free spins come ${theme.text?.anteOften ?? 'about 1.75× as often'}.</li>` : ''}
-            ${features.buy ? '<li>Buy free spins: 100× the bet starts the feature at once.</li>' : ''}
-            ${canSuper ? `<li>${theme.text?.superBuy ?? 'Super buy'}: ${(Number(COSTS.super) / 100).toLocaleString('en')}× the bet starts the feature at once, with ${(theme.text?.tideName ?? 'the multiplier').toLowerCase()} already at ×${r.free_spins?.super_buy_tide}.</li>` : ''}
-            <li>Maximum win: ${Number(r.max_win).toLocaleString()}× the bet; the round ends when it is reached.</li>
-            <li>Return to player: ${(Number(r.rtp) * 100).toFixed(2)}%.</li>
-            ${state.limits?.max_win ? `<li>Your casino pays at most ${shown(state.limits.max_win)} ${state.currency} per bet.</li>` : ''}</ul>
-            <h3>Provably fair</h3>
-            <p class="note">Every spin, tumble and free spin is drawn from your seed pair before anything moves. Rotate your seeds to reveal the server seed and verify any bet at ${cfg.verifyUrl}.</p>
-            ${f ? `<p class="mono">Last bet: server seed hash ${f.server_seed_hash} · client seed ${f.client_seed} · nonce ${f.nonce}</p>` : ''}`,
-        { button: 'Close', cls: 'wide' });
+        const fewest = parseInt(tiers[0], 10) || 8;
+        const rank = (i) => (i === 0 ? 'rank-top' : i < 4 ? 'rank-high' : 'rank-low');
+        const payRows = (r.paytable ?? []).map((p, i) => `<tr class="${rank(i)}"><td class="sym-cell"><img src="${theme.symbols[p.symbol]?.img}" alt=""><span>${p.name}</span></td>
+            ${tiers.map((t) => `<td>${amount(p.pays[t])}</td>`).join('')}</tr>`).join('');
+
+        // Scatters: the pay from each count (the highest is "or more"), and the free spins they award.
+        const fs = r.free_spins ?? {};
+        const counts = Object.keys(r.scatter_pays ?? {}).map(Number).sort((x, y) => x - y);
+        const most = counts[counts.length - 1];
+        const scatterRows = counts.map((c) => `<tr><td>${c === most ? `${c} or more` : c} scatters</td><td>${amount(r.scatter_pays[c])}${cur}</td>
+            <td>${c >= fs.trigger_scatters ? `${fs.awarded} free spins` : '—'}</td></tr>`).join('');
+
+        const multipliers = theme.text?.multipliers ?? [
+            'Multiplier symbols land in free spins with a value from 2× to 100×.',
+            'When a free spin’s tumbling sequence ends with a win, the values of all multipliers on the grid are added together and multiply that spin’s win.',
+        ];
+        // "The Eclipse" mid-sentence: "with the Eclipse already at ×10".
+        const tide = (theme.text?.tideName ?? 'The multiplier').replace(/^The /, 'the ');
+        const buyX = Number(COSTS.buy) / 100;
+        const superX = canSuper ? Number(COSTS.super) / 100 : 0;
+
+        dialog(`<div class="info">
+            <h2>${cfg.gameName}</h2>
+            <p class="lead">${r.grid?.columns}×${r.grid?.rows} grid · pays anywhere · tumble · wins up to ${Number(r.max_win).toLocaleString('en')}× your bet</p>
+
+            ${theme.text?.overview ? `<section><h3>${infoIcon('📜')} Game overview</h3><p>${theme.text.overview}</p></section>` : ''}
+
+            ${playSteps(`<strong>Win</strong> with ${fewest} or more identical symbols anywhere on the grid. They don’t need to be next to each other or on a line.`)}
+
+            <section><h3>${infoIcon('💰')} Paytable</h3>
+            <p class="note">Wins at your bet of ${shown(state.bet)}${cur}, by how many identical symbols are on the grid when a spin or tumble stops.</p>
+            <table class="pays lines-pays"><thead><tr><th>Symbol</th>${tiers.map((t) => `<th>${t.replace('-', '–')}</th>`).join('')}</tr></thead><tbody>${payRows}</tbody></table></section>
+
+            <section><h3>${infoIcon('🌀')} Tumble feature</h3>
+            <ul class="rules-list">
+                <li>After every spin, winning symbols are paid and removed from the grid.</li>
+                <li>The remaining symbols fall to the bottom and new symbols drop in from above to fill the gaps.</li>
+                <li>Tumbling continues for as long as new wins appear, with no limit on the number of tumbles. The wins of all tumbles are added together and paid when the sequence ends.</li>
+            </ul></section>
+
+            <section><h3>${infoIcon('✖️')} ${theme.text?.multiplierTitle ?? 'Multipliers'}</h3>
+            <ul class="rules-list">${multipliers.map((line) => `<li>${line}</li>`).join('')}</ul></section>
+
+            <section><h3>${infoIcon('🎁')} Free spins</h3>
+            <div class="scatter-row"><img src="${theme.symbols.S?.img ?? ''}" alt="">
+            <table class="pays"><thead><tr><th>Anywhere on the grid</th><th>Pays</th><th>Awards</th></tr></thead><tbody>${scatterRows}</tbody></table></div>
+            <ul class="rules-list">
+                <li>Scatters are counted when a spin’s tumbling sequence ends. <strong>${fs.trigger_scatters} or more</strong> award <strong>${fs.awarded} free spins</strong> and pay the amount in the table. Scatter pays are never multiplied.</li>
+                <li>${fs.retrigger_scatters} or more scatters during free spins award <strong>${fs.retrigger_awarded} more spins</strong>, up to ${fs.max} free spins in total.</li>
+                <li>Free spins are played at the bet of the spin that triggered them, at no cost.</li>
+            </ul></section>
+
+            ${features.ante ? `<section><h3>${infoIcon('➕')} Ante bet</h3>
+            <ul class="rules-list">
+                <li>Switch the <strong>ante bet</strong> on to stake 1.25× your bet on every spin. Free spins are then triggered ${theme.text?.anteOften ?? 'about 1.75× as often'}.</li>
+                <li>Wins are still paid on your bet, as shown in the paytable.</li>
+                ${features.buy ? '<li>Free spins can’t be bought while the ante bet is on.</li>' : ''}
+            </ul></section>` : ''}
+
+            ${features.buy ? `<section><h3>${infoIcon('🛒')} Buy free spins</h3>
+            <ul class="rules-list">
+                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${amount(buyX)}${cur}</strong> (${buyX.toLocaleString('en')}× your bet). The bought spin always lands ${fs.trigger_scatters} to ${most} scatters, so it awards ${fs.awarded} free spins and pays the scatter win.</li>
+                ${canSuper ? `<li><strong>${theme.text?.superBuy ?? 'Super buy'}</strong> costs <strong>${amount(superX)}${cur}</strong> (${superX.toLocaleString('en')}× your bet) and starts the free spins with ${tide} already at <strong>×${fs.super_buy_tide}</strong>.</li>` : ''}
+                <li>A feature can be bought only while its price is within your maximum stake.</li>
+            </ul></section>` : ''}
+
+            ${infoClosing(r, cur)}
+        </div>`, { button: 'Close', cls: 'wide info' });
     }
 
     /**
@@ -1592,79 +1680,68 @@ export function startSlot(cfg) {
         const multis = (r.wilds?.base_game ?? []).filter((v) => v > 1);
         const kissCards = [1, ...multis].map((v) => `<figure class="kiss-card"><img src="${theme.wilds?.[v] ?? ''}" alt=""><figcaption>${v > 1 ? `Wild ×${v}` : 'Wild'}</figcaption></figure>`).join('');
         const scatterRows = Object.entries(r.scatter_pays ?? {}).map(([c, x]) => `<tr><td>${c} cocktails</td><td>${money(x)}${cur}</td><td>${r.free_spins?.awarded_by_count?.[c] ?? '—'} free spins</td></tr>`).join('');
-        const f = state.fairness;
-        const icon = (name) => `<span class="info-icon">${name}</span>`;
+        const icon = infoIcon;
 
         dialog(`<div class="info">
             <h2>${cfg.gameName}</h2>
             <p class="lead">${n} lines · 5 reels · 3 rows · wins up to ${Number(r.max_win).toLocaleString('en')}× your bet</p>
 
-            <section><h3>${icon('🎯')} How to play</h3>
-            <ol class="steps">
-                <li><strong>Set your bet</strong> with − and +, or tap <strong>BET</strong> to pick it from the list. Your bet covers all ${n} lines: each line plays 1/${n} of it.</li>
-                <li><strong>Spin</strong> with the big button (or the space bar). The reels stop one by one, left to right.</li>
-                <li><strong>Win</strong> when the same fruit lines up on a line, starting on the leftmost reel. Every paying line lights up in its colour, with its number glowing on both sides of the frame.</li>
-                <li><strong>Turbo</strong> (⚡) plays faster; <strong>Autoplay</strong> plays a series of spins and stops when free spins come. Tap the reels to hurry a spin along.</li>
-            </ol></section>
+            ${theme.text?.overview ? `<section><h3>${icon('📜')} Game overview</h3><p>${theme.text.overview}</p></section>` : ''}
+
+            ${playSteps(`<strong>Win</strong> with identical fruits on a line, starting on the leftmost reel. Your bet covers all ${n} lines, and each line plays 1/${n} of it. Every winning line lights up in its colour, with its number lit on both sides of the frame.`)}
 
             <section><h3>${icon('🍑')} Paytable</h3>
-            <p class="note">What a line pays at your bet of ${shown(state.bet)}${cur}, for the same fruit side by side from the leftmost reel. The peach pays from 2 in a row; every other fruit from 3.</p>
+            <p class="note">Line wins at your bet of ${shown(state.bet)}${cur}, for identical fruits side by side from the leftmost reel. The peach pays from 2 in a row; every other fruit pays from 3.</p>
             <table class="pays lines-pays"><thead><tr><th>Fruit</th>${counts.map((c) => `<th>${c} in a row</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></section>
 
-            <section><h3>${icon('〰️')} The ${n} lines</h3>
-            <p class="note">Every spin plays all ${n} lines. A line runs from the leftmost reel to the right through the cells shown; its number and colour are the ones on the frame.</p>
+            <section><h3>${icon('〰️')} The ${n} paylines</h3>
+            <p class="note">All ${n} lines are played on every spin. Each line runs from the leftmost reel to the rightmost through the positions shown; its number and colour match those on the frame.</p>
             <div class="line-cards">${LINES.map(lineCard).join('')}</div></section>
 
-            <section><h3>${icon('✨')} How a line pays</h3>
+            <section><h3>${icon('✨')} Line wins</h3>
             <ul class="rules-list">
-                <li>The fruits must be side by side on the line, <strong>starting on the leftmost reel</strong>. A run that starts on the second reel doesn't pay.</li>
-                <li>Each line pays its run once: <strong>4 in a row pays the 4</strong>, not the 3 as well.</li>
-                <li>Wins on different lines <strong>add up</strong>, and a cocktail win adds to them.</li>
+                <li>Fruits must be on adjacent reels of a line, <strong>starting on the leftmost reel</strong>. A run that starts on the second reel does not pay.</li>
+                <li>Only the highest win on each line is paid: <strong>4 in a row pays the 4</strong>, not the 3 as well.</li>
+                <li>Wins on different lines are <strong>added together</strong>, and a cocktail win is added to them.</li>
             </ul>
             <div class="examples">
-                <figure>${ex1}<figcaption>3 peaches on line 1 pay <strong>${a3 ? money(a3) : '—'}${cur}</strong>.</figcaption></figure>
-                <figure>${ex2}<figcaption>A kiss stands in for a pineapple, so line 1 has 4 pineapples; its kisses carry ×2 and ×3, which add up to ×5: ${b4 ? `${money(b4)} × 5 = <strong>${money(Number(b4) * 5)}${cur}</strong>` : '×5'}.</figcaption></figure>
+                <figure>${ex1}<figcaption>Example: 3 peaches on line 1 pay <strong>${a3 ? money(a3) : '—'}${cur}</strong>.</figcaption></figure>
+                <figure>${ex2}<figcaption>Example: a kiss substitutes for a pineapple, so line 1 holds 4 pineapples. Its kisses carry ×2 and ×3, which add up to ×5: ${b4 ? `${money(b4)} × 5 = <strong>${money(Number(b4) * 5)}${cur}</strong>` : '×5'}.</figcaption></figure>
             </div></section>
 
-            <section><h3>${icon('💋')} The kiss: wild</h3>
+            <section><h3>${icon('💋')} Wild: the kiss</h3>
             <div class="kiss-cards">${kissCards}</div>
             <ul class="rules-list">
-                <li>A kiss lands on reels 2 to 5 and <strong>stands in for any fruit</strong> on every line through it.</li>
-                <li>Some kisses carry a <strong>multiplier</strong> (${multis.map((v) => `×${v}`).join(', ')}). The multipliers on one paying line <strong>add up</strong> and multiply that line's win.</li>
-                <li>A kiss can't stand in for the cocktail.</li>
+                <li>The kiss appears on reels 2 to 5 only and <strong>substitutes for every fruit</strong> on every line through it.</li>
+                <li>A kiss may carry a <strong>multiplier</strong> (${multis.map((v) => `×${v}`).join(', ')}). The multipliers of all kisses on a winning line are <strong>added together</strong> and multiply that line’s win.</li>
+                <li>The kiss does not substitute for the cocktail.</li>
             </ul></section>
 
-            <section><h3>${icon('🍹')} The cocktail: free spins</h3>
+            <section><h3>${icon('🍹')} Scatter: the cocktail and free spins</h3>
             <div class="scatter-row"><img src="${theme.symbols.S?.img ?? ''}" alt="">
             <table class="pays"><thead><tr><th>Anywhere on the reels</th><th>Pays</th><th>Awards</th></tr></thead><tbody>${scatterRows}</tbody></table></div>
             <ul class="rules-list">
-                <li>Cocktails pay <strong>anywhere</strong>, not on lines, and their pay is never multiplied.</li>
-                <li>${r.free_spins?.retrigger_scatters} or more cocktails during free spins add <strong>${r.free_spins?.retrigger_awarded} more spins</strong> (up to ${r.free_spins?.max} in all).</li>
-                <li>Free spins play at the bet that started them, at no cost.</li>
+                <li>Cocktails pay <strong>anywhere</strong> on the reels, not on lines, and their pay is never multiplied.</li>
+                <li>${r.free_spins?.retrigger_scatters} or more cocktails during free spins award <strong>${r.free_spins?.retrigger_awarded} more spins</strong>, up to ${r.free_spins?.max} free spins in total.</li>
+                <li>Free spins are played at the bet of the spin that triggered them, at no cost.</li>
             </ul></section>
 
-            <section><h3>${icon('💗')} Amore</h3>
+            <section><h3>${icon('💗')} Amore multiplier</h3>
             <ul class="rules-list">
-                <li>In free spins the <strong>Amore</strong> heart starts at <strong>×1</strong>. Every kiss that lands adds <strong>1</strong> to it, before that spin pays.</li>
-                <li>Amore multiplies <strong>every line win</strong> for the rest of the free spins (cocktail pays aren't multiplied).</li>
-                <li>Example: three kisses in your first free spins make Amore ×4; a line paying 2.00 then pays 8.00. A kiss's own multiplier counts on its line as well.</li>
+                <li>During free spins the <strong>Amore</strong> multiplier starts at <strong>×1</strong>. Every kiss that lands adds <strong>1</strong> to it, before that spin is paid.</li>
+                <li>Amore multiplies <strong>every line win</strong> until the free spins end. Cocktail pays are not multiplied.</li>
+                <li>Example: three kisses in the first free spins raise Amore to ×4, so a line paying 2.00 pays 8.00. A kiss’s own multiplier also applies to its line.</li>
             </ul></section>
 
-            ${features.buy ? `<section><h3>${icon('🛒')} Buy free spins</h3><p>Start the free spins at once for <strong>${money(Number(COSTS.buy) / 100)}${cur}</strong> (${(Number(COSTS.buy) / 100).toLocaleString('en')}× your bet). The bought spin always lands 3 to 5 cocktails, so 10 to 15 free spins.</p></section>` : ''}
-
-            ${theme.girls ? `<section><h3>${icon('💃')} Your girls</h3><p>Pick your girl and her friend before you play; change them between spins with the <strong>GIRLS</strong> button or a tap on either girl. Your girl blows the kisses, her friend cheers you on. <strong>Just for fun: they never change the odds.</strong></p></section>` : ''}
-
-            <section><h3>${icon('ℹ️')} Good to know</h3>
+            ${features.buy ? `<section><h3>${icon('🛒')} Buy free spins</h3>
             <ul class="rules-list">
-                <li>Maximum win: <strong>${Number(r.max_win).toLocaleString('en')}× your bet</strong> per round, free spins included; the round ends when it is reached.</li>
-                ${state.limits?.max_win ? `<li>Your casino pays at most <strong>${shown(state.limits.max_win)}${cur}</strong> per bet.</li>` : ''}
-                <li>Return to player: <strong>${(Number(r.rtp) * 100).toFixed(2)}%</strong>, the long-run average over many millions of spins; any single session can be far above or below it.</li>
-                <li>Every bet is settled on the server the moment you spin; the reels only show the result.</li>
-            </ul></section>
+                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${money(Number(COSTS.buy) / 100)}${cur}</strong> (${(Number(COSTS.buy) / 100).toLocaleString('en')}× your bet). The bought spin always lands 3 to 5 cocktails, so it awards 10 to 15 free spins.</li>
+                <li>A feature can be bought only while its price is within your maximum stake.</li>
+            </ul></section>` : ''}
 
-            <section><h3>${icon('🔒')} Provably fair</h3>
-            <p class="note">Every spin and free spin is drawn from your seed pair before anything moves. Rotate your seeds to reveal the server seed and verify any bet at ${cfg.verifyUrl}.</p>
-            ${f ? `<p class="mono">Last bet: server seed hash ${f.server_seed_hash} · client seed ${f.client_seed} · nonce ${f.nonce}</p>` : ''}</section>
+            ${theme.girls ? `<section><h3>${icon('💃')} Your girls</h3><p>Before you play, choose your leading lady and her friend; change them between spins with the <strong>GIRLS</strong> button or by tapping either of them. Your leading lady blows the kisses and her friend celebrates your wins. <strong>The choice is cosmetic only and never affects the results.</strong></p></section>` : ''}
+
+            ${infoClosing(r, cur)}
         </div>`, { button: 'Close', cls: 'wide info' });
     }
 

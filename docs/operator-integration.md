@@ -495,16 +495,21 @@ Lists the games enabled for your operator, ordered for display, with your effect
 
 ```json
 { "data": [
-  { "code": "crash", "name": "DeepDive", "type": "crash", "family": "round", "category": "crash",
+  { "code": "crash", "name": "DeepDive", "description": "Take the controls of a deep-sea submarine…",
+    "type": "crash", "family": "round", "category": "crash",
     "thumbnail_url": null, "status": "active", "rtp": "0.9700",
     "currencies": "any", "limits": {}, "play_mode": "relay" },
-  { "code": "dice", "name": "Dice", "type": "dice", "family": "instant", "category": "originals",
+  { "code": "dice", "name": "Dice", "description": "Dice is the purest test of nerve in the collection…",
+    "type": "dice", "family": "instant", "category": "originals",
     "thumbnail_url": "https://…/storage/thumbs/dice.webp", "status": "active", "rtp": "0.9900",
     "currencies": "listed",
     "limits": { "EUR": { "min_bet": "0.10000000", "max_bet": "100.00000000", "max_win": "10000.00000000" } },
     "play_mode": "direct" } ] }
 ```
 
+- `description`: the game's catalogue text in English, for your game page or lobby, or `null`
+  when there is none. Paragraphs are separated by a blank line (`\n\n`), and the first one stands
+  on its own as a teaser. Plain text: escape it before you put it in HTML.
 - `family`: `round` (shared rounds: crash), `instant` (resolved in one call: dice), or `session`
   (several steps: mines).
 - `currencies: "any"` with empty `limits`: the game takes any currency without limits. With

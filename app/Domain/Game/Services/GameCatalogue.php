@@ -81,6 +81,7 @@ final class GameCatalogue
         return [
             'code' => $game->code,
             'name' => $game->name,
+            'description' => $game->description,
             'type' => $game->engineType(),
             'family' => $this->engines->forGame($game)->family()->value,
             'category' => $game->category?->slug,

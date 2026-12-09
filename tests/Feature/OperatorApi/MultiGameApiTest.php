@@ -63,12 +63,13 @@ function listedGame(string $code, array $attributes = []): Game
 // --- GET /v1/games -----------------------------------------------------------------------
 
 it('lists crash for every operator, in any currency without limits', function (): void {
-    Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'name' => 'DeepDive']);
+    Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'name' => 'DeepDive', 'description' => "Take the controls.\n\nCash out."]);
 
     operatorApi(Operator::factory()->create(), 'GET', '/v1/games')
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.code', 'crash')
+        ->assertJsonPath('data.0.description', "Take the controls.\n\nCash out.")
         ->assertJsonPath('data.0.type', 'crash')
         ->assertJsonPath('data.0.family', 'round')
         ->assertJsonPath('data.0.currencies', 'any')

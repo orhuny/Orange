@@ -23,6 +23,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -92,6 +93,11 @@ class GameResource extends Resource
                 ])->required()->default(GameAccess::Listed->value),
                 TextInput::make('sort_order')->numeric()->default(0),
                 TextInput::make('version')->numeric()->default(1),
+                Textarea::make('description')
+                    ->rows(7)
+                    ->maxLength(2000)
+                    ->columnSpanFull()
+                    ->helperText('Shown in the lobby and returned to operators by GET /v1/games. Lead with the theme, then the grid and how it pays, then the features. Separate paragraphs with a blank line. The first sentence must work on its own: the lobby shows the opening sentences (about 170 characters) under the game\'s name. Leave out RTP and max win (the lobby shows the live figures) and never claim certification.'),
             ]),
             Section::make('Odds')->columns(2)->schema([
                 // rtp_target and house_edge are wired bi-directionally — editing one

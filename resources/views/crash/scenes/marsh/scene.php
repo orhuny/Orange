@@ -29,6 +29,8 @@ return (static function (): array {
             'nextIn' => 'Next flight in',
             'awaiting' => 'Awaiting next flight…',
             'banner' => 'Bang!',
+            // The rules' opening paragraph ("Game overview").
+            'overview' => 'A multiplayer crash game. In every flight Lucky the mallard climbs over the marsh and the multiplier rises from 1.00× until the fox shoots him down, at a crash point fixed before the round began. Cash out before the shot to win your stake multiplied by the multiplier at that moment.',
         ],
         // The token keys every scene fills (see the page's token block): the sky runs from
         // `shallow` at the horizon to `abyss` at dusk; hud* are the gold accents, panel the

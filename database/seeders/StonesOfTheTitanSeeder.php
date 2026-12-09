@@ -47,6 +47,7 @@ class StonesOfTheTitanSeeder extends Seeder
             'access' => GameAccess::Listed,
             'category_id' => $slots->id,
             'name' => 'Stones of the Titan',
+            'description' => GameDescriptions::for(self::CODE),
             'version' => 1,
             'rtp_target' => 0.965,
             'house_edge' => 0.035,

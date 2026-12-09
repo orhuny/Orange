@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
             ],
         )->assignRole(AccessControl::SUPER_ADMIN);
 
-        Game::updateOrCreate(
+        $crash = Game::updateOrCreate(
             ['code' => 'crash'],
             [
                 'type' => 'crash',
@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
             ],
         );
+        $this->describe($crash);
 
         // Dice: open only to operators it is enabled for. The EUR limits are placeholders
         // until the real per-currency limits are decided (docs/multi-game-plan.md §13).
@@ -62,6 +63,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
             ],
         );
+        $this->describe($dice);
         GameLimit::updateOrCreate(
             ['game_id' => $dice->id, 'currency' => 'EUR'],
             ['min_bet' => '0.10', 'max_bet' => '100.00', 'max_win' => '10000.00'],
@@ -86,6 +88,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
             ],
         );
+        $this->describe($orchard);
         GameLimit::updateOrCreate(
             ['game_id' => $orchard->id, 'currency' => 'EUR'],
             ['min_bet' => '0.20', 'max_bet' => '500.00', 'max_win' => '100000.00'],
@@ -100,7 +103,7 @@ class DatabaseSeeder extends Seeder
             // Lucky Duck: a second crash game (its own rounds) in the marsh scene. Local only:
             // in production it is created in the admin panel (docs/adding-a-game.md §5).
             // Enable it for an operator there, with play mode "direct", to see it in the lobby.
-            Game::updateOrCreate(
+            $luckyDuck = Game::updateOrCreate(
                 ['code' => 'lucky-duck'],
                 [
                     'type' => 'crash',
@@ -115,8 +118,17 @@ class DatabaseSeeder extends Seeder
                     'status' => 'active',
                 ],
             );
+            $this->describe($luckyDuck);
 
             $this->call(ConsumerOperatorSeeder::class);
+        }
+    }
+
+    /** Gives a game its starting description, unless it already has one (edits made in the panel stay). */
+    private function describe(Game $game): void
+    {
+        if ($game->description === null) {
+            $game->update(['description' => GameDescriptions::for($game->code)]);
         }
     }
 }

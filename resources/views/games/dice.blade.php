@@ -38,11 +38,27 @@
         .status { color: var(--muted); font-size: 13px; min-height: 1.2em; }
         .status.err { color: var(--loss); }
         @media (max-width: 480px) { .roll { font-size: 48px; } .row { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } }
+        .head-tools { display: flex; align-items: center; gap: 12px; }
+        .rules-btn { padding: 4px 12px; font-size: 13px; border-radius: 999px; color: var(--muted); }
+        .rules-btn:hover { color: var(--text); border-color: var(--accent); }
+        /* Rules: a native dialog over the page. */
+        dialog.rules { width: min(640px, calc(100vw - 24px)); max-height: min(86vh, 900px); padding: 0; border: 1px solid var(--line); border-radius: 14px;
+                       background: var(--panel); color: var(--text); box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
+        dialog.rules::backdrop { background: rgba(2, 8, 16, .72); }
+        .rules-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px;
+                      background: var(--panel); border-bottom: 1px solid var(--line); }
+        .rules-head h2 { margin: 0; font-size: 18px; }
+        .rules-body { padding: 4px 18px 18px; line-height: 1.55; }
+        .rules-body h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+        .rules-body p, .rules-body ul, .rules-body ol { margin: 0 0 6px; }
+        .rules-body ul, .rules-body ol { padding-left: 20px; }
+        .rules-body li + li { margin-top: 4px; }
+        .rules-body .muted { color: var(--muted); font-size: 13px; word-break: break-word; }
     </style>
 </head>
 <body>
 <main>
-    <header><strong>Dice</strong><span id="balance">—</span></header>
+    <header><strong>Dice</strong><span class="head-tools"><button type="button" class="rules-btn" id="rules-btn" aria-haspopup="dialog">Rules</button><span id="balance">—</span></span></header>
 
     <section class="panel" aria-live="polite">
         <div class="roll" id="roll">00.00</div>
@@ -70,6 +86,48 @@
     </section>
 </main>
 
+{{-- The game rules. The figures (RTP, win chance range, multipliers, limits) are filled in by the script. --}}
+<dialog class="rules" id="rules" aria-labelledby="rules-title">
+    <div class="rules-head"><h2 id="rules-title">Game rules</h2><button type="button" id="rules-close">Close</button></div>
+    <div class="rules-body">
+        <h3>Game overview</h3>
+        <p>Dice is an instant game of chance. You choose a target number and whether the roll must land under or over it. Every roll is a number from 0.00 to 99.99, and you win when it lands on your side of the target.</p>
+
+        <h3>How to play</h3>
+        <ol>
+            <li>Enter your stake.</li>
+            <li>Move the slider to set the target, and choose <strong>Under</strong> or <strong>Over</strong>.</li>
+            <li>The win chance and the multiplier update as you go. Press <strong>Roll</strong>.</li>
+            <li>The result is shown at once. A winning roll pays your stake multiplied by the multiplier shown.</li>
+        </ol>
+
+        <h3>Win chance and payout</h3>
+        <ul>
+            <li><strong>Under</strong> wins when the roll is lower than the target: the win chance is the target, in percent.</li>
+            <li><strong>Over</strong> wins when the roll is equal to or higher than the target: the win chance is 100 minus the target.</li>
+            <li>The win chance can be set from <span data-rule="min-chance"></span> to <span data-rule="max-chance"></span>.</li>
+            <li>The multiplier is <span data-rule="rtp-points"></span> divided by the win chance, rounded down to four decimals. At a 50% chance it is <span data-rule="mult-50"></span>; at the lowest chance it reaches <span data-rule="mult-max"></span>.</li>
+            <li>The win includes your stake. A losing roll loses the stake.</li>
+        </ul>
+
+        <h3>Return to player</h3>
+        <p>The theoretical return to player (RTP) is <span data-rule="rtp"></span> for every target and direction. RTP is a long-term average over a very large number of rolls; the result of a single session can be well above or below it.</p>
+
+        <h3>Bet limits</h3>
+        <p data-rule="limits">Your casino sets the minimum and maximum bet and the maximum win. A bet outside them is declined, with the reason.</p>
+
+        <h3>Provably fair</h3>
+        <p>Every roll is generated from the server seed, your client seed and the bet's number (nonce). The server seed's SHA-256 hash is fixed before you bet, and the details of your last roll are shown under the history. Once the seed is revealed, any roll can be verified independently at <span class="muted">{{ url('/v1/fairness/dice') }}</span>.</p>
+
+        <h3>Malfunction</h3>
+        <ul>
+            <li>A bet is accepted only once your casino has confirmed its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.</li>
+            <li>If a win cannot be paid to your casino account at once, it is sent again automatically.</li>
+            <li>Every bet is settled on the game server. If the screen ever differs from the server's record, the server's record applies.</li>
+        </ul>
+    </div>
+</dialog>
+
 <script type="module">
     import { createGameBridge } from @json(asset('js/orange/bridge.js').'?v='.filemtime(public_path('js/orange/bridge.js')));
 
@@ -82,6 +140,7 @@
     const $ = (id) => document.getElementById(id);
     let direction = 'under';
     let currency = '';
+    let limits = null; // the player's own (player_info.limits), for the rules
     let rolling = false;
 
     // Integer arithmetic in hundredths so the page shows exactly what the server pays.
@@ -130,6 +189,7 @@
         onMessage(type, payload) {
             if (type === 'player_info') {
                 currency = payload.currency || '';
+                limits = payload.limits ?? null;
                 $('balance').textContent = payload.balance ? `${money(payload.balance)} ${currency}` : currency;
                 setStatus('Ready.');
             } else if (type === 'balance_update') {
@@ -165,6 +225,28 @@
             }
         },
     });
+
+    // ---- Rules: the dialog's figures come from this game's own settings and the player's limits.
+    function fillRules() {
+        const set = (key, text) => document.querySelectorAll(`[data-rule="${key}"]`).forEach((node) => { node.textContent = text; });
+        const times = (h) => `${Number(multiplier(h)).toLocaleString('en', { maximumFractionDigits: 4 })}×`;
+        const rtpPct = parseFloat(RTP) * 100;
+        set('rtp', `${rtpPct.toFixed(2)}%`);
+        set('rtp-points', String(Number(rtpPct.toFixed(2))));
+        set('min-chance', `${MIN_CHANCE}%`);
+        set('max-chance', `${MAX_CHANCE}%`);
+        set('mult-50', times(5000));
+        set('mult-max', times(hundredths(MIN_CHANCE)));
+        // "100000.00" → "100,000.00": a limit reads at a glance.
+        const grouped = (v) => money(v).replace(/^(-?\d+)/, (n) => n.replace(/\B(?=(\d{3})+$)/g, ','));
+        const part = (label, v) => (v ? `${label} ${grouped(v)} ${currency}`.trim() : null);
+        const parts = limits ? [part('minimum bet', limits.min_bet), part('maximum bet', limits.max_bet), part('maximum win', limits.max_win)].filter(Boolean) : [];
+        if (parts.length) set('limits', `Your limits: ${parts.join(' · ')}. A bet outside them is declined, with the reason.`);
+    }
+    $('rules-btn').addEventListener('click', () => { fillRules(); $('rules').showModal(); });
+    $('rules-close').addEventListener('click', () => $('rules').close());
+    // A click on the backdrop (outside the dialog's box) closes it too.
+    $('rules').addEventListener('click', (e) => { if (e.target === $('rules')) $('rules').close(); });
 
     $('target').addEventListener('input', render);
     // Stakes have two decimals: typing stops at the second, and the field settles on "0.00" form.

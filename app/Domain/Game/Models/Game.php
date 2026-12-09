@@ -32,6 +32,7 @@ class Game extends Model
         'slug',
         'category_id',
         'name',
+        'description',
         'thumbnail',
         'version',
         'rtp_target',

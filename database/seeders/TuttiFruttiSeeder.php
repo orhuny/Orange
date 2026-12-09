@@ -47,6 +47,7 @@ class TuttiFruttiSeeder extends Seeder
             'access' => GameAccess::Listed,
             'category_id' => $slots->id,
             'name' => 'Tutti Frutti',
+            'description' => GameDescriptions::for(self::CODE),
             'version' => 1,
             'rtp_target' => 0.965,
             'house_edge' => 0.035,

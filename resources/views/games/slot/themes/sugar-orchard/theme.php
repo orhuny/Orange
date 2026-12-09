@@ -87,6 +87,17 @@ return [
     'hostBee' => isset($art['host_bee']['src'], $art['host_bee']['wing']['src'])
         ? ['src' => $img((string) $art['host_bee']['src']), 'wing' => ['src' => $img((string) $art['host_bee']['wing']['src'])] + $art['host_bee']['wing']] + $art['host_bee']
         : null,
+    // The game info's own words (slot-game.js rules()): the rest of it is the same in every tumbling game.
+    'text' => [
+        'overview' => 'Sugar Orchard is a 6-reel, 5-row video slot set in an orchard where the trees grow sweets, watched over by the Queen Bee. Symbols pay anywhere on the grid, every win tumbles away to make room for new symbols, and the free spins bring multiplier stars worth up to 100×.',
+        'multiplierTitle' => 'Multiplier stars',
+        'multipliers' => [
+            'Multiplier stars land only in free spins, each with a value from 2× to 100×.',
+            'When a free spin’s tumbling sequence ends with a win, the values of all stars on the grid are added together and multiply that spin’s win.',
+            'Stars on a free spin without a win have no effect.',
+        ],
+        'volatility' => 'High volatility: on average this game pays less often, but its wins can be considerably larger.',
+    ],
     'fx' => [
         'frostBurst' => $img((string) ($fx['frost-burst'] ?? '')),
         'frostRing' => $img((string) ($fx['frost-ring'] ?? '')),

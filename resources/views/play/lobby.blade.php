@@ -129,6 +129,7 @@
         .slide.active .slide-body > :nth-child(2) { transition-delay: .08s; }
         .slide.active .slide-body > :nth-child(3) { transition-delay: .16s; }
         .slide.active .slide-body > :nth-child(4) { transition-delay: .24s; }
+        .slide.active .slide-body > :nth-child(5) { transition-delay: .32s; }
         .eyebrow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
         .eyebrow .tag { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; font-size: 11.5px; font-weight: 800;
                         letter-spacing: .1em; text-transform: uppercase; color: var(--on-primary); background: var(--primary);
@@ -136,6 +137,9 @@
         .eyebrow .with-icon { display: inline-flex; align-items: center; gap: 6px; }
         .slide-title { margin: 16px 0 0; font: 800 clamp(34px, 4.4vw, 60px)/1 var(--display); letter-spacing: -.03em; text-wrap: balance;
                        text-shadow: 0 6px 40px rgba(0,0,0,.45); }
+        /* The description's opening sentences (teaser()), at most three lines: the rest is in the game's own info. */
+        .slide-desc { margin: 16px 0 0; max-width: 52ch; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: 15.5px; line-height: 1.55;
+                      text-shadow: 0 2px 18px rgba(0,0,0,.55); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
         .stats { display: flex; margin: 24px 0 30px; padding: 0; }
         .stat { padding: 0 24px; border-left: 1px solid var(--line-strong); }
         .stat:first-child { padding-left: 0; border-left: 0; }
@@ -401,6 +405,7 @@
             .slide-shade { background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 70%, transparent) 0, transparent 45%); }
             .slide-body { margin-top: -36px; padding: 0 20px 62px; max-width: none; }
             .slide-title { font-size: 32px; margin-top: 12px; }
+            .slide-desc { margin-top: 10px; font-size: 14px; -webkit-line-clamp: 2; line-clamp: 2; }
             .stats { margin: 18px 0 22px; }
             .stat { padding: 0 16px; }
             .stat dd { font-size: 18px; }
@@ -673,6 +678,22 @@
         const subtitle = (game) => [categoryName(game.category), maxWin(game) ? `Win up to ${maxWin(game)}` : (game.rtp ? `RTP ${pct(game.rtp)}` : null)]
             .filter(Boolean).join(' · ');
         const plural = (n) => `${n} ${n === 1 ? 'game' : 'games'}`;
+        /**
+         * The lobby's teaser: whole sentences from the start of the description, as many as fit in
+         * about three lines (always the first), so it never stops mid-sentence. The game's info has the rest.
+         */
+        function teaser(game) {
+            const first = String(game.description ?? '').trim().split(/\n\s*\n/)[0].replace(/\s+/g, ' ');
+            // A sentence ends at . ! or ? followed by a space ("1.00×" is not an end).
+            const sentences = first ? first.split(/(?<=[.!?])\s+/) : [];
+            let text = '';
+            for (const sentence of sentences) {
+                const next = `${text} ${sentence.trim()}`.trim();
+                if (text && next.length > 170) break;
+                text = next;
+            }
+            return text;
+        }
 
         // ---------- Pieces ----------
         /** A deterministic hue for a game without art: its kind's colour, else one from its code. */
@@ -784,6 +805,7 @@
                             el('span', { class: 'tag' }, lobby.popular[0] === game.code ? 'Most played' : 'Featured'),
                             el('span', { class: 'with-icon', html: icon('shield', 15) }, 'Provably fair')),
                         el('h2', { class: 'slide-title' }, game.name),
+                        teaser(game) ? el('p', { class: 'slide-desc' }, teaser(game)) : null,
                         stats.length ? el('dl', { class: 'stats' }, ...stats.map(([k, v, hi]) => el('div', { class: `stat${hi ? ' hi' : ''}` }, el('dt', {}, k), el('dd', {}, v)))) : el('div', { class: 'stats' }),
                         el('div', { class: 'cta' },
                             el('button', { class: 'btn-primary', disabled: !game.playable, onclick: () => open(game), html: PLAY_ICON + (game.playable ? 'Play now' : 'In maintenance') }),
