@@ -145,3 +145,13 @@ it('serves its page in its own sea: the theme kit, sound, pearls, Poseidon and c
         ->assertSee('Free spins about twice as often')
         ->assertDontSee('images/sugar-orchard', false);
 });
+
+it('lays out a phone in the classic layout: the host above the frame, the frame on the cards', function (): void {
+    poseidonSetup();
+
+    get('/games/slot?game=trident-of-poseidon')->assertOk()
+        ->assertSee('<body class="layout-classic">', false)
+        ->assertSee('.layout-classic .host-peek', false)
+        // The frame's bottom band, which the phone layout sets the frame on.
+        ->assertSee('--kb:0.1275;', false);
+});

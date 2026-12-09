@@ -38,15 +38,15 @@
     $duet = $layout === 'duet' ? ['left', 'right'] : [];
 
     // The frame image around the grid: the grid fills the frame's window exactly. In widths
-    // and heights of the grid: where the image starts (fl, ft), its size (fw, fh), and the
-    // vertical space it needs beyond the grid (ky).
+    // and heights of the grid: where the image starts (fl, ft), its size (fw, fh), the vertical
+    // space it needs beyond the grid (ky, the larger band) and its bottom band (kb).
     $w = $theme['frame']['window'];
     $fw = 1 / max(0.01, $w['x1'] - $w['x0']);
     $fh = 1 / max(0.01, $w['y1'] - $w['y0']);
     $frameVars = sprintf(
-        '--fl:%.3f%%;--ft:%.3f%%;--fw:%.3f%%;--fh:%.3f%%;--ky:%.4f;',
+        '--fl:%.3f%%;--ft:%.3f%%;--fw:%.3f%%;--fh:%.3f%%;--ky:%.4f;--kb:%.4f;',
         -$w['x0'] * $fw * 100, -$w['y0'] * $fh * 100, $fw * 100, $fh * 100,
-        max($w['y0'], 1 - $w['y1']) * $fh,
+        max($w['y0'], 1 - $w['y1']) * $fh, (1 - $w['y1']) * $fh,
     );
     // Landscape: the frame's pieces, in heights of the grid (its window's height). How far it
     // reaches past the grid (et, eb, el, er), each piece's width (lw, rw) and height (ph), and

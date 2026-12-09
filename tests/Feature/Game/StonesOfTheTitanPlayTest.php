@@ -151,6 +151,7 @@ it('serves its page in the throne layout: the kit, sound, cards, plaque, meteors
 
     get('/games/slot?game=stones-of-the-titan')->assertOk()
         ->assertSee('<body class="layout-throne">', false)
+        ->assertDontSee('.layout-classic', false)
         ->assertSee('class="tumble"', false)
         ->assertSee('id="super-box"', false)
         ->assertSee('Super Eclipse')

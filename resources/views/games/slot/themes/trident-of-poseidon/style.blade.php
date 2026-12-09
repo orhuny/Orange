@@ -157,9 +157,11 @@
         .tide[data-level="2"] { --hue: -150deg; --glow: 1.15; }
         .tide[data-level="3"] { --hue: 60deg; --glow: 1.3; }
         /* Portrait: --bh is the landscape grid's height, tiny on a phone. The meter takes its own
-           from the board's width (--bw, a 6:5 grid), so its ring and digits follow the board. */
+           from the board's width (--bw, a 6:5 grid), so its ring and digits follow the board. It
+           sits on the frame's top-right corner, its bottom at the grid's top edge (clear of the
+           cells), in front of Poseidon's room. */
         @media (orientation: portrait) {
-            .tide { --bh: calc(var(--bw) * 5 / 6); right: 0; top: calc(var(--bh) * -.21); width: calc(var(--bh) * .28); }
+            .tide { --bh: calc(var(--bw) * 5 / 6); right: 0; top: calc(var(--bh) * -.27); width: calc(var(--bh) * .28); }
         }
         @media (prefers-reduced-motion: reduce) {
             .tides-rays, .branch img, .lantern, .tide .pool { animation: none; }
