@@ -323,8 +323,13 @@
            width; the spacing is margins (--g), so no gap pushes WIN or BET off the grid's edges.
            The spin button reaches up over the grid (--reach of its size), and everything else
            rises half as far, so they all share its centre line; the three meters are one height
-           (--mh: the win's). Portrait has no reach. */
+           (--mh: the win's). Portrait has no reach.
+           The meters have fixed widths (--winw, --balw, --betw: shares of the grid's width), not
+           their figures' widths, so − SPIN + never move when the balance, the bet or the win
+           change; a figure too long for its meter shrinks to fit (slot-game.js fitMeters). */
         .bar { position: relative; z-index: 5; flex: none; display: grid; align-items: center; --g: clamp(10px, 1.4vw, 22px);
+               --winw: clamp(84px, calc(var(--bh) * var(--ar) * .2), 210px); --balw: clamp(90px, calc(var(--bh) * var(--ar) * .21), 230px);
+               --betw: clamp(64px, calc(var(--bh) * var(--ar) * .14), 150px);
                grid-template-columns: calc(var(--side) + var(--gap) + var(--bh) * var(--el)) auto minmax(0, 1fr) auto auto auto auto minmax(0, 1fr) auto calc(var(--bh) * var(--er));
                grid-template-areas: "tools win . bal minus spin plus . betm .";
                column-gap: 0; margin: 0 -12px;
@@ -342,12 +347,12 @@
         .bar { --mh: calc(24px + clamp(20px, 2.1vw, 30px) * 1.05); }
         .bar .meter { min-height: var(--mh); align-content: center; }
         .tools, .winm, .bal, .bet > * { translate: 0 calc(var(--spin) * var(--reach) / -2); }
-        .bal { grid-area: bal; justify-self: start; }
+        .bal { grid-area: bal; justify-self: start; width: var(--balw); min-width: 0; }
         .bet { display: contents; }
-        .bet .meter { grid-area: betm; justify-self: end; }
+        .bet .meter { grid-area: betm; justify-self: end; width: var(--betw); min-width: 0; }
         #bet-minus { grid-area: minus; } #bet-plus { grid-area: plus; }
         /* The win: big golden figures, with fruit perched on top that bob, and cheer at a win. */
-        .winm { grid-area: win; justify-self: start; min-width: clamp(140px, 13vw, 210px); padding: 4px 22px 5px; overflow: visible;
+        .winm { grid-area: win; justify-self: start; width: var(--winw); min-width: 0; padding: 4px 22px 5px; overflow: visible;
                 background: linear-gradient(180deg, rgba(92, 44, 14, .92), rgba(34, 12, 2, .94)) padding-box, linear-gradient(180deg, #fff1c4, #e3a23e 45%, #8a4d12) border-box; }
         .winm #win { font-size: clamp(20px, 2.1vw, 30px); line-height: 1.05; color: transparent; text-shadow: none;
                      background: linear-gradient(180deg, #fffbe0, #ffd34d 52%, #f08a00); -webkit-background-clip: text; background-clip: text;
@@ -691,8 +696,12 @@
             .tool { width: var(--tool-size); }
             .tool svg { width: 18px; height: 18px; }
             .bet { grid-area: bet; justify-self: start; display: flex; align-items: center; gap: 3px; max-width: 100%; }
-            .bet .meter { padding-inline: 3px; }
-            .bet .meter > b, .bal span, .winm #win { white-space: normal; overflow-wrap: anywhere; }
+            /* The bet keeps one width between − and +, so neither moves as it changes (fitMeters
+               shrinks a long one); the balance and the win each have a cell to themselves. */
+            .bet .meter { width: clamp(58px, 17vw, 86px); padding-inline: 3px; }
+            .bet .meter > b { white-space: nowrap; }
+            .bal, .winm { width: auto; }
+            .bal span, .winm #win { white-space: normal; overflow-wrap: anywhere; }
             .round { width: clamp(26px, 7.5vw, 36px); flex: none; }
             .meter { min-width: 0; padding: 5px 10px 6px; }
             .meter span, .meter > b { font-size: clamp(12px, 3.5vw, 16px); }
@@ -722,8 +731,9 @@
             .meter { min-width: 0; }
             .meter { padding: 4px 9px 5px; }
             .meter span, .meter > b { font-size: 14px; }
-            .winm { min-width: 120px; padding: 4px 14px 6px; }
+            .winm { padding: 4px 14px 6px; }
             .winm #win { font-size: 19px; }
+            .bar { --g: 6px; }
             .perch { right: -16px; }
             .perch img, .perch img:nth-child(2) { width: 20px; }
             .round { width: 34px; }

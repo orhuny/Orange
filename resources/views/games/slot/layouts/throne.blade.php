@@ -125,9 +125,11 @@
                                      background: none; box-shadow: none; text-align: left; }
         .layout-throne .bar .meter small { font-size: clamp(11px, 1vw, 14px); letter-spacing: .1em; }
         .layout-throne .bar .meter span, .layout-throne .bar .meter > b { font-size: clamp(14px, 1.45vw, 21px); }
-        .layout-throne .bal { justify-self: end; margin: 0; white-space: nowrap; }
-        .layout-throne .bet .meter { grid-area: betm; justify-self: start; margin: 0 0 0 clamp(10px, 1.2vw, 20px); }
-        .layout-throne .winm { justify-self: center; align-items: baseline; margin: 0 clamp(10px, 1.2vw, 20px); min-width: 0; padding: 0; }
+        /* Each figure stays inside its column (a long one shrinks to fit: slot-game.js fitMeters). */
+        .layout-throne .bal { justify-self: end; margin: 0; white-space: nowrap; width: auto; max-width: calc(100% - clamp(10px, 1.2vw, 20px)); }
+        .layout-throne .bet .meter { grid-area: betm; justify-self: start; margin: 0 0 0 clamp(10px, 1.2vw, 20px); width: auto; max-width: calc(100% - clamp(10px, 1.2vw, 20px)); }
+        .layout-throne .winm { justify-self: center; align-items: baseline; margin: 0 clamp(10px, 1.2vw, 20px); min-width: 0; padding: 0; width: auto;
+                               max-width: calc(100% - 2 * clamp(10px, 1.2vw, 20px)); }
         .layout-throne .winm small { font-size: clamp(18px, 2.2vw, 34px) !important; letter-spacing: .04em; }
         .layout-throne .winm #win { font-size: clamp(26px, 3.4vw, 52px); }
         .layout-throne .perch { display: none; }
@@ -139,6 +141,14 @@
         /* Phones on their side: the tools in a row, everything a little smaller. */
         @media (orientation: landscape) and (max-height: 520px) {
             body.layout-throne .stage { --side: clamp(118px, 17vw, 170px); --spin: clamp(58px, 15vh, 76px); }
+            /* Under the grid there's no room for the balance and the bet beside − SPIN + if the
+               bar's ends follow the cards and the host: here the ends are just the tools and a
+               fixed-width WIN (so still nothing moves), and each label sits over its figure. */
+            .layout-throne .bar { grid-template-columns: auto minmax(0, 1fr) auto auto auto minmax(0, 1fr) auto; padding-inline: 14px; }
+            .layout-throne .winm { width: clamp(110px, 17vw, 160px); justify-content: flex-end; margin-right: 0; }
+            .layout-throne .bar :is(.bal, .bet .meter) { display: grid; gap: 1px; }
+            .layout-throne .bal { justify-items: end; text-align: right; }
+            .layout-throne .bet .meter { justify-items: start; text-align: left; }
             .layout-throne .side > .feature { padding: 11% 8% 9%; }
             .layout-throne .buy-icon { width: 30px; }
             .layout-throne .tools { grid-template-columns: repeat(3, max-content); }
@@ -207,7 +217,7 @@
             .layout-throne .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools";
                                   padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
             .layout-throne .bar .meter { display: grid; gap: 2px; text-align: center; }
-            .layout-throne .bet .meter { min-width: 3.6em; margin: 0; }
+            .layout-throne .bet .meter { width: clamp(58px, 17vw, 86px); max-width: none; margin: 0; }
             .layout-throne #bet-minus, .layout-throne #bet-plus, .layout-throne .bal, .layout-throne .winm { margin: 0; }
             .layout-throne .bet .meter > b { white-space: nowrap; overflow-wrap: normal; }
             .layout-throne .winm small { font-size: 11px !important; }

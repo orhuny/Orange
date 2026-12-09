@@ -1887,6 +1887,48 @@ export function startSlot(cfg) {
         landscape.addEventListener?.('change', dockHud);
         dockHud();
     }
+
+    // ---- Meters: the balance, the bet and the win keep their widths (slot.blade.php and the
+    // layouts), so − SPIN + never move as they change. A figure too long for its meter shrinks
+    // until it fits, rather than running into the buttons beside it.
+    const meters = [[document.querySelector('.bar .bal'), '.bal > span'], [$('bet-pick'), '#bet'], [$('win-meter'), '#win']]
+        .filter(([meter]) => meter)
+        .map(([meter, figure]) => ({ meter, figure: meter.querySelector(figure) }))
+        .filter(({ figure }) => figure);
+
+    function fitMeter({ meter, figure }) {
+        // The figure and the spans in it (the balance's amount and currency) each have their own size.
+        const parts = [figure, ...figure.querySelectorAll('span')];
+        for (const el of parts) el.style.fontSize = '';
+        const style = getComputedStyle(meter);
+        const room = meter.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const range = document.createRange();
+        range.selectNodeContents(figure);
+        const width = range.getBoundingClientRect().width;
+        if (!width || !room) return;
+        // A meter in a row (the label beside the figure) also holds the label and the gap.
+        let used = width;
+        if (style.display.includes('flex') && !style.flexDirection.startsWith('column')) {
+            const others = [...meter.children].filter((el) => el !== figure && el.offsetParent !== null && getComputedStyle(el).position !== 'absolute');
+            used += others.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) + (parseFloat(style.columnGap) || 0) * others.length;
+        }
+        if (used <= room + 0.5) return;
+        const k = Math.max(0.45, (width - (used - room) - 1) / width);
+        const sizes = parts.map((el) => parseFloat(getComputedStyle(el).fontSize));
+        parts.forEach((el, i) => { el.style.fontSize = `${(sizes[i] * k).toFixed(2)}px`; });
+    }
+    const fitMeters = () => meters.forEach(fitMeter);
+    // Refit a meter whenever its figure changes (the win, every frame of its count-up).
+    if (meters.length && window.MutationObserver) {
+        const watch = new MutationObserver((records) => {
+            const changed = new Set(records.map((r) => meters.find(({ meter }) => meter.contains(r.target))).filter(Boolean));
+            changed.forEach(fitMeter);
+        });
+        meters.forEach(({ meter }) => watch.observe(meter, { childList: true, characterData: true, subtree: true }));
+        window.addEventListener('resize', fitMeters);
+        document.fonts?.ready?.then(fitMeters);
+        fitMeters();
+    }
     $('history-btn').addEventListener('click', history);
     $('home-btn').addEventListener('click', () => bridge.send('back_to_lobby'));
     board.addEventListener('click', () => { if (state.busy) skip(); });

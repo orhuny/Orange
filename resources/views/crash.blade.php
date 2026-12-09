@@ -949,6 +949,9 @@
             color: var(--hud);
             font-weight: 700;
             text-shadow: 0 0 10px rgba(var(--hud-rgb),0.35);
+            /* Room for "125000.00 TRY" (the bar's font is monospaced), so the bet controls after
+               it don't move each time the balance gains or loses a digit. */
+            display: inline-block; min-width: 13ch;
         }
         body.embedded .op-sep {
             width: 1px; height: 22px;
@@ -1122,6 +1125,17 @@
             opacity: 1;
             box-shadow: 0 0 6px currentColor;
             animation: op-autobet-pulse 1.6s ease-in-out infinite;
+        }
+        /* Running (desktop): AUTO BET over its count (3/10), the dot still beside them, so the
+           button keeps its width and the bet button next to it never moves. */
+        @media (min-width: 720px) {
+            body.embedded .op-autobet-btn[data-active="true"] {
+                display: inline-grid; grid-template-columns: auto auto; grid-template-areas: "label dot" "count dot";
+                column-gap: 6px; row-gap: 1px; align-content: center; justify-items: center; line-height: 1.05;
+            }
+            body.embedded .op-autobet-btn[data-active="true"] .op-autobet-label-full { grid-area: label; }
+            body.embedded .op-autobet-btn[data-active="true"] .op-autobet-count { grid-area: count; font-size: 9px; }
+            body.embedded .op-autobet-btn[data-active="true"] .op-autobet-dot { grid-area: dot; align-self: center; }
         }
         @keyframes op-autobet-pulse {
             0%, 100% { opacity: 1;   transform: scale(1); }
@@ -1457,6 +1471,8 @@
                 flex: 0 0 auto;
                 padding: 0 8px; height: 30px;
                 font-size: 9px; letter-spacing: 0.1em; gap: 4px;
+                /* Wide enough for AUTO over a count up to 100/100: the bet button beside it stays put. */
+                min-width: calc(7ch + 16px); justify-content: center;
             }
             body.embedded .op-cashout-btn  {
                 flex: 1 1 auto; min-width: 0; font-size: 14px;

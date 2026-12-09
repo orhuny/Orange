@@ -137,8 +137,11 @@
         .hostess-peek { display: none; }
         body.free .hostess-body .pose { filter: drop-shadow(0 0 18px rgba(255, 70, 190, .45)) drop-shadow(0 14px 16px rgba(0, 0, 0, .45)); }
 
-        /* ---- The bar: plain figures, centred under the reels ---- */
-        .layout-duet .bar { grid-template-columns: minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr);
+        /* ---- The bar: plain figures, centred under the reels ----
+           − SPIN + in the middle, between four equal columns (the tools, the balance against −,
+           the bet against +, the win), so nothing they show can move them; a figure too long
+           for its column shrinks to fit (slot-game.js fitMeters). */
+        .layout-duet .bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto auto minmax(0, 1fr) minmax(0, 1fr);
                             grid-template-areas: "tools bal minus spin plus betm win"; column-gap: 0; align-items: center;
                             padding: 0 max(14px, calc((100vw - var(--group)) / 2)) max(8px, env(safe-area-inset-bottom));
                             background: linear-gradient(180deg, transparent, rgba(0, 32, 56, .62) 45%); }
@@ -147,9 +150,9 @@
                                    background: none; box-shadow: none; text-align: left; }
         .layout-duet .bar .meter small { font-size: clamp(11px, 1vw, 14px); letter-spacing: .1em; }
         .layout-duet .bar .meter span, .layout-duet .bar .meter > b { font-size: clamp(14px, 1.45vw, 21px); }
-        .layout-duet .bal { justify-self: end; margin: 0 clamp(10px, 1.2vw, 20px) 0 0; white-space: nowrap; }
-        .layout-duet .bet .meter { grid-area: betm; justify-self: start; margin: 0 0 0 clamp(10px, 1.2vw, 20px); }
-        .layout-duet .winm { justify-self: end; align-items: baseline; margin: 0; min-width: 0; padding: 0; }
+        .layout-duet .bal { justify-self: end; margin: 0 clamp(10px, 1.2vw, 20px) 0 0; white-space: nowrap; width: auto; max-width: calc(100% - clamp(10px, 1.2vw, 20px)); }
+        .layout-duet .bet .meter { grid-area: betm; justify-self: start; margin: 0 0 0 clamp(10px, 1.2vw, 20px); width: auto; max-width: calc(100% - clamp(10px, 1.2vw, 20px)); }
+        .layout-duet .winm { justify-self: end; align-items: baseline; margin: 0; min-width: 0; padding: 0; width: auto; max-width: 100%; }
         .layout-duet .winm small { font-size: clamp(16px, 1.8vw, 28px) !important; letter-spacing: .04em; }
         .layout-duet .winm #win { font-size: clamp(24px, 3vw, 46px); }
         .layout-duet .perch { display: none; }
@@ -159,6 +162,13 @@
 
         @media (orientation: landscape) and (max-height: 520px) {
             body.layout-duet .stage { --spin: clamp(58px, 15vh, 76px); }
+            /* The bar spans the whole screen (not only the reels and the hostesses), and each label
+               sits over its figure: the four columns have room for the tools, the balance, the bet
+               and the win. */
+            .layout-duet .bar { padding-inline: 14px; }
+            .layout-duet .bar :is(.bal, .bet .meter) { display: grid; gap: 1px; }
+            .layout-duet .bal { justify-items: end; text-align: right; }
+            .layout-duet .bet .meter { justify-items: start; text-align: left; }
         }
 
         @media (orientation: portrait) {
@@ -191,7 +201,7 @@
             .layout-duet .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools";
                                 padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
             .layout-duet .bar .meter { display: grid; gap: 2px; text-align: center; }
-            .layout-duet .bet .meter { min-width: 3.6em; margin: 0; }
+            .layout-duet .bet .meter { width: clamp(58px, 17vw, 86px); max-width: none; margin: 0; }
             .layout-duet #bet-minus, .layout-duet #bet-plus, .layout-duet .bal, .layout-duet .winm { margin: 0; }
             .layout-duet .winm small { font-size: 11px !important; }
             .layout-duet .winm #win { font-size: 22px; }
