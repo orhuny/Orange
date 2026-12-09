@@ -32,6 +32,9 @@ export function startSlot(cfg) {
     // What each mode's stake buys, from the game's rules: a super buy has its own price per game.
     const COSTS = costsFrom(cfg.rules?.costs);
     const canSuper = Boolean(features.super && COSTS.super);
+    // Replay mode (the admin panel, BetReplayController): a settled bet played back from its stored
+    // result. No casino and no wallet: the spin button (or the panel, replay_play) plays it again.
+    const REPLAY = cfg.replay ?? null;
 
     const state = {
         currency: '',
@@ -51,6 +54,15 @@ export function startSlot(cfg) {
         result: null,
     };
     state.bet = state.steps.includes('1.00') ? '1.00' : state.steps[Math.min(4, state.steps.length - 1)];
+    if (REPLAY) {
+        // The bet as it was: its currency, the bet picked, the ante, the balance before it.
+        state.currency = REPLAY.currency ?? '';
+        state.bet = REPLAY.bet;
+        state.steps = [REPLAY.bet];
+        state.ante = REPLAY.mode === 'ante';
+        state.balance = REPLAY.balance_before ?? null;
+        state.fairness = REPLAY.fairness ?? null;
+    }
 
     /**
      * A theme's own effects (cfg.kit, e.g. slot-kit-tides.js), on top of the shared ones. It
@@ -1039,7 +1051,7 @@ export function startSlot(cfg) {
             const head = p.tideStart ? `<p class="note"><strong>${theme.text?.tideName ?? 'The multiplier'} starts at ×${p.tideStart}</strong></p>` : '';
             await dialog(plaque('free-spins', `<div class="huge">${base.awarded}</div>${head}
                 <p class="note">${theme.text?.freeSpins ?? 'Sugar stars land in free spins and multiply every winning spin.'}</p>`), {
-                button: 'Start', cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo ? 2500 : 0,
+                button: 'Start', cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo || REPLAY ? 2500 : 0,
             });
             document.body.classList.add('free');
             sound.music?.intensity?.(1);
@@ -1063,7 +1075,7 @@ export function startSlot(cfg) {
             await kit?.freeSpinsEnd?.(p);
             sfx('fsEnd');
             await dialog(plaque('total-win', `<div class="huge">${shown(fsWin)}</div><p class="note">${free.length} free spins</p>`),
-                { button: 'Collect', cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo ? 2500 : 0 });
+                { button: 'Collect', cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo || REPLAY ? 2500 : 0 });
             document.body.classList.remove('free');
             sound.music?.intensity?.(0);
             $('fs-hud').hidden = true;
@@ -1221,6 +1233,17 @@ export function startSlot(cfg) {
     let pending = null;
 
     function placeBet(amount, mode) {
+        // A replay "places" nothing: its result is the one stored with the bet.
+        if (REPLAY) {
+            return Promise.resolve({
+                success: true,
+                outcome: REPLAY.outcome,
+                payout_amount: REPLAY.payout_amount,
+                fairness: REPLAY.fairness ?? null,
+                balance_after_stake: REPLAY.balance_after_stake ?? null,
+                player_balance: REPLAY.balance_after ?? null,
+            });
+        }
         return new Promise((resolve) => {
             const timer = setTimeout(() => {
                 pending = null;
@@ -1244,13 +1267,19 @@ export function startSlot(cfg) {
             skip();
             return;
         }
+        if (REPLAY) {
+            // The bet's own mode (a bought spin plays as bought), from the balance it had before.
+            mode = REPLAY.mode ?? mode;
+            state.balance = REPLAY.balance_before ?? null;
+            balance();
+        }
         const amount = stake(state.bet, mode, COSTS);
-        if (state.balance !== null && toUnits(state.balance) < toUnits(amount)) {
+        if (!REPLAY && state.balance !== null && toUnits(state.balance) < toUnits(amount)) {
             toast('Not enough balance for this bet.');
             stopAuto();
             return;
         }
-        if (!affordable(state.bet, mode, state.limits, COSTS)) {
+        if (!REPLAY && !affordable(state.bet, mode, state.limits, COSTS)) {
             toast('This bet is over the maximum stake.');
             stopAuto();
             return;
@@ -1318,6 +1347,8 @@ export function startSlot(cfg) {
         balance();
         controls();
         hostRest();
+        // The panel around a replay hears when it has played (its "Replay again").
+        if (REPLAY) window.parent?.postMessage({ type: 'replay_done', bet: REPLAY.id }, location.origin);
         clearTimeout(spin.headlines);
         spin.headlines = setTimeout(() => { if (!state.busy) tumbleHeadlines(); }, 5000);
         if (state.auto > 0) {
@@ -1355,7 +1386,8 @@ export function startSlot(cfg) {
     }
 
     function controls() {
-        const connected = bridge.parentOrigin !== null;
+        // A replay needs no casino: its spin button plays the stored bet; nothing else changes it.
+        const connected = REPLAY ? true : bridge.parentOrigin !== null;
         const i = state.steps.indexOf(state.bet);
         const mode = state.ante ? 'ante' : 'base';
         $("bet").textContent = shown(stake(state.bet, mode));
@@ -1387,6 +1419,13 @@ export function startSlot(cfg) {
             $(`${mode}-btn`).title = reason;
             $(`${mode}-note`).textContent = reason;
             $(`${mode}-note`).hidden = !reason;
+        }
+        // A replay shows the bet as it was: nothing to change, buy or switch.
+        if (REPLAY) {
+            for (const id of ['bet-minus', 'bet-plus', 'bet-pick', 'ante-btn', 'auto-btn', 'buy-btn', 'super-btn']) {
+                if ($(id)) $(id).disabled = true;
+            }
+            for (const id of ['buy-note', 'super-note']) if ($(id)) $(id).hidden = true;
         }
     }
 
@@ -2598,7 +2637,19 @@ export function startSlot(cfg) {
     tumbleHeadlines();
     if (theme.effects?.dew !== false) setTimeout(dewLoop, 2500);
 
-    if (!cfg.embedded) {
+    if (REPLAY) {
+        // No intro, no casino: the bet plays when asked (autoplay, the spin button or the panel).
+        $('status').hidden = true;
+        const play = () => { if (!state.busy) spin(); };
+        window.addEventListener('message', (e) => {
+            if (e.origin === location.origin && e.source === window.parent && e.data?.type === 'replay_play') play();
+        });
+        if (REPLAY.autoplay) {
+            const go = () => setTimeout(play, 900);
+            if (document.readyState === 'complete') go();
+            else window.addEventListener('load', go, { once: true });
+        }
+    } else if (!cfg.embedded) {
         $('status').textContent = `Open ${cfg.gameName} from your casino to play.`;
     } else {
         if (!reducedMotion) {

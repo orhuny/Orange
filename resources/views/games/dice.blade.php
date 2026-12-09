@@ -54,11 +54,18 @@
         .rules-body ul, .rules-body ol { padding-left: 20px; }
         .rules-body li + li { margin-top: 4px; }
         .rules-body .muted { color: var(--muted); font-size: 13px; word-break: break-word; }
+        /* A replay (the admin panel): its tag, and a roll that spins before it lands. */
+        .replay-tag { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+                      color: #fff; background: rgba(255, 77, 94, .14); box-shadow: inset 0 0 0 1px rgba(255, 77, 94, .4); }
+        .replay-tag i { width: 7px; height: 7px; border-radius: 50%; background: #ff4d5e; animation: replay-dot 1.4s ease-in-out infinite; }
+        .replay-tag b { letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
+        @keyframes replay-dot { 50% { opacity: .35; } }
+        .roll.spinning { color: var(--muted); filter: blur(.4px); }
     </style>
 </head>
 <body>
 <main>
-    <header><strong>Dice</strong><span class="head-tools"><button type="button" class="rules-btn" id="rules-btn" aria-haspopup="dialog">Rules</button><span id="balance">—</span></span></header>
+    <header><strong>Dice @if (! empty($replay))<span class="replay-tag" role="note"><i aria-hidden="true"></i><b>Replay</b>Bet #{{ $replay['id'] }}</span>@endif</strong><span class="head-tools"><button type="button" class="rules-btn" id="rules-btn" aria-haspopup="dialog">Rules</button><span id="balance">—</span></span></header>
 
     <section class="panel" aria-live="polite">
         <div class="roll" id="roll">00.00</div>
@@ -132,6 +139,8 @@
     import { createGameBridge } from @json(asset('js/orange/bridge.js').'?v='.filemtime(public_path('js/orange/bridge.js')));
 
     const RTP = @json($rtp ?? '0.9900');
+    // A settled bet to play back (the admin panel's replay): null in play.
+    const REPLAY = @json($replay ?? null);
     const MIN_CHANCE = @json($config['min_chance'] ?? '0.01');
     const MAX_CHANCE = @json($config['max_chance'] ?? '98.00');
     // Operators embed this page directly (relay play); Orange's host pages do from our own origin.
@@ -175,7 +184,7 @@
         zone.style.width = (ch / 100) + '%';
         $('under').setAttribute('aria-pressed', String(direction === 'under'));
         $('over').setAttribute('aria-pressed', String(direction === 'over'));
-        $('roll-btn').disabled = rolling || !valid || bridge.parentOrigin === null;
+        $('roll-btn').disabled = rolling || !valid || (!REPLAY && bridge.parentOrigin === null);
         return valid;
     }
 
@@ -261,6 +270,7 @@
     $('under').addEventListener('click', () => { direction = 'under'; render(); });
     $('over').addEventListener('click', () => { direction = 'over'; render(); });
     $('roll-btn').addEventListener('click', () => {
+        if (REPLAY) return replayRoll();
         if (!render()) return;
         rolling = true;
         render();
@@ -268,11 +278,66 @@
         bridge.send('place_bet', { amount: money($('amount').value), params: { target: fmt(hundredths($('target').value)), direction } });
     });
 
-    render();
-    if (window.parent === window) {
-        setStatus('Open Dice from your casino to play.', true);
+    // ---- Replay mode (the admin panel, BetReplayController): a settled bet played back from its
+    // stored result, with the page's own visuals. No casino, no wallet, no new bet.
+    function replayRoll() {
+        if (rolling) return;
+        rolling = true;
+        render();
+        const o = REPLAY.outcome ?? {};
+        const won = o.win === true;
+        $('balance').textContent = REPLAY.balance_before ? `${money(REPLAY.balance_before)} ${currency}` : `— ${currency}`.trim();
+        $('verdict').textContent = 'Rolling…';
+        $('roll').className = 'roll spinning';
+        const started = performance.now();
+        const spin = (now) => {
+            if (now - started < 900) {
+                $('roll').textContent = (Math.random() * 99.99).toFixed(2).padStart(5, '0');
+                requestAnimationFrame(spin);
+                return;
+            }
+            $('roll').textContent = o.roll ?? '—';
+            $('roll').className = 'roll ' + (won ? 'win' : 'loss');
+            $('verdict').textContent = won ? `Won ${money(REPLAY.payout_amount)} ${currency}` : 'No win this time';
+            const chip = document.createElement('span');
+            chip.className = won ? 'win' : 'loss';
+            chip.textContent = o.roll ?? '—';
+            $('history').prepend(chip);
+            while ($('history').children.length > 12) $('history').lastChild.remove();
+            if (REPLAY.balance_after) $('balance').textContent = `${money(REPLAY.balance_after)} ${currency}`;
+            rolling = false;
+            render();
+            window.parent?.postMessage({ type: 'replay_done', bet: REPLAY.id }, location.origin);
+        };
+        requestAnimationFrame(spin);
+    }
+
+    if (REPLAY) {
+        const p = REPLAY.params ?? {};
+        currency = REPLAY.currency ?? '';
+        direction = p.direction === 'over' ? 'over' : 'under';
+        $('target').value = p.target ?? '50.00';
+        $('amount').value = money(REPLAY.amount);
+        for (const id of ['target', 'amount', 'under', 'over']) $(id).disabled = true;
+        $('roll-btn').textContent = 'Replay the roll';
+        $('balance').textContent = REPLAY.balance_before ? `${money(REPLAY.balance_before)} ${currency}` : currency;
+        const f = REPLAY.fairness ?? {};
+        if (f.server_seed_hash) $('fair').textContent = `Server seed hash ${f.server_seed_hash} · client seed ${f.client_seed} · nonce ${f.nonce}`;
+        render();
+        // The multiplier the bet was paid at (the game's RTP may have changed since).
+        if (REPLAY.outcome?.payout_multiplier) $('multOut').textContent = `${REPLAY.outcome.payout_multiplier}×`;
+        setStatus(`Replay of bet #${REPLAY.id}.`);
+        window.addEventListener('message', (e) => {
+            if (e.origin === location.origin && e.source === window.parent && e.data?.type === 'replay_play') replayRoll();
+        });
+        if (REPLAY.autoplay) setTimeout(replayRoll, 600);
     } else {
-        bridge.ready();
+        render();
+        if (window.parent === window) {
+            setStatus('Open Dice from your casino to play.', true);
+        } else {
+            bridge.ready();
+        }
     }
 </script>
 </body>

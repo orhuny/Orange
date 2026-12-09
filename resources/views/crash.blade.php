@@ -36,7 +36,7 @@
         return array_values(array_map(fn ($f) => asset("images/intro/{$dir}/" . basename($f)), $files));
     };
     $intro = null;
-    if (config('crash.intro.enabled', false)) {
+    if (config('crash.intro.enabled', false) && empty($replay)) {
         $landscape = $introFrames('landscape');
         $portrait = $introFrames('portrait');
         $intro = [
@@ -60,7 +60,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $sceneDef['titlePrefix'] }}{{ $game?->name ?? 'Orange Crash' }}</title>
+    @if (empty($replay))
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @else
+    @vite(['resources/css/app.css'])
+    {{-- Replay mode (the admin panel, BetReplayController): no live channel. The page's round
+         handlers listen on this stand-in, and the replay (below, replayRound) plays the stored
+         round through them: the game's own visuals, sounds and live bet list. --}}
+    <script>
+        window.CRASH_REPLAY = @json($replay);
+        window.Echo = (() => {
+            const handlers = new Map();
+            const channel = {
+                listen(event, fn) {
+                    if (!handlers.has(event)) handlers.set(event, []);
+                    handlers.get(event).push(fn);
+                    return channel;
+                },
+                stopListening() { return channel; },
+            };
+            return {
+                channel: () => channel,
+                leave() {},
+                emit(event, payload) { for (const fn of handlers.get(event) ?? []) fn(payload); },
+            };
+        })();
+    </script>
+    @endif
     {{-- Apply the theme before first paint so the page never flashes the
          default palette. Priority: player's saved choice → ?theme= (operator
          default on the embed URL) → first entry of $themes. --}}
@@ -1341,6 +1367,31 @@
 
         /* Hide legacy cashout button + nudge the in-game submarine HUD up. */
         body.embedded .cashout-wrap { display: none; }
+        /* ---- Replay mode (the admin panel): the replay bar instead of the casino's ---- */
+        body.replay .cashout-wrap { display: none; }
+        .replay-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 16px;
+                      background: rgba(var(--panel-rgb), .9); border-top: 1px solid rgba(var(--hud-rgb), .28); backdrop-filter: blur(8px); color: var(--text);
+                      font: 600 13px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        .replay-bar .rb-tag { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .replay-bar .rb-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 0 3px rgba(255, 77, 94, .25); animation: rb-dot 1.4s ease-in-out infinite; }
+        .replay-bar .rb-tag b { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+        .replay-bar .rb-tag span { color: var(--muted); }
+        @keyframes rb-dot { 50% { opacity: .35; } }
+        .replay-bar .rb-fig { display: grid; gap: 2px; white-space: nowrap; }
+        .replay-bar .rb-fig small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+        .replay-bar .rb-fig b { font-variant-numeric: tabular-nums; }
+        .replay-bar .rb-state { margin-left: auto; padding: 7px 12px; border-radius: 999px; background: rgba(var(--hud-rgb), .1); color: var(--hud-bright);
+                                font-variant-numeric: tabular-nums; white-space: nowrap; transition: background .3s, color .3s; }
+        .replay-bar[data-phase="won"] .rb-state { background: rgba(34, 197, 94, .18); color: #86efac; box-shadow: 0 0 16px rgba(34, 197, 94, .35); }
+        .replay-bar[data-phase="lost"] .rb-state { background: rgba(239, 68, 68, .18); color: #fca5a5; }
+        .replay-bar .rb-play { flex: none; padding: 9px 16px; border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-weight: 800; color: #1a1205;
+                               background: linear-gradient(180deg, var(--hud-bright), var(--hud) 60%, var(--hud-dark)); box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+        .replay-bar .rb-play:disabled { opacity: .45; cursor: default; }
+        @media (max-width: 760px) {
+            .replay-bar { flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px max(12px, env(safe-area-inset-bottom)); }
+            .replay-bar .rb-tag span { display: none; }
+            .replay-bar .rb-state { order: 5; flex: 1 1 100%; text-align: center; margin-left: 0; }
+        }
         body.embedded .sub-wrap { --lift: calc(var(--op-bar-h) * 0.45); }
         body.embedded .sonar    { bottom: calc(110px + var(--op-bar-h)); }
 
@@ -1942,7 +1993,18 @@
         @includeIf("crash.scenes.{$scene}.styles-intro")
     </style>
 </head>
-<body>
+<body @if (! empty($replay)) class="replay" @endif>
+@if (! empty($replay))
+    {{-- The replay's bar: which bet, the player's stake and auto cash-out, and what happens to it. --}}
+    <div class="replay-bar" id="replay-bar" data-phase="ready">
+        <div class="rb-tag"><i aria-hidden="true"></i><b>Replay</b><span>Bet #{{ $replay['id'] }} · {{ \Illuminate\Support\Carbon::parse($replay['placed_at'])->utc()->format('j M Y, H:i:s') }} UTC</span></div>
+        <div class="rb-fig"><small>Player</small><b>{{ $replay['player'] }}</b></div>
+        <div class="rb-fig"><small>Stake</small><b>{{ $replay['amount'] }} {{ $replay['currency'] }}</b></div>
+        <div class="rb-fig"><small>Auto cash-out</small><b>{{ $replay['auto_cashout_at'] ? number_format((float) $replay['auto_cashout_at'], 2).'×' : 'Off' }}</b></div>
+        <div class="rb-state" id="replay-state" aria-live="polite">Ready to play the round</div>
+        <button type="button" class="rb-play" id="replay-play">Play the round</button>
+    </div>
+@endif
     @if ($intro)
     <div id="intro" class="intro" hidden aria-hidden="true">
         @if ($intro['mode'] === 'scene')
@@ -3227,6 +3289,92 @@
         if (window.Echo) attachEcho();
         else window.addEventListener('DOMContentLoaded', () => setTimeout(attachEcho, 250));
 
+        // ---- Replay mode (the admin panel, BetReplayController) ----
+        // A settled round played back through the page's own handlers (the stand-in channel in
+        // <head>): betting opens and the round's bets come in, the multiplier climbs, each bet
+        // cashes out at its own multiplier, and the round crashes where it did. The player's bet
+        // is marked in the live list; the replay bar follows it. Played once per load: "Replay
+        // again" starts over from a fresh page.
+        if (window.CRASH_REPLAY) (function replayRound() {
+            const REPLAY = window.CRASH_REPLAY;
+            const bus = window.Echo;
+            const r = REPLAY.round;
+            const $bar = document.getElementById('replay-bar');
+            const $rbState = document.getElementById('replay-state');
+            const $play = document.getElementById('replay-play');
+            const fmtX = (x) => `${Number(x).toFixed(2)}×`;
+            const phase = (name, text) => { $bar.dataset.phase = name; $rbState.textContent = text; };
+            let played = false;
+            let playing = false;
+
+            function again() {
+                const url = new URL(location.href);
+                url.searchParams.set('autoplay', '1');
+                location.replace(url);
+            }
+
+            function play() {
+                if (playing) return;
+                if (played) return again();
+                playing = true;
+                $play.disabled = true;
+                liveBets.mine(REPLAY.id);
+                bus.emit('.round.betting_opened', { round_uuid: r.uuid, betting_seconds: r.betting_seconds });
+                bus.emit('.round.bets', { round_uuid: r.uuid, bets: REPLAY.bets });
+                phase('betting', `Bet placed: ${REPLAY.amount} ${REPLAY.currency}`);
+                setTimeout(run, r.betting_seconds * 1000);
+            }
+
+            function run() {
+                const g = r.growth_rate;
+                // The server's curve: e^(g·t), so the crash point is reached at ln(cp)/g seconds.
+                const crashAt = r.crash_point <= 1 ? 0 : Math.log(r.crash_point) / g;
+                const queue = [...REPLAY.cashouts];
+                const mine = REPLAY.cashout;
+                let mineDone = false;
+                bus.emit('.round.started', { round_uuid: r.uuid, growth_rate: g });
+                phase('running', 'In play');
+                const t0 = performance.now();
+                const tick = () => {
+                    const elapsed = (performance.now() - t0) / 1000;
+                    if (elapsed >= crashAt) return crash();
+                    const m = Math.min(r.crash_point, Math.floor(Math.exp(g * elapsed) * 100) / 100);
+                    bus.emit('.round.tick', { round_uuid: r.uuid, multiplier: m, elapsed_seconds: elapsed });
+                    const due = [];
+                    while (queue.length && queue[0].multiplier <= m) due.push(queue.shift());
+                    if (due.length) {
+                        bus.emit('.round.bets', { round_uuid: r.uuid, bets: due.map((c) => ({ ...REPLAY.bets.find((b) => b.id === c.id), multiplier: String(c.multiplier), payout: c.payout })) });
+                    }
+                    if (mine && !mineDone && mine.multiplier <= m) {
+                        mineDone = true;
+                        phase('won', `${mine.auto ? 'Auto cash-out' : 'Cashed out'} at ${fmtX(mine.multiplier)} · won ${mine.payout} ${REPLAY.currency}`);
+                        audio.sfx('win');
+                    } else if (!mineDone) {
+                        $rbState.textContent = `In play · ${fmtX(m)}`;
+                    }
+                    setTimeout(tick, 100);
+                };
+                tick();
+            }
+
+            function crash() {
+                bus.emit('.round.crashed', { round_uuid: r.uuid, crash_point: r.crash_point });
+                if (REPLAY.cashout) $rbState.textContent += ` · crashed at ${fmtX(r.crash_point)}`;
+                else phase('lost', `Crashed at ${fmtX(r.crash_point)}: the bet is lost`);
+                playing = false;
+                played = true;
+                $play.disabled = false;
+                $play.textContent = 'Replay again';
+                window.parent?.postMessage({ type: 'replay_done', bet: REPLAY.id }, location.origin);
+            }
+
+            $play.addEventListener('click', play);
+            window.addEventListener('message', (e) => {
+                if (e.origin === location.origin && e.source === window.parent && e.data?.type === 'replay_play') play();
+            });
+            if (REPLAY.autoplay) setTimeout(play, 800);
+        })();
+
         $cashout.addEventListener('click', () => {
             $cashout.disabled = true;
             $cashoutHint.textContent = 'visual demo only — use crash:bet CLI';
@@ -3746,7 +3894,7 @@
         // ----------------------------------------------------------------------
         (function operatorBridge() {
             const isEmbedded = window.self !== window.top;
-            if (!isEmbedded) return;
+            if (!isEmbedded || window.CRASH_REPLAY) return;
 
             document.body.classList.add('embedded');
 

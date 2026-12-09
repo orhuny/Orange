@@ -6,12 +6,14 @@ namespace App\Filament\Resources;
 
 use App\Domain\Game\Enums\BetStatus;
 use App\Domain\Game\Models\Bet;
+use App\Domain\Game\Services\BetReplay;
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Exports\BetExporter;
 use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\BetResource\Pages;
 use App\Support\AccessControl;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -38,7 +40,8 @@ class BetResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return AccessControl::scopeToOperator(parent::getEloquentQuery())
-            ->with(['game:id,code', 'round:id,round_uuid', 'operator:id,slug', 'player:id,external_player_id', 'cashout']);
+            // type, state and crash_point: what the Replay action needs to know a bet can be played back.
+            ->with(['game:id,code,type', 'round:id,round_uuid,state,crash_point', 'operator:id,slug', 'player:id,external_player_id', 'cashout']);
     }
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
@@ -144,6 +147,16 @@ class BetResource extends Resource
                     ->label('Export')
                     ->icon('heroicon-o-arrow-down-tray'),
             ])
+            // A row opens its bet: the replay, the fairness check, the money and the round in words.
+            ->recordUrl(fn (Bet $record): string => static::getUrl('view', ['record' => $record]))
+            ->recordActions([
+                Action::make('replay')
+                    ->label('Replay')
+                    ->icon('heroicon-m-play')
+                    ->color('primary')
+                    ->url(fn (Bet $record): string => static::getUrl('view', ['record' => $record, 'autoplay' => 1]))
+                    ->visible(fn (Bet $record): bool => app(BetReplay::class)->replayable($record)),
+            ])
             ->defaultSort('id', 'desc')
             ->deferLoading()
             ->persistFiltersInSession()
@@ -174,6 +187,7 @@ class BetResource extends Resource
     {
         return [
             'index' => Pages\ListBets::route('/'),
+            'view' => Pages\ViewBet::route('/{record}'),
         ];
     }
 }

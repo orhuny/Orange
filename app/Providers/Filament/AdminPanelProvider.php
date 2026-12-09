@@ -8,6 +8,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Widgets\GameKpiTable;
 use App\Filament\Widgets\GlobalKpiWidget;
 use App\Filament\Widgets\TodayRoundsChart;
+use App\Http\Controllers\Admin\BetReplayController;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -23,6 +24,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -97,6 +99,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // A bet played back in its own game page (the bet page shows it in a frame).
+            ->authenticatedRoutes(function (): void {
+                Route::get('replay/bets/{bet}', BetReplayController::class)->whereNumber('bet')->name('replay.bet');
+            });
     }
 }

@@ -558,6 +558,16 @@
         .hist-note { margin: 10px 0 0; font-size: 12px; opacity: .8; }
         .confetti { position: fixed; top: 0; z-index: 21; pointer-events: none; }
         .toast { position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%); z-index: 25; background: rgba(120, 20, 10, .92); border-radius: 12px; padding: 10px 16px; max-width: 92vw; text-align: center; }
+        /* A replay's tag (the admin panel's replays): top left, over the scenery (the top centre is
+           the free-spins HUD's); just "Replay" when the screen is narrow. */
+        .replay-tag { position: fixed; z-index: 40; top: max(10px, env(safe-area-inset-top)); left: 12px; display: inline-flex; align-items: center; gap: 8px;
+                      padding: 6px 12px 6px 10px; border-radius: 999px; background: rgba(8, 8, 14, .72); color: #fff; font: 600 12px/1 var(--round);
+                      box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .14); backdrop-filter: blur(8px); pointer-events: none; }
+        .replay-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 0 3px rgba(255, 77, 94, .25); animation: replay-dot 1.4s ease-in-out infinite; }
+        .replay-tag b { font-weight: 800; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+        .replay-tag span { opacity: .78; }
+        @keyframes replay-dot { 50% { opacity: .35; } }
+        @media (max-width: 960px) { .replay-tag span { display: none; } }
         .status { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 15; background: var(--panel); border-radius: 14px; padding: 12px 18px; text-align: center; }
 
         /* The intro, about 4 s (slot-game.js playIntro adds the sprinkles, glints, petals and the exit):
@@ -775,7 +785,7 @@
     @endif
     <script src="{{ $v("js/orange/sound-{$theme['sound']}.js") }}"></script>
 </head>
-<body class="layout-{{ $layout }}">
+<body class="layout-{{ $layout }}{{ empty($replay) ? '' : ' replay' }}">
 <div class="bg day"></div>
 <div class="bg night"></div>
 <div class="scenery" aria-hidden="true">
@@ -957,7 +967,11 @@
         $hostBee['ar'], $hostBee['wing']['x'], $hostBee['wing']['y'], $hostBee['wing']['h'], $hostBee['wing']['rx'], $hostBee['wing']['ar']) }}"></div>
 @endif
 <div id="toast" class="toast" hidden></div>
-<div id="status" class="status">{{ $game ? 'Waiting for the casino…' : 'No slot game is published yet.' }}</div>
+<div id="status" class="status" @if (! empty($replay)) hidden @endif>{{ $game ? 'Waiting for the casino…' : 'No slot game is published yet.' }}</div>
+@if (! empty($replay))
+    {{-- A replay (the admin panel): which bet this is, always in view. --}}
+    <div class="replay-tag" role="note"><i aria-hidden="true"></i><b>Replay</b><span>Bet #{{ $replay['id'] }} · {{ \Illuminate\Support\Carbon::parse($replay['placed_at'])->utc()->format('j M Y, H:i:s') }} UTC</span></div>
+@endif
 
 @if ($game)
 {{-- The intro: the logo drops in and bursts into sprinkles, fruit pops up and hops (slot-game.js playIntro). --}}
@@ -1009,6 +1023,8 @@
         theme: @json($pageTheme),
         config: @json($config),
         rules: @json($rules),
+        // A settled bet to play back (the admin panel's replay): null in play.
+        replay: @json($replay ?? null),
         kit: {{ empty($theme['kit']) ? 'null' : 'createKit' }},
     });
 </script>

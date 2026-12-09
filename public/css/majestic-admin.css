@@ -223,3 +223,306 @@
     font-weight: 650;
     letter-spacing: -0.01em;
 }
+
+/* ---- Bet page (BetResource ViewBet: resources/views/filament/bets/view-bet.blade.php) ------- */
+
+.mg-bet { display: grid; gap: 1.25rem; }
+.mg-bet svg.fi-icon { width: 1rem; height: 1rem; flex: none; }
+.mg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.mg-muted { margin: 0; color: var(--mg-muted); font-size: 0.8125rem; }
+
+/* The result at a glance: always dark, lit by the game's own art. */
+.mg-bet-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    color: #fff;
+    background: linear-gradient(135deg, color-mix(in oklab, var(--primary-700) 70%, #05060f), #07081a);
+    box-shadow: 0 24px 48px -28px color-mix(in oklab, var(--gray-950) 70%, transparent);
+}
+.mg-bet-hero-art {
+    position: absolute;
+    inset: -60px;
+    z-index: -2;
+    background: var(--mg-art, none) center / cover;
+    filter: blur(46px) saturate(1.5);
+    opacity: 0.6;
+    transform: scale(1.1);
+}
+.mg-bet-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(40rem 18rem at 100% 0%, color-mix(in oklab, var(--primary-400) 22%, transparent), transparent 70%),
+        linear-gradient(90deg, rgba(5, 6, 18, 0.88), rgba(5, 6, 18, 0.55) 60%, rgba(5, 6, 18, 0.7));
+}
+.mg-bet-hero.is-won::after {
+    background:
+        radial-gradient(40rem 18rem at 100% 0%, rgba(16, 185, 129, 0.28), transparent 70%),
+        linear-gradient(90deg, rgba(5, 6, 18, 0.88), rgba(5, 6, 18, 0.55) 60%, rgba(5, 6, 18, 0.7));
+}
+.mg-bet-hero-main { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+.mg-bet-thumb {
+    width: 6rem;
+    height: 6rem;
+    flex: none;
+    border-radius: 1.125rem;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 14px 30px -10px rgba(0, 0, 0, 0.7);
+}
+.mg-bet-thumb-blank { display: grid; place-items: center; color: #fde68a; background: linear-gradient(145deg, color-mix(in oklab, var(--primary-500) 55%, #0b0d24), #0b0d24); }
+.mg-bet-thumb-blank svg.fi-icon { width: 2.5rem; height: 2.5rem; opacity: 0.7; }
+.mg-bet-hero-text { min-width: 0; flex: 1; }
+.mg-bet-eyebrow { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.mg-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 1.375rem;
+    padding: 0 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.16);
+}
+.mg-chip-soft { background: rgba(255, 255, 255, 0.08); font-weight: 600; letter-spacing: 0.04em; }
+.mg-bet-game { margin-top: 0.4rem; font-size: 1.625rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.mg-bet-who { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; margin-top: 0.45rem; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.72); }
+.mg-bet-who span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.mg-bet-who svg.fi-icon { width: 0.9rem; height: 0.9rem; opacity: 0.7; }
+.mg-bet-result {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    padding: 0.6rem 1.1rem;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+.mg-bet-result svg.fi-icon { width: 1.25rem; height: 1.25rem; }
+.mg-bet-result.is-won { color: #a7f3d0; background: rgba(16, 185, 129, 0.2); box-shadow: 0 0 0 1px rgba(110, 231, 183, 0.45), 0 0 34px rgba(16, 185, 129, 0.35); }
+.mg-bet-result.is-lost { color: #fecdd3; background: rgba(244, 63, 94, 0.16); box-shadow: 0 0 0 1px rgba(253, 164, 175, 0.35); }
+.mg-bet-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    margin: 1.5rem 0 0;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    background: rgba(255, 255, 255, 0.1);
+}
+.mg-bet-stats > div { padding: 0.9rem 1.1rem; background: rgba(6, 7, 20, 0.42); backdrop-filter: blur(6px); }
+.mg-bet-stats dt { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
+.mg-bet-stats dd { margin: 0.3rem 0 0; font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mg-bet-stats dd small { font-size: 0.8rem; font-weight: 600; opacity: 0.55; }
+.mg-bet-stats .is-win dd { background: linear-gradient(180deg, #fff7d6, #fcd34d 55%, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mg-bet-stats .is-pos dd { color: #6ee7b7; }
+.mg-bet-stats .is-neg dd { color: #fda4af; }
+
+/* Replay and the side cards. */
+/* The replay as tall as the side cards beside it: the game fills the room (it fits any shape). */
+.mg-bet-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem); gap: 1.25rem; align-items: stretch; }
+.mg-bet-side { align-content: start; }
+.mg-replay { display: flex; flex-direction: column; }
+.mg-bet-side { display: grid; gap: 1.25rem; }
+.mg-card { padding: 1.25rem; border-radius: var(--mg-radius); background: var(--mg-surface); box-shadow: var(--mg-card-shadow); }
+.mg-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.mg-card h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.9375rem; font-weight: 650; }
+.mg-card h3 svg.fi-icon { width: 1.125rem; height: 1.125rem; color: var(--primary-500); }
+.mg-card-head p { margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--mg-muted); }
+
+.mg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.25rem;
+    padding: 0 0.85rem;
+    border: 0;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: inherit;
+    background: var(--mg-surface);
+    box-shadow: 0 0 0 1px var(--mg-line), 0 1px 2px color-mix(in oklab, var(--gray-950) 6%, transparent);
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+.mg-btn:hover { background: color-mix(in oklab, var(--gray-500) 8%, var(--mg-surface)); }
+.mg-btn-primary { color: #fff; background: var(--primary-600); box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--primary-600) 70%, transparent); }
+.mg-btn-primary:hover { background: var(--primary-500); }
+.mg-replay-tools { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.mg-stage {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    background: #04050b;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -24px color-mix(in oklab, var(--gray-950) 80%, transparent);
+}
+.mg-bet-grid .mg-stage, .mg-bet-grid .mg-stage.is-dice { flex: 1 1 auto; aspect-ratio: auto; min-height: 26rem; }
+.mg-stage.is-dice { aspect-ratio: 4 / 3; }
+.mg-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mg-stage-poster {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.55rem;
+    padding: 1rem;
+    border: 0;
+    color: #fff;
+    text-align: center;
+    background: #05060f;
+    cursor: pointer;
+    overflow: hidden;
+}
+.mg-stage-poster::before {
+    content: "";
+    position: absolute;
+    inset: -2rem;
+    background: var(--mg-art, linear-gradient(135deg, var(--primary-700), #05060f)) center / cover;
+    filter: blur(10px) brightness(0.5) saturate(1.25);
+    transform: scale(1.04);
+    transition: filter 0.3s, transform 0.6s;
+}
+.mg-stage-poster::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent, rgba(0, 0, 0, 0.55)); }
+.mg-stage-poster > * { position: relative; z-index: 1; }
+.mg-stage-poster:hover::before { filter: blur(8px) brightness(0.6) saturate(1.35); transform: scale(1.07); }
+.mg-stage-play {
+    display: grid;
+    place-items: center;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 50%;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--primary-400) 90%, #fff), var(--primary-600));
+    box-shadow: 0 0 0 0.6rem rgba(255, 255, 255, 0.1), 0 22px 50px -12px rgba(0, 0, 0, 0.7);
+    transition: transform 0.2s;
+}
+.mg-stage-play svg.fi-icon { width: 2.4rem; height: 2.4rem; margin-left: 0.25rem; }
+.mg-stage-poster:hover .mg-stage-play { transform: scale(1.07); }
+.mg-stage-label { margin-top: 0.6rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+.mg-stage-sub { font-size: 0.8125rem; color: rgba(255, 255, 255, 0.7); }
+.mg-stage-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.45rem; padding: 2rem; text-align: center; color: var(--gray-400); font-size: 0.8125rem; }
+.mg-stage-empty svg.fi-icon { width: 2.25rem; height: 2.25rem; opacity: 0.6; }
+.mg-stage-empty strong { color: var(--gray-200); font-size: 0.9375rem; }
+
+/* Fairness: the verdict up top, each check, the seeds. */
+.mg-fair { position: relative; overflow: hidden; }
+.mg-fair::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--gray-300); }
+.mg-fair.is-verified::before { background: linear-gradient(90deg, var(--success-400), var(--success-600)); }
+.mg-fair.is-mismatch::before { background: linear-gradient(90deg, var(--danger-400), var(--danger-600)); }
+.mg-fair-head { display: flex; gap: 0.85rem; align-items: flex-start; }
+.mg-fair-badge {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: 0.75rem;
+    color: var(--gray-500);
+    background: color-mix(in oklab, var(--gray-500) 12%, transparent);
+}
+.mg-fair-badge svg.fi-icon { width: 1.6rem; height: 1.6rem; }
+.mg-fair.is-verified .mg-fair-badge { color: var(--success-600); background: color-mix(in oklab, var(--success-500) 14%, transparent); }
+.mg-fair.is-mismatch .mg-fair-badge { color: var(--danger-600); background: color-mix(in oklab, var(--danger-500) 14%, transparent); }
+.dark .mg-fair.is-verified .mg-fair-badge { color: var(--success-400); }
+.dark .mg-fair.is-mismatch .mg-fair-badge { color: var(--danger-400); }
+.mg-fair-head h3 { font-size: 1.0625rem; }
+.mg-fair-head p { margin: 0.2rem 0 0; font-size: 0.8125rem; color: var(--mg-muted); }
+.mg-checks { display: grid; gap: 0.65rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.mg-checks li { display: flex; gap: 0.6rem; align-items: flex-start; }
+.mg-checks li svg.fi-icon { width: 1.125rem; height: 1.125rem; margin-top: 0.05rem; }
+.mg-checks li.is-ok svg.fi-icon { color: var(--success-500); }
+.mg-checks li.is-bad svg.fi-icon { color: var(--danger-500); }
+.mg-checks li div { display: grid; gap: 0.1rem; min-width: 0; }
+.mg-checks li b { font-size: 0.8125rem; font-weight: 600; }
+.mg-checks li span { font-size: 0.78rem; color: var(--mg-muted); overflow-wrap: anywhere; }
+.mg-seeds { display: grid; gap: 0.65rem; margin: 1rem 0 0; padding-top: 1rem; border-top: 1px dashed var(--mg-line); }
+.mg-seeds dt { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mg-muted); }
+.mg-seeds dd { margin: 0.15rem 0 0; font-size: 0.75rem; word-break: break-all; }
+.mg-seeds-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; }
+
+/* Money: the balance's path, then each wallet call. */
+.mg-balances {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: 0.65rem;
+    background: color-mix(in oklab, var(--gray-500) 7%, transparent);
+}
+.mg-balances div { display: grid; gap: 0.1rem; }
+.mg-balances small { font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mg-muted); }
+.mg-balances b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.mg-balances svg.fi-icon { color: var(--gray-400); }
+.mg-tx { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--mg-line); font-size: 0.8125rem; }
+.mg-balances + .mg-tx, .mg-card-head + .mg-tx { border-top: 0; }
+.mg-tx-type { padding: 0.15rem 0.45rem; border-radius: 0.375rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--gray-600); background: color-mix(in oklab, var(--gray-500) 12%, transparent); }
+.mg-tx-type.is-credit { color: var(--success-700); background: color-mix(in oklab, var(--success-500) 14%, transparent); }
+.mg-tx-type.is-rollback { color: var(--warning-700); background: color-mix(in oklab, var(--warning-500) 16%, transparent); }
+.dark .mg-tx-type { color: var(--gray-300); }
+.dark .mg-tx-type.is-credit { color: var(--success-300); }
+.dark .mg-tx-type.is-rollback { color: var(--warning-300); }
+.mg-tx-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mg-tx-amount small { font-weight: 500; color: var(--mg-muted); }
+.mg-tx-status { font-size: 0.75rem; font-weight: 600; text-transform: capitalize; color: var(--mg-muted); }
+.mg-tx-status.is-completed { color: var(--success-600); }
+.mg-tx-status.is-pending { color: var(--warning-600); }
+.mg-tx-status.is-failed { color: var(--danger-600); }
+.mg-tx-time { font-size: 0.75rem; color: var(--mg-muted); font-variant-numeric: tabular-nums; }
+
+/* The round in words. */
+.mg-record > .mg-step-group + .mg-step-group, .mg-record > .mg-free + .mg-step-group { margin-top: 0.75rem; }
+.mg-step-group { padding: 0.85rem 1rem; border-radius: 0.75rem; box-shadow: 0 0 0 1px var(--mg-line); }
+.mg-step-group.is-result { background: linear-gradient(135deg, color-mix(in oklab, var(--primary-500) 8%, transparent), transparent 70%); }
+.mg-step-group header { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.mg-step-group header b { font-size: 0.875rem; font-weight: 650; }
+.mg-step-meta { font-size: 0.78rem; color: var(--mg-muted); }
+.mg-step-win { margin-left: auto; font-size: 0.875rem; font-weight: 700; color: var(--success-600); font-variant-numeric: tabular-nums; }
+.dark .mg-step-win { color: var(--success-400); }
+.mg-step-win.is-zero { color: var(--mg-muted); font-weight: 600; }
+.mg-steps { display: grid; gap: 0.35rem; margin: 0.65rem 0 0; padding: 0; list-style: none; }
+.mg-steps li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.8125rem; }
+.mg-step-icon { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; flex: none; border-radius: 0.5rem; background: color-mix(in oklab, var(--gray-500) 9%, transparent); color: var(--gray-500); }
+.mg-step-icon img { width: 1.75rem; height: 1.75rem; object-fit: contain; }
+.mg-step-icon svg.fi-icon { width: 0.95rem; height: 0.95rem; }
+.mg-steps li.is-win .mg-step-icon { background: color-mix(in oklab, var(--success-500) 12%, transparent); color: var(--success-600); }
+.mg-steps li.is-mult .mg-step-icon, .mg-steps li.is-tide .mg-step-icon, .mg-steps li.is-bet .mg-step-icon, .mg-steps li.is-start .mg-step-icon { background: color-mix(in oklab, var(--primary-500) 12%, transparent); color: var(--primary-600); }
+.mg-steps li.is-scatter .mg-step-icon, .mg-steps li.is-feature .mg-step-icon { background: color-mix(in oklab, var(--warning-500) 14%, transparent); color: var(--warning-600); }
+.mg-steps li.is-crash .mg-step-icon, .mg-steps li.is-loss .mg-step-icon { background: color-mix(in oklab, var(--danger-500) 12%, transparent); color: var(--danger-600); }
+.mg-steps li.is-paid .mg-step-icon { background: color-mix(in oklab, var(--success-500) 16%, transparent); color: var(--success-700); }
+.mg-step-text { min-width: 0; }
+.mg-step-label { margin-right: 0.45rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mg-muted); }
+.mg-step-amount { margin-left: auto; padding-left: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--success-600); font-variant-numeric: tabular-nums; }
+.dark .mg-step-amount { color: var(--success-400); }
+.mg-free { margin-top: 0.75rem; }
+.mg-free-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; font-size: 0.875rem; font-weight: 650; }
+.mg-free-head svg.fi-icon { color: var(--warning-500); }
+.mg-free-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: 0.75rem; }
+.mg-raw { margin-top: 1rem; }
+.mg-raw summary { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; font-weight: 600; color: var(--mg-muted); cursor: pointer; }
+.mg-raw pre { max-height: 26rem; margin: 0.75rem 0 0; padding: 1rem; overflow: auto; border-radius: 0.65rem; background: #0b1020; color: #cbd5e1; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+@media (max-width: 80rem) {
+    .mg-bet-grid { grid-template-columns: minmax(0, 1fr); }
+    .mg-bet-grid .mg-stage { flex: none; aspect-ratio: 16 / 9; min-height: 0; }
+    .mg-bet-grid .mg-stage.is-dice { aspect-ratio: 4 / 3; }
+    .mg-bet-side { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+}
+@media (max-width: 48rem) {
+    .mg-bet-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mg-bet-result { margin-left: 0; }
+    .mg-bet-thumb { width: 4.5rem; height: 4.5rem; }
+}

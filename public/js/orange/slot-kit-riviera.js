@@ -631,7 +631,8 @@ export function createKit(api) {
     // ---- Start-up ------------------------------------------------------------------------------------
 
     for (const side of SIDES) dress(side);
-    pickAtStart();
+    // A replay (the admin panel) plays the bet straight away: no picking first.
+    if (!cfg?.replay) pickAtStart();
 
     function preload() {
         [art.splash, ...(art.droplets ?? []), art.heartTrail, art.heartBurst, art.firework, art.twinkle, art.sweep].forEach((url) => url && sprite(url));
