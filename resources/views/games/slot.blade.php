@@ -761,7 +761,8 @@
 <main class="stage" style="{{ $frameVars }}">
     <header class="top">
         <img class="logo" src="{{ $theme['logo'] }}" alt="{{ $game?->name ?? 'Slot' }}">
-        <div id="fs-hud" class="fs-hud" hidden>FREE SPINS <b id="fs-count"></b> &nbsp;·&nbsp; WIN <b id="fs-win"></b></div>
+        {{-- In parts, so a layout can stack them (the throne's left column, .fs-dock). --}}
+        <div id="fs-hud" class="fs-hud" hidden><span class="fs-part">FREE SPINS <b id="fs-count"></b></span><span class="fs-sep"> &nbsp;·&nbsp; </span><span class="fs-part">WIN <b id="fs-win"></b></span></div>
     </header>
 
     <section class="play">
@@ -820,6 +821,9 @@
                     <div class="tumble" aria-live="polite">
                         <small id="tumble-label">TUMBLE WIN</small><b id="tumble-win"></b>
                     </div>
+                    {{-- In landscape the free-spins HUD moves here (slot-game.js): the left column,
+                         under the Eclipse, so it never covers the tumble-win plaque. --}}
+                    <div class="fs-dock"></div>
                 @endif
                 @if ($host)
                     <div class="host-peek" aria-hidden="true">

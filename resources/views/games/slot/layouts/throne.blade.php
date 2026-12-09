@@ -71,6 +71,28 @@
         .tumble.lit b { color: transparent; background: linear-gradient(180deg, #fffbe6, #ffe07a 48%, #ffad2e); -webkit-background-clip: text; background-clip: text;
                         filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .7)) drop-shadow(0 0 10px rgba(255, 200, 90, .5)); }
 
+        /* ---- Free spins: the count and the win, stacked in the left column just above the
+           Eclipse (the meter sits on the grid's centre line, the same size as here), where the
+           feature cards were. Above it, not below: the tools sit under the column. In landscape
+           slot-game.js moves the HUD into .fs-dock (in the board-wrap, like the Eclipse); in
+           portrait it stays in the header. Sized by the grid, so a short screen gets a small one. ---- */
+        .fs-dock { display: contents; }
+        .fs-dock > .fs-hud:not([hidden]) {
+            position: absolute; z-index: 8; left: calc(-1 * (var(--bh) * var(--el) + var(--gap) + var(--side) / 2));
+            bottom: calc(50% + min(var(--side), var(--bh) * .5) / 2 + clamp(6px, var(--bh) * .025, 16px)); translate: -50% 0;
+            display: grid; justify-items: center; gap: clamp(2px, var(--bh) * .008, 5px); width: max-content; min-width: min(var(--side), calc(var(--bh) * .5));
+            padding: clamp(5px, var(--bh) * .016, 10px) clamp(10px, var(--bh) * .03, 18px); border-radius: clamp(10px, var(--bh) * .03, 16px);
+            font-size: clamp(9px, var(--bh) * .026, 13px); letter-spacing: .14em; }
+        .fs-dock .fs-sep { display: none; }
+        .fs-dock .fs-part { display: grid; justify-items: center; gap: 1px; }
+        .fs-dock .fs-part + .fs-part { width: 100%; padding-top: clamp(2px, var(--bh) * .008, 5px); border-top: 1px solid rgba(255, 255, 255, .2); }
+        .fs-dock .fs-hud b { font-size: clamp(14px, var(--bh) * .05, 26px); line-height: 1.1; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+        /* A phone on its side has no room for the logo, the HUD and the Eclipse in one column: in
+           free spins the HUD takes the logo's place. */
+        @media (orientation: landscape) and (max-height: 480px) {
+            body.layout-throne.free .logo-side { opacity: 0; transition: opacity .4s ease; }
+        }
+
         /* ---- The throne: the host full-length on his rock, from the grid's right edge on ---- */
         .throne { position: relative; z-index: 4; align-self: stretch; margin-left: calc(-1 * (var(--bh) * var(--er) + var(--gap))); pointer-events: none; }
         .throne .host { position: absolute; left: 0; right: 0; bottom: calc(var(--bh) * .02); height: calc(var(--bh) * var(--hk)); margin: 0; flex: none; z-index: 1;

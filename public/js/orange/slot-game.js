@@ -1877,6 +1877,16 @@ export function startSlot(cfg) {
     });
     $('sound-btn').addEventListener('click', () => setSound(!sound.on));
     $('info-btn').addEventListener('click', rules);
+
+    // A layout with a .fs-dock (the throne) shows the free-spins HUD there in landscape, clear of
+    // the tumble-win plaque on the frame's top edge; in portrait it stays in the header.
+    const fsDock = document.querySelector('.fs-dock');
+    const landscape = window.matchMedia?.('(orientation: landscape)');
+    if (fsDock && landscape) {
+        const dockHud = () => (landscape.matches ? fsDock : document.querySelector('.top'))?.append($('fs-hud'));
+        landscape.addEventListener?.('change', dockHud);
+        dockHud();
+    }
     $('history-btn').addEventListener('click', history);
     $('home-btn').addEventListener('click', () => bridge.send('back_to_lobby'));
     board.addEventListener('click', () => { if (state.busy) skip(); });
