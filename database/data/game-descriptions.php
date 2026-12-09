@@ -15,8 +15,9 @@ declare(strict_types=1);
  * Rules for the copy:
  * - Write in the register of a game sheet: the theme first, then the grid and how it pays, then the
  *   features.
- * - No RTP or max win figures: those differ per variant and per cap, and the lobby shows the live ones
- *   next to the text.
+ * - No figure that a setting in the panel changes: RTP, max win, win chances, prices, limits. The
+ *   lobby and the game show the live ones (from the game's settings), and a description can't follow
+ *   a setting. The model's own facts (the grid, the free spins, a multiplier's range) are fine.
  * - Never claim certification or a licence.
  * - Write "where available" for an optional feature (ante, buy, two bets), because a game or a casino
  *   may switch it off.
@@ -29,8 +30,8 @@ return [
     'lucky-duck' => "Lucky is a cocky mallard with a clover medallion and more nerve than sense. The higher he flies, the more your bet is worth. When betting closes he takes off over the marsh and the multiplier climbs from 1.00×. Somewhere in the reeds a scheming fox is lining up his blunderbuss. Cash out before the shot rings out to collect your stake multiplied by the height Lucky reached.\n\n"
         .'The marsh band plays louder with every metre Lucky climbs. Auto Cash Out banks a win at your chosen multiplier, settled by the server even if your connection drops. Auto Bet flies a series of rounds for you, and where available a second bet lets you play two strategies in the same flight. Every result is fixed before the round begins and is provably fair.',
 
-    'dice' => "Dice is the purest test of nerve in the collection: pick a number, choose Under or Over, and roll. Every roll lands on a number from 0.00 to 99.99, and you set your own odds, from a near-certain 98% chance to a 0.01% long shot that pays up to 9,900× the stake. The multiplier updates the moment you move the target, so you know exactly what a win pays before you roll.\n\n"
-        .'Each roll is settled instantly, with no reels and no waiting, at one of the lowest house edges in the casino. Every result is drawn from your own seed pair and can be verified independently once the seed is revealed.',
+    'dice' => "Dice is the purest test of nerve in the collection: pick a number, choose Under or Over, and roll. Every roll lands on a number from 0.00 to 99.99, and you set your own odds, from near-certain wins to long shots that pay many times the stake. The multiplier updates the moment you move the target, so you know exactly what a win pays before you roll.\n\n"
+        .'Each roll is settled the moment you play, with no reels and no waiting. Every result is drawn from your own seed pair and can be verified independently once the seed is revealed.',
 
     'sugar-orchard' => "Welcome to Sugar Orchard, where the trees grow toffee and peppermint and the Queen Bee watches over every spin. This 6×5 video slot pays anywhere: 8 or more matching symbols anywhere on the grid win. The Tumble feature then clears the winners away and drops new symbols in for further wins from the same spin.\n\n"
         .'Four or more basket scatters award 10 free spins, and three more during the feature add 5 extra spins. In free spins, multiplier stars worth 2× to 100× drop onto the grid, and every star on screen is added together to multiply the spin’s total win. Where available, the Ante Bet makes free spins about 1.75 times as likely, and Buy Free Spins starts the feature at once.',

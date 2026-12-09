@@ -1503,6 +1503,26 @@ export function startSlot(cfg) {
 
     const infoIcon = (name) => `<span class="info-icon">${name}</span>`;
 
+    /**
+     * Theme text names the game's figures as {placeholders}, filled in from its own tables
+     * (slot.blade.php rules: the model, with the RTP variant and max win picked in the panel), so
+     * the words never quote a figure the game doesn't play: {cols} {rows} {lines}, the free-spin
+     * multipliers {multMin}–{multMax}, the base game's {baseMultMin}–{baseMultMax}, the top wild
+     * {wildMax}, {superTide} and {maxWin}. An unknown name stays as it is, so it shows.
+     */
+    function fill(text) {
+        const r = cfg.rules ?? {};
+        const g = r.ranges ?? {};
+        const n = (v) => (v === undefined || v === null || v === '' ? undefined : Number(v).toLocaleString('en'));
+        const figures = {
+            cols: r.grid?.columns, rows: r.grid?.rows, lines: Array.isArray(r.lines) ? r.lines.length : undefined,
+            multMin: n(g.multipliers?.[0]), multMax: n(g.multipliers?.[1]),
+            baseMultMin: n(g.base_multipliers?.[0]), baseMultMax: n(g.base_multipliers?.[1]),
+            wildMax: n(g.wilds?.[1]), superTide: r.free_spins?.super_buy_tide, maxWin: n(r.max_win),
+        };
+        return String(text ?? '').replace(/\{(\w+)\}/g, (whole, name) => (figures[name] === undefined ? whole : String(figures[name])));
+    }
+
     /** "How to play": the controls every slot has, around the game's own line on what wins. */
     function playSteps(win) {
         return `<section><h3>${infoIcon('🎯')} How to play</h3>
@@ -1559,10 +1579,13 @@ export function startSlot(cfg) {
         const scatterRows = counts.map((c) => `<tr><td>${c === most ? `${c} or more` : c} scatters</td><td>${amount(r.scatter_pays[c])}${cur}</td>
             <td>${c >= fs.trigger_scatters ? `${fs.awarded} free spins` : '—'}</td></tr>`).join('');
 
-        const multipliers = theme.text?.multipliers ?? [
-            'Multiplier symbols land in free spins with a value from 2× to 100×.',
+        const multipliers = (theme.text?.multipliers ?? [
+            'Multiplier symbols land in free spins with a value from {multMin}× to {multMax}×.',
             'When a free spin’s tumbling sequence ends with a win, the values of all multipliers on the grid are added together and multiply that spin’s win.',
-        ];
+        ]).map(fill);
+        // A bought spin's scatters: from the game's own table (its fewest and most).
+        const bought = r.ranges?.buy_scatters ?? [fs.trigger_scatters, most];
+        const anteX = Number(COSTS.ante ?? 125n) / 100;
         // "The Eclipse" mid-sentence: "with the Eclipse already at ×10".
         const tide = (theme.text?.tideName ?? 'The multiplier').replace(/^The /, 'the ');
         const buyX = Number(COSTS.buy) / 100;
@@ -1572,7 +1595,7 @@ export function startSlot(cfg) {
             <h2>${cfg.gameName}</h2>
             <p class="lead">${r.grid?.columns}×${r.grid?.rows} grid · pays anywhere · tumble · wins up to ${Number(r.max_win).toLocaleString('en')}× your bet</p>
 
-            ${theme.text?.overview ? `<section><h3>${infoIcon('📜')} Game overview</h3><p>${theme.text.overview}</p></section>` : ''}
+            ${theme.text?.overview ? `<section><h3>${infoIcon('📜')} Game overview</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
 
             ${playSteps(`<strong>Win</strong> with ${fewest} or more identical symbols anywhere on the grid. They don’t need to be next to each other or on a line.`)}
 
@@ -1601,14 +1624,14 @@ export function startSlot(cfg) {
 
             ${features.ante ? `<section><h3>${infoIcon('➕')} Ante bet</h3>
             <ul class="rules-list">
-                <li>Switch the <strong>ante bet</strong> on to stake 1.25× your bet on every spin. Free spins are then triggered ${theme.text?.anteOften ?? 'about 1.75× as often'}.</li>
+                <li>Switch the <strong>ante bet</strong> on to stake ${anteX.toLocaleString('en')}× your bet on every spin. Free spins are then triggered ${theme.text?.anteOften ?? 'about 1.75× as often'}.</li>
                 <li>Wins are still paid on your bet, as shown in the paytable.</li>
                 ${features.buy ? '<li>Free spins can’t be bought while the ante bet is on.</li>' : ''}
             </ul></section>` : ''}
 
             ${features.buy ? `<section><h3>${infoIcon('🛒')} Buy free spins</h3>
             <ul class="rules-list">
-                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${amount(buyX)}${cur}</strong> (${buyX.toLocaleString('en')}× your bet). The bought spin always lands ${fs.trigger_scatters} to ${most} scatters, so it awards ${fs.awarded} free spins and pays the scatter win.</li>
+                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${amount(buyX)}${cur}</strong> (${buyX.toLocaleString('en')}× your bet). The bought spin always lands ${bought[0]} to ${bought[1]} scatters, so it awards ${fs.awarded} free spins and pays the scatter win.</li>
                 ${canSuper ? `<li><strong>${theme.text?.superBuy ?? 'Super buy'}</strong> costs <strong>${amount(superX)}${cur}</strong> (${superX.toLocaleString('en')}× your bet) and starts the free spins with ${tide} already at <strong>×${fs.super_buy_tide}</strong>.</li>` : ''}
                 <li>A feature can be bought only while its price is within your maximum stake.</li>
             </ul></section>` : ''}
@@ -1634,6 +1657,17 @@ export function startSlot(cfg) {
         const rank = (i) => (i === 0 ? 'rank-top' : i < 4 ? 'rank-high' : 'rank-low');
         const rows = (r.paytable ?? []).map((p, i) => `<tr class="${rank(i)}"><td class="sym-cell"><img src="${theme.symbols[p.symbol]?.img}" alt=""><span>${p.name}</span></td>
             ${counts.map((c) => `<td>${p.pays[c] ? money(p.pays[c]) : '<span class="dash">—</span>'}</td>`).join('')}</tr>`).join('');
+        // From the game's own tables, not written into the words: which fruit pays from fewer in
+        // a row (the peach, from 2), and how many cocktails a bought spin lands and so awards.
+        const shortest = Math.min(...counts.map(Number));
+        const early = (r.paytable ?? []).filter((p) => p.pays[shortest]);
+        const usual = Math.min(...(r.paytable ?? []).filter((p) => !p.pays[shortest]).flatMap((p) => Object.keys(p.pays).map(Number)));
+        const earlyNames = early.map((p) => `the ${p.name.toLowerCase()}`).join(' and ');
+        const fromNote = early.length && Number.isFinite(usual)
+            ? `${earlyNames.charAt(0).toUpperCase()}${earlyNames.slice(1)} ${early.length === 1 ? 'pays' : 'pay'} from ${shortest} in a row; every other fruit pays from ${usual}.`
+            : `Every fruit pays from ${shortest} in a row.`;
+        const bought = r.ranges?.buy_scatters ?? [r.free_spins?.trigger_scatters, r.free_spins?.trigger_scatters];
+        const awardedFor = (count) => r.free_spins?.awarded_by_count?.[count] ?? r.free_spins?.awarded;
 
         // A line on a small grid: its cells lit along it, in its colour, with its number.
         const lineCard = (rows, i) => {
@@ -1684,14 +1718,14 @@ export function startSlot(cfg) {
 
         dialog(`<div class="info">
             <h2>${cfg.gameName}</h2>
-            <p class="lead">${n} lines · 5 reels · 3 rows · wins up to ${Number(r.max_win).toLocaleString('en')}× your bet</p>
+            <p class="lead">${n} lines · ${r.grid?.columns} reels · ${r.grid?.rows} rows · wins up to ${Number(r.max_win).toLocaleString('en')}× your bet</p>
 
-            ${theme.text?.overview ? `<section><h3>${icon('📜')} Game overview</h3><p>${theme.text.overview}</p></section>` : ''}
+            ${theme.text?.overview ? `<section><h3>${icon('📜')} Game overview</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
 
             ${playSteps(`<strong>Win</strong> with identical fruits on a line, starting on the leftmost reel. Your bet covers all ${n} lines, and each line plays 1/${n} of it. Every winning line lights up in its colour, with its number lit on both sides of the frame.`)}
 
             <section><h3>${icon('🍑')} Paytable</h3>
-            <p class="note">Line wins at your bet of ${shown(state.bet)}${cur}, for identical fruits side by side from the leftmost reel. The peach pays from 2 in a row; every other fruit pays from 3.</p>
+            <p class="note">Line wins at your bet of ${shown(state.bet)}${cur}, for identical fruits side by side from the leftmost reel. ${fromNote}</p>
             <table class="pays lines-pays"><thead><tr><th>Fruit</th>${counts.map((c) => `<th>${c} in a row</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></section>
 
             <section><h3>${icon('〰️')} The ${n} paylines</h3>
@@ -1735,7 +1769,7 @@ export function startSlot(cfg) {
 
             ${features.buy ? `<section><h3>${icon('🛒')} Buy free spins</h3>
             <ul class="rules-list">
-                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${money(Number(COSTS.buy) / 100)}${cur}</strong> (${(Number(COSTS.buy) / 100).toLocaleString('en')}× your bet). The bought spin always lands 3 to 5 cocktails, so it awards 10 to 15 free spins.</li>
+                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${money(Number(COSTS.buy) / 100)}${cur}</strong> (${(Number(COSTS.buy) / 100).toLocaleString('en')}× your bet). The bought spin always lands ${bought[0]} to ${bought[1]} cocktails, so it awards ${awardedFor(bought[0])} to ${awardedFor(bought[1])} free spins.</li>
                 <li>A feature can be bought only while its price is within your maximum stake.</li>
             </ul></section>` : ''}
 

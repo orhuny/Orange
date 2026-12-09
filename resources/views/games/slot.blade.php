@@ -6,6 +6,26 @@
     $described = $game ? $engines->for('slot')->verifier()->describe($game) : null;
     // The page needs the paytable and rules, not the weight tables (those are on /v1/fairness/{code}).
     $rules = $described ? array_intersect_key($described, array_flip(['rtp', 'grid', 'lines', 'paytable', 'scatter_pays', 'free_spins', 'wilds', 'max_win', 'costs', 'features'])) : null;
+    // The figures the page's words quote, from the game's own tables (its model, with the RTP
+    // variant and max win picked in the panel) rather than written into the text: the multipliers'
+    // range in free spins and in the base game, the wilds', and how many scatters a bought spin
+    // lands. Theme text names them as {placeholders} (slot-game.js fill).
+    if ($rules !== null) {
+        $tables = (array) ($described['tables'] ?? []);
+        $span = static function (mixed $weights): ?array {
+            $values = array_map('intval', array_keys(array_filter((array) $weights)));
+
+            return $values === [] ? null : [min($values), max($values)];
+        };
+        $rules['ranges'] = array_filter([
+            'multipliers' => $span($tables['multipliers'] ?? null),
+            'base_multipliers' => $span($tables['base_multipliers'] ?? null),
+            'wilds' => $span(array_replace((array) ($tables['base_wilds'] ?? []), (array) ($tables['free_wilds'] ?? []))),
+            'buy_scatters' => $span($tables['buy_scatters'] ?? null),
+        ]);
+    }
+    // The ante's extra stake, from its price ("1.25" → 25).
+    $antePct = (int) round(((float) ($rules['costs']['ante'] ?? 1.25) - 1) * 100);
     $v = fn (string $path): string => asset($path).'?v='.filemtime(public_path($path));
     // What the script needs of the theme (@json splits its argument on commas: pass one variable).
     $pageTheme = array_intersect_key($theme, array_flip(['sound', 'symbols', 'stars', 'tiers', 'fragments', 'fx', 'banners', 'host', 'hostWing', 'hostBee',
@@ -812,9 +832,9 @@
                 <div>
                     <span class="feature-title">Ante bet</span>
                     <span class="ante-desc">Free spins {{ $anteOften }}</span>
-                    <span class="ante-desc">Stake +25%</span>
+                    <span class="ante-desc">Stake +{{ $antePct }}%</span>
                 </div>
-                <button id="ante-btn" class="toggle" aria-pressed="false" aria-label="Ante bet: free spins {{ $anteOften }}, for a 25% higher stake"><i></i></button>
+                <button id="ante-btn" class="toggle" aria-pressed="false" aria-label="Ante bet: free spins {{ $anteOften }}, for a {{ $antePct }}% higher stake"><i></i></button>
             </div>
         </aside>
 

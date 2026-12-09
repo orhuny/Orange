@@ -29,7 +29,9 @@ it('has starting copy for every game the platform ships, written to the house ru
             ->and(mb_strlen($text))->toBeLessThanOrEqual(2000)
             // RTP and max win differ per variant and cap (the lobby shows the live ones); no
             // certification or licence claims before certification.
-            ->and($text)->not->toMatch('/\bRTP\b|return to player|max(imum)? win|certif|licen[cs]/i');
+            ->and($text)->not->toMatch('/\bRTP\b|return to player|max(imum)? win|certif|licen[cs]/i')
+            // Nor a figure a panel setting changes (a win chance, an RTP, a payout).
+            ->and($text)->not->toMatch('/\d%|house edge|\d,\d{3}×/i');
     }
 });
 

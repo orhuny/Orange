@@ -111,14 +111,9 @@ return [
     'effects' => ['flames' => false, 'dew' => false],
     'text' => [
         // The game info (slot-game.js linesRules()).
-        'overview' => 'Tutti Frutti is a classic 5-reel, 3-row video slot with 20 fixed paylines, set on a sunny Riviera terrace. Glossy tropical fruits pay from the leftmost reel, kisses are wild with multipliers of up to ×5, and in free spins every kiss raises the Amore multiplier for all line wins.',
+        'overview' => 'Tutti Frutti is a classic {cols}-reel, {rows}-row video slot with {lines} fixed paylines, set on a sunny Riviera terrace. Glossy tropical fruits pay from the leftmost reel, kisses are wild with multipliers of up to ×{wildMax}, and in free spins every kiss raises the Amore multiplier for all line wins.',
         'volatility' => 'High volatility: on average this game pays less often, but its wins can be considerably larger.',
         'freeSpins' => 'Every kiss that lands in free spins adds 1 to Amore, and Amore multiplies every free-spin win.',
-        'multipliers' => [
-            'Kisses are wild on reels 2 to 5. A kiss may carry 2×, 3× or 5×: the multipliers on a paying line add up and multiply it.',
-            'Free spins: Amore starts at ×1. Every kiss that lands adds 1, and Amore multiplies every line win until the free spins end.',
-            'Your girls: pick them before you play, and change them between spins with the GIRLS button or a tap on either girl. Just for fun: they never change the odds.',
-        ],
     ],
     'fx' => [
         'frostBurst' => $one('heart-burst'),

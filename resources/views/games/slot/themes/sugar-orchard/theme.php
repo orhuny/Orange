@@ -89,10 +89,10 @@ return [
         : null,
     // The game info's own words (slot-game.js rules()): the rest of it is the same in every tumbling game.
     'text' => [
-        'overview' => 'Sugar Orchard is a 6-reel, 5-row video slot set in an orchard where the trees grow sweets, watched over by the Queen Bee. Symbols pay anywhere on the grid, every win tumbles away to make room for new symbols, and the free spins bring multiplier stars worth up to 100×.',
+        'overview' => 'Sugar Orchard is a {cols}-reel, {rows}-row video slot set in an orchard where the trees grow sweets, watched over by the Queen Bee. Symbols pay anywhere on the grid, every win tumbles away to make room for new symbols, and the free spins bring multiplier stars worth up to {multMax}×.',
         'multiplierTitle' => 'Multiplier stars',
         'multipliers' => [
-            'Multiplier stars land only in free spins, each with a value from 2× to 100×.',
+            'Multiplier stars land only in free spins, each with a value from {multMin}× to {multMax}×.',
             'When a free spin’s tumbling sequence ends with a win, the values of all stars on the grid are added together and multiply that spin’s win.',
             'Stars on a free spin without a win have no effect.',
         ],
