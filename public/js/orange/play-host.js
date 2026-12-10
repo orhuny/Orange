@@ -22,6 +22,42 @@ function decimal(value) {
 }
 
 /**
+ * A big screen (a kiosk, a tablet upright, a 4K monitor): the game is laid out for the size it
+ * plays best at and drawn bigger to fill the screen, rather than desktop-sized controls along
+ * the bottom of a huge screen. Upright, as a 540px-wide phone; on its side, as a 900px-tall
+ * screen. The frame gets that smaller size and a scale; the game inside sees the smaller size
+ * and picks its layout (its phone bar, its big buttons) from it. Smaller screens: as they are.
+ */
+export function frameScale(width, height) {
+    const s = height > width ? width / KIOSK_PORTRAIT_WIDTH : height / KIOSK_LANDSCAPE_HEIGHT;
+    return s >= 1.4 ? Math.min(s, 4) : 1;
+}
+const KIOSK_PORTRAIT_WIDTH = 540;
+const KIOSK_LANDSCAPE_HEIGHT = 900;
+
+function fitFrame(frame) {
+    const box = frame?.parentElement;
+    if (!box || typeof ResizeObserver === 'undefined') {
+        return;
+    }
+    const apply = () => {
+        const w = box.clientWidth;
+        const h = box.clientHeight;
+        const scale = w && h ? frameScale(w, h) : 1;
+        if (scale === 1) {
+            for (const p of ['width', 'height', 'transform', 'transform-origin']) frame.style.removeProperty(p);
+            return;
+        }
+        frame.style.width = `${w / scale}px`;
+        frame.style.height = `${h / scale}px`;
+        frame.style.transformOrigin = '0 0';
+        frame.style.transform = `scale(${scale})`;
+    };
+    new ResizeObserver(apply).observe(box);
+    apply();
+}
+
+/**
  * @param {{ gameCode: string|null, frameUrl: string|null, bearer: string|null, storageKey: string,
  *           outerOrigins: string[], playApi: string, frame: HTMLIFrameElement, language?: string,
  *           onExpired: (reason?: 'idle' | 'expired') => void, onBackToLobby?: () => void,
@@ -40,6 +76,7 @@ function decimal(value) {
 export function startPlayHost(config) {
     let gameCode = config.gameCode;
     let frameLoad = 0;
+    fitFrame(config.frame);
 
     let token = config.bearer;
     try {

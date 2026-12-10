@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startPlayHost } from '../../public/js/orange/play-host.js';
+import { frameScale, startPlayHost } from '../../public/js/orange/play-host.js';
 
 /** The game frame: records what the host posts to it. */
 function fakeFrame() {
@@ -603,5 +603,25 @@ describe('startPlayHost', () => {
 
             expect(expired).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('frameScale: a big screen shows the game as on a phone (upright) or a laptop (on its side), bigger', () => {
+    it('leaves phones, tablets on their side, laptops and full HD as they are', () => {
+        for (const [w, h] of [[390, 844], [360, 640], [844, 390], [1024, 768], [1366, 768], [1920, 1080], [700, 1000]]) {
+            expect(frameScale(w, h)).toBe(1);
+        }
+    });
+
+    it('draws an upright kiosk or tablet as a 540px-wide phone', () => {
+        expect(frameScale(1080, 1920)).toBe(2);
+        expect(frameScale(1080, 1876)).toBe(2);
+        expect(frameScale(810, 1080)).toBeCloseTo(1.5);
+    });
+
+    it('draws a big screen on its side as a 900px-tall one, at most 4x', () => {
+        expect(frameScale(2560, 1440)).toBeCloseTo(1.6);
+        expect(frameScale(3840, 2160)).toBeCloseTo(2.4);
+        expect(frameScale(8000, 4500)).toBe(4);
     });
 });
