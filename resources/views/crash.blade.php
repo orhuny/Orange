@@ -1652,32 +1652,8 @@
             body.embedded.bar-wrap .op-status { flex: 1 1 0; max-width: none; text-align: right; }
         }
 
-        /* Fullscreen mode — center the HUD as a floating pill, 10% larger.
-           Triggered by either the native :fullscreen pseudo-class or the
-           is-fullscreen class the parent flips on via postMessage. */
-        :fullscreen .operator-panel,
-        body.is-fullscreen .operator-panel {
-            left: 50%;
-            right: auto;
-            bottom: 18px;
-            width: max-content;
-            max-width: calc((100vw - 48px) / 1.1);
-            justify-content: center;
-            border: 1px solid rgba(var(--hud-rgb),0.32);
-            border-radius: 10px;
-            box-shadow:
-                0 8px 28px rgba(0,0,0,0.55),
-                0 0 30px rgba(var(--hud-rgb),0.16);
-            transform: translateX(-50%) scale(1.1);
-            transform-origin: 50% 100%;
-        }
-        :fullscreen .operator-panel::before,
-        body.is-fullscreen .operator-panel::before {
-            /* The decorative top scan-line riding the viewport edge would clip
-               on rounded corners — hide it once the bar is detached. */
-            display: none;
-        }
-
+        /* Fullscreen: the bar stays docked across the bottom, as outside fullscreen (a floating
+           pill showed the scene's bare ground around it and squeezed the phone's rows). */
 
         /* ---------- Bet bar: the holo glass skin ----------
            A pane of frosted glass the game shows through, in each game's theme colours: a light
@@ -1817,12 +1793,6 @@
             body.embedded .operator-panel { border-radius: 16px 16px 0 0; }
         }
 
-        /* Fullscreen: the floating bar is a whole glass pane. */
-        :fullscreen .operator-panel,
-        body.is-fullscreen .operator-panel {
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px;
-        }
         @media (prefers-reduced-motion: reduce) {
             body.embedded .operator-panel::before,
             body.embedded .op-phase::before,
