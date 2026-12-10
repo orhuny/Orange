@@ -1409,7 +1409,7 @@
         @media (max-width: 719px) {
             /* The controls stay clear of a phone's (or its browser's) rounded bottom corners,
                which in a casino's iframe no safe-area inset reports: 8px more room below them. */
-            body.embedded { --op-bar-h: 134px; }
+            body.embedded { --op-bar-h: 140px; }
             body.embedded .operator-panel {
                 flex-wrap: wrap;
                 white-space: normal;
@@ -1496,7 +1496,7 @@
                stake and the auto cash-out (and their captions) stay readable from 360px up. */
             body.embedded .op-field { flex: 1 1 0; }
             body.embedded .op-field-auto { flex-grow: 1.1; } /* the longer caption */
-            body.embedded .op-field .op-stepper { display: flex; height: 30px; } /* as tall as the buttons */
+            body.embedded .op-field .op-stepper { display: flex; height: 36px; } /* as tall as the buttons */
             body.embedded .op-stepper .op-input,
             body.embedded .op-stepper-auto .op-input { flex: 1 1 auto; width: 0; min-width: 34px; }
             body.embedded .op-cap { font-size: 8px; letter-spacing: 0.02em; gap: 3px; }
@@ -1509,12 +1509,12 @@
             body.embedded .op-slot[data-mode="placed"] .op-bet-btn::after { content: none; }
             body.embedded .op-input { font-size: 12px; padding: 4px 2px; text-align: center; }
             body.embedded .op-input::placeholder { font-size: 11px; letter-spacing: 0; }
-            body.embedded .op-step  { padding: 0 4px; font-size: 13px; }
+            body.embedded .op-step  { padding: 0 6px; font-size: 15px; }
 
             /* Tight bet row — stays on one line in place mode. */
             body.embedded .op-bet-row { gap: 5px; flex-wrap: nowrap; overflow: hidden; }
-            body.embedded .op-btn { font-size: 10px; padding: 0 8px; height: 30px; min-width: 0; }
-            body.embedded .op-action .op-bet-btn { height: 30px; font-size: 10px; min-width: 0; padding: 0 9px; letter-spacing: 0.12em; }
+            body.embedded .op-btn { font-size: 11px; padding: 0 8px; height: 36px; min-width: 0; }
+            body.embedded .op-action .op-bet-btn { height: 36px; font-size: 11px; min-width: 0; padding: 0 9px; letter-spacing: 0.12em; }
             body.embedded .op-action { flex: 0 0 auto; min-width: 0; }
             body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-action { flex: 1 1 auto; }
             /* Cash Out and the result stretch over this spot in their modes anyway — don't
@@ -1524,7 +1524,7 @@
             body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-field { display: none; }
             body.embedded .op-autobet-btn  {
                 flex: 0 0 auto;
-                padding: 0 8px; height: 30px;
+                padding: 0 8px; height: 36px;
                 font-size: 9px; letter-spacing: 0.1em; gap: 4px;
                 /* Wide enough for AUTO over a count up to 100/100: the bet button beside it stays put. */
                 min-width: calc(7ch + 16px); justify-content: center;
@@ -1556,10 +1556,10 @@
                slot's Cash Out stays 40px high so the bar's height holds. */
             body.embedded .op-slots { order: 1; flex: 1 0 100%; gap: 5px; }
             body.embedded .op-slots > .op-bet-row { flex: 0 0 auto; }
-            body.embedded .op-slot-toggle { width: 28px; height: 30px; border-radius: 6px; }
+            body.embedded .op-slot-toggle { width: 32px; height: 36px; border-radius: 6px; }
             /* Diving or cashed out, the fields are gone and the buttons taller: + sits mid-height. */
             body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-slot-toggle { align-self: center; }
-            body.embedded.two-bets { --op-bar-h: 186px; }
+            body.embedded.two-bets { --op-bar-h: 198px; }
             body.embedded.two-bets .op-slot[data-mode="cashout"] .op-cashout-btn,
             body.embedded.two-bets .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn { height: 40px; font-size: 14px; }
             body.embedded.two-bets .op-slot[data-mode="cashed"] .op-cashed { height: 40px; }
@@ -1596,6 +1596,19 @@
             body.embedded.two-bets                         { --op-bar-h: 124px; }
         }
 
+        /* Too narrow for the bar in one line (a tablet, a portrait kiosk, a screen scaled up):
+           two rows, the player, the round and the status above, the bets centred below. The
+           page decides by measuring (fitBar, with the last result showing, so it never changes
+           with the round) and measures the bar's height into --op-bar-h. */
+        body.embedded.bar-measure .op-last { display: inline-flex; }
+        @media (min-width: 720px) {
+            body.embedded.bar-wrap .operator-panel { flex-wrap: wrap; height: auto; row-gap: 8px; padding: 9px 16px 12px; }
+            body.embedded.bar-wrap .op-slots { order: 1; flex: 1 0 100%; align-items: center; }
+            body.embedded.bar-wrap .op-spacer { display: none; }
+            body.embedded.bar-wrap .op-last { margin-left: auto; }
+            body.embedded.bar-wrap .op-status { flex: 1 1 0; max-width: none; text-align: right; }
+        }
+
         /* Fullscreen mode — center the HUD as a floating pill, 10% larger.
            Triggered by either the native :fullscreen pseudo-class or the
            is-fullscreen class the parent flips on via postMessage. */
@@ -1605,7 +1618,7 @@
             right: auto;
             bottom: 18px;
             width: max-content;
-            max-width: calc(100vw - 48px);
+            max-width: calc((100vw - 48px) / 1.1);
             justify-content: center;
             border: 1px solid rgba(var(--hud-rgb),0.32);
             border-radius: 10px;
@@ -3932,6 +3945,45 @@
             if (!isEmbedded || window.CRASH_REPLAY) return;
 
             document.body.classList.add('embedded');
+
+            // The bar in one line where everything fits, else in two rows (body.bar-wrap): measured
+            // as wide as it gets (the last result showing), so the layout follows the screen, not
+            // the round. In two rows the bar's height is measured into --op-bar-h, which the
+            // multiplier and the All bets panel keep clear of. Phones have their own rows.
+            const $bar = document.getElementById('op-panel');
+            const phoneBar = window.matchMedia('(max-width: 719px)');
+            function fitBar() {
+                const body = document.body;
+                body.classList.remove('bar-wrap');
+                if (!phoneBar.matches) {
+                    body.classList.add('bar-measure');
+                    const over = $bar.scrollWidth > $bar.clientWidth + 1;
+                    body.classList.remove('bar-measure');
+                    body.classList.toggle('bar-wrap', over);
+                }
+                barHeight();
+            }
+            function barHeight() {
+                if (document.body.classList.contains('bar-wrap')) {
+                    document.body.style.setProperty('--op-bar-h', `${Math.ceil($bar.getBoundingClientRect().height)}px`);
+                } else {
+                    document.body.style.removeProperty('--op-bar-h');
+                }
+            }
+            let fitFrame = 0;
+            const scheduleFit = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitBar); };
+            window.addEventListener('resize', scheduleFit);
+            new ResizeObserver(barHeight).observe($bar);
+            // A second bet or fullscreen changes the bar: measure again (only then: fitBar sets
+            // classes of its own on the body).
+            let barKey = '';
+            new MutationObserver(() => {
+                const key = ['two-bets', 'is-fullscreen'].map((c) => document.body.classList.contains(c)).join();
+                if (key !== barKey) { barKey = key; scheduleFit(); }
+            }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            document.addEventListener('fullscreenchange', scheduleFit);
+            document.fonts?.ready.then(scheduleFit);
+            scheduleFit();
 
             // Origins permitted to drive this embed. Mirrors config('embed.allowed_origins').
             // Orange's own host pages (/play, /lobby) drive the game from the same origin.
