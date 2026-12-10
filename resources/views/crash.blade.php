@@ -224,8 +224,8 @@
         }
         .history-wrap .history { max-width: 100%; }
         @media (max-width: 640px) {
-            /* The status pill under it on one line. */
-            .history-wrap .state {
+            /* The status pill on one line. */
+            .center .state {
                 width: max-content;
                 gap: 9px; padding: 7px 16px 7px 13px; font-size: 12px; letter-spacing: 0.16em;
             }
@@ -1567,22 +1567,45 @@
             body.embedded.two-bets .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn { height: 40px; font-size: 14px; }
             body.embedded.two-bets .op-slot[data-mode="cashed"] .op-cashed { height: 40px; }
         }
-        /* Small phones: the stake and the auto cash-out in a slightly smaller type, so "10.00" fits. */
-        @media (max-width: 380px) {
-            body.embedded .op-input { font-size: 11px; }
-        }
-        /* The narrowest phones (320px): the bet row a little tighter, so nothing overlaps; the auto
-           cash-out keeps its switch and its field (type the multiplier) but not its − / +. */
-        @media (max-width: 359px) {
-            body.embedded .op-stepper-auto .op-step { display: none; }
-            body.embedded .op-field-auto { flex-grow: 0.8; }
-            body.embedded .op-bet-row { gap: 4px; }
-            body.embedded .op-step { padding: 0 2px; }
+        /* Phones: every control at a thumb's size, nothing squeezed. Each bet takes two rows: its
+           stake and its auto cash-out side by side (half the row each, − value + at full size),
+           then AUTO BET, the wide Place Bet / Cash Out and + for a second bet. The fields stay in
+           every mode (as on wider screens), so the bar keeps its height through the round; its
+           height is measured into --op-bar-h (fitBar). Messages float above the bar for a moment
+           instead of taking a row of their own. */
+        @media (max-width: 719px) {
+            body.embedded .operator-panel { min-height: 0; row-gap: 8px; padding: 8px 10px max(14px, env(safe-area-inset-bottom)); }
+            body.embedded .op-status { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; z-index: 2;
+                                       flex: none; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 6px 12px;
+                                       border-radius: 999px; background: rgba(var(--panel-rgb), .92); box-shadow: 0 6px 16px rgba(0, 0, 0, .4);
+                                       font-size: 12px; text-align: center; white-space: normal; pointer-events: none; }
+            body.embedded .op-status:empty { display: none; }
+            body.embedded .op-slots { gap: 10px; }
+            body.embedded .op-bet-row { flex-wrap: wrap; overflow: visible; gap: 8px; align-items: flex-end; }
+            body.embedded .op-field,
+            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-field { display: inline-flex; flex: 1 1 calc(50% - 4px); min-width: 0; }
+            body.embedded .op-field-auto { flex-grow: 1; }
+            body.embedded .op-field .op-stepper { height: 42px; }
+            body.embedded .op-step { flex: none; width: 40px; padding: 0; font-size: 19px; }
             body.embedded .op-stepper .op-input,
-            body.embedded .op-stepper-auto .op-input { min-width: 28px; }
-            body.embedded .op-action .op-bet-btn { padding: 0 5px; letter-spacing: 0.04em; }
-            body.embedded .op-autobet-btn { padding: 0 4px; }
-            body.embedded .op-slot-toggle { width: 26px; }
+            body.embedded .op-stepper-auto .op-input { flex: 1 1 auto; width: 0; min-width: 0; padding: 4px 0; font-size: 15px; }
+            body.embedded .op-cap { font-size: 9px; }
+            body.embedded .op-cap-state { display: inline-block; }
+            /* The player's row: the round chip is pinned right, so the balance needn't hold room. */
+            body.embedded .op-id .op-balance { min-width: 0; }
+            body.embedded .op-autobet-btn,
+            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn { flex: 0 0 auto; width: 98px; min-width: 0; height: 46px; padding: 0 6px; font-size: 11px; }
+            body.embedded .op-autobet-btn .op-autobet-label-full { display: inline; }
+            body.embedded .op-autobet-btn .op-autobet-label-short { display: none; }
+            body.embedded .op-action,
+            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-action { flex: 1 1 0; min-width: 0; }
+            body.embedded .op-action .op-bet-btn,
+            body.embedded .op-slot[data-mode="cashout"] .op-cashout-btn,
+            body.embedded .op-slot[data-mode="cashed"] .op-cashed { width: 100%; height: 46px; font-size: 15px; letter-spacing: 0.08em; }
+            body.embedded .op-slot-toggle { width: 46px; height: 46px; font-size: 20px; border-radius: 12px; }
+            body.embedded.two-bets .op-slot[data-mode="cashout"] .op-cashout-btn,
+            body.embedded.two-bets .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn,
+            body.embedded.two-bets .op-slot[data-mode="cashed"] .op-cashed { height: 46px; font-size: 15px; }
         }
 
         /* Desktop — scale the wager controls + cashout CTA ~20% larger. */
@@ -2262,8 +2285,6 @@
         <div class="history-wrap" aria-label="{{ __('Recent crashes') }}">
             <div class="history-label">{{ __('Recent crashes') }}</div>
             <div id="history" class="history"></div>
-            {{-- Round status sits under the rail, clear of the scene's hero. --}}
-            <div id="state" class="state">{{ $sceneDef['text']['awaiting'] }}</div>
             @includeIf("crash.scenes.{$scene}.hud-warnings")
         </div>
 
@@ -2275,6 +2296,8 @@
 
                 @includeIf("crash.scenes.{$scene}.hud-right")
             </div>
+            {{-- The round's state (next round in, diving / flying, crashed at) under the multiplier. --}}
+            <div id="state" class="state">{{ $sceneDef['text']['awaiting'] }}</div>
         </div>
 
         @includeIf("crash.scenes.{$scene}.hud-extra")
@@ -2370,7 +2393,7 @@
                 <span class="op-last-payout" id="op-last-payout">—</span>
             </div>
 
-            <div id="op-status" class="op-status">{{ __('connecting…') }}</div>
+            <div id="op-status" class="op-status" role="status"></div>
         </div>
 
         <!-- Implode sequence layers -->
@@ -3984,7 +4007,8 @@
                 barHeight();
             }
             function barHeight() {
-                if (document.body.classList.contains('bar-wrap')) {
+                // Two rows, or a phone's rows: the bar's real height (a one-line bar's is set in CSS).
+                if (document.body.classList.contains('bar-wrap') || phoneBar.matches) {
                     document.body.style.setProperty('--op-bar-h', `${Math.ceil($bar.getBoundingClientRect().height)}px`);
                 } else {
                     document.body.style.removeProperty('--op-bar-h');
@@ -4277,9 +4301,12 @@
                 updateButtons();
             }
 
+            let statusTimer = 0;
             function setStatus(msg, kind = '') {
+                clearTimeout(statusTimer);
                 $status.className = 'op-status' + (kind ? ' ' + kind : '');
                 $status.textContent = msg;
+                if (msg) statusTimer = setTimeout(() => { $status.textContent = ''; }, kind === 'err' ? 7000 : 4000);
             }
 
             function postToParent(payload) {
@@ -4453,7 +4480,6 @@
                         // The limits the player's bets are played with, when the page knows them.
                         if (payload.limits) setLimits(payload.limits);
                         rules.configure({ limits: payload.limits ?? null, currency: payload.currency || '', money });
-                        setStatus(__('connected to operator'), 'ok');
                         // Pages that answer bet_history say so (Orange's own host pages do).
                         if (payload.bet_history === true && !document.documentElement.classList.contains('has-bets')) {
                             sheet.enableBets({ request: () => postToParent({ type: 'bet_history', payload: {} }), money });
@@ -4663,10 +4689,8 @@
                 });
 
             function triggerBet(slot) {
-                if (!opState.parentOrigin) {
-                    setStatus(__('parent not ready'), 'err');
-                    return;
-                }
+                // Not connected to the casino page yet (Place Bet is still disabled then).
+                if (!opState.parentOrigin) return;
                 // Outside the player's limits: said here, rather than refused by the server.
                 const problem = stakeProblem(slot.$stake.value);
                 if (problem) {
@@ -4789,7 +4813,6 @@
                 window.parent.postMessage({ type: 'embed_ready', payload: { home: true } }, '*');
             }
 
-            setStatus(__('embed ready · waiting for player_info'));
         })();
     </script>
 </body>

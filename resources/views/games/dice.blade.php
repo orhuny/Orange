@@ -66,6 +66,12 @@
                       background: var(--panel); border-bottom: 1px solid var(--line); }
         .rules-head h2 { margin: 0; font-size: 18px; }
         .rules-body { padding: 4px 18px 18px; line-height: 1.55; }
+        /* It scrolls inside its frame (a scrollbar on the rounded box is drawn over its corner);
+           the heading and Close stay in view. */
+        dialog.rules[open] { display: flex; flex-direction: column; overflow: hidden; }
+        dialog.rules > * { flex: none; }
+        dialog.rules > .rules-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+                                     scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 60%, transparent) transparent; }
         .rules-body h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
         .rules-body p, .rules-body ul, .rules-body ol { margin: 0 0 6px; }
         .rules-body ul, .rules-body ol { padding-left: 20px; }

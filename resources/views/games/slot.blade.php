@@ -458,6 +458,13 @@
         .dialog { position: relative; min-width: min(320px, 92vw); max-width: min(520px, 94vw); max-height: 88vh; overflow: auto; text-align: center; padding: 22px 24px; border-radius: 22px;
                   background: linear-gradient(180deg, #fff8e8, #ffe7bf); color: var(--ink); border: 4px solid var(--wood-hi); box-shadow: 0 16px 40px rgba(0, 0, 0, .5); animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
         .dialog.wide { max-width: min(680px, 96vw); text-align: left; }
+        /* The long dialogs (rules, history) scroll inside their frame: a scrollbar on the framed
+           box itself is drawn over its rounded corner. The frame stays whole and Close in view. */
+        .dialog.wide { overflow: hidden; display: flex; flex-direction: column; }
+        .dialog.wide > * { flex: none; }
+        .dialog.wide > :is(.info, .hist) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+                                           margin-right: -12px; padding-right: 12px; scrollbar-width: thin;
+                                           scrollbar-color: color-mix(in srgb, var(--wood-hi) 75%, transparent) transparent; }
         @keyframes pop { from { transform: scale(.6); opacity: 0; } }
         .dialog .kicker { margin: 0; font-size: 18px; letter-spacing: 1px; color: #8a3b00; }
         .dialog .huge { font-size: clamp(44px, 9vw, 84px); line-height: 1.05; color: var(--orange); -webkit-text-stroke: 3px #5a2000; paint-order: stroke fill; font-variant-numeric: tabular-nums; }
