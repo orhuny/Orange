@@ -233,11 +233,15 @@
             .layout-throne .host-peek .host-fig { --fh: max(100% / .5, min(100% / .42, var(--bw) * 1.3));
                                                    left: auto; right: 0; bottom: calc(100% - var(--fh)); height: calc(var(--fh) * var(--k, 1));
                                                    translate: none; transform-origin: 60% 100%; }
-            .layout-throne .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools";
-                                  column-gap: 6px; /* clear of the spin button, as slot.blade.php's portrait .bar */
+            .layout-throne .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools" "util util util";
+                                  column-gap: 8px; /* as slot.blade.php's portrait .bar: symmetric about the spin button */
                                   padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
             .layout-throne .bar .meter { display: grid; gap: 2px; text-align: center; }
-            .layout-throne .bet .meter { width: clamp(58px, 17vw, 86px); max-width: none; margin: 0; }
+            /* Symmetric, as slot.blade.php's upright bar: each figure centred over its side. */
+            .layout-throne .bal, .layout-throne .winm { justify-self: center; width: var(--grp); max-width: none; justify-items: center; text-align: center; }
+            .layout-throne .tools { display: contents; }
+            .layout-throne .bar { padding-inline: 4px; }
+            .layout-throne .bet .meter { flex: 1 1 0; width: auto; max-width: 96px; margin: 0; justify-items: center; text-align: center; }
             .layout-throne #bet-minus, .layout-throne #bet-plus, .layout-throne .bal, .layout-throne .winm { margin: 0; }
             .layout-throne .bet .meter > b { white-space: nowrap; overflow-wrap: normal; }
             .layout-throne .winm small { font-size: 11px !important; }
@@ -250,7 +254,7 @@
             .layout-throne .side > .feature { padding-block: 4px; }
             /* A tighter bar: smaller tools, less space between its rows. */
             .layout-throne .bar { row-gap: 2px; padding-top: 2px; }
-            .layout-throne .bar .tools { --tool-size: 32px; gap: 3px; width: calc(3 * var(--tool-size) + 6px); }
+            .layout-throne .bar { --btn: clamp(32px, 9.4vw, 40px); }
             .layout-throne .tool svg { width: 16px; height: 16px; }
             .layout-throne .winm #win { font-size: 19px; }
             /* His room is low here: he is shown closer (his top 38%), so he stays large. */

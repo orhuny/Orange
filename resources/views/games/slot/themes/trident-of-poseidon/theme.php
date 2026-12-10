@@ -62,7 +62,10 @@ return [
         ],
     ],
     'spin' => $img((string) ($art['spin'] ?? '')),
-    'plaque' => ['src' => $img((string) ($art['plaque'] ?? '')), 'ratio' => $plaqueSize ? round($plaqueSize[0] / $plaqueSize[1], 4) : 1.78],
+    'plaque' => ['src' => $img((string) ($art['plaque'] ?? '')), 'ratio' => $plaqueSize ? round($plaqueSize[0] / $plaqueSize[1], 4) : 1.78,
+        // Its ornamented rim, as fractions of the art (top, right, bottom, left): the dialog's words
+        // stay inside it, and the plaque grows taller around more words without stretching the rim.
+        'window' => [.31, .075, .14, .075]],
     'banners' => array_map($img, (array) ($art['banners'] ?? [])),
     // colour: the float text and sparks when the symbol pays.
     'symbols' => $symbols,

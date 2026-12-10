@@ -109,6 +109,9 @@
             --day-l: url('{{ $theme['backgrounds']['day']['landscape'] }}'); --day-p: url('{{ $theme['backgrounds']['day']['portrait'] }}');
             --night-l: url('{{ $theme['backgrounds']['night']['landscape'] }}'); --night-p: url('{{ $theme['backgrounds']['night']['portrait'] }}');
             --spin-art: url('{{ $theme['spin'] }}'); --plaque: url('{{ $theme['plaque']['src'] }}'); --plaque-ratio: {{ $theme['plaque']['ratio'] }};
+            @php([$pqT, $pqR, $pqB, $pqL] = $theme['plaque']['window'] ?? [.2, .08, .16, .08])
+            --pq-t: {{ $pqT }}; --pq-r: {{ $pqR }}; --pq-b: {{ $pqB }}; --pq-l: {{ $pqL }};
+            --pq-slice: {{ $pqT * 100 }}% {{ $pqR * 100 }}% {{ $pqB * 100 }}% {{ $pqL * 100 }}%;
             --round: 'Arial Rounded MT Bold', 'Baloo 2', 'Trebuchet MS', system-ui, -apple-system, 'Segoe UI', sans-serif;
             --num: 'Slot Sora', 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI', sans-serif; /* the bar's figures and labels */
             --top: clamp(44px, 11vh, 104px);
@@ -408,6 +411,12 @@
         .spin.busy { animation: rot .9s linear infinite; }
         @keyframes rot { to { transform: rotate(360deg); } }
         .tools { grid-area: tools; justify-self: start; display: flex; gap: 8px; }
+        .tool-set { display: contents; }
+        /* Six tools (a casino's history and lobby buttons too): three by two, so they keep to their
+           column beside the cards and clear of the WIN. */
+        @media (orientation: landscape) {
+            .tools:has(#history-btn:not([hidden]), #home-btn:not([hidden])) { display: grid; grid-template-columns: repeat(3, max-content); translate: none; }
+        }
         .tool svg { width: 46%; height: 46%; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .4)); }
         .tool[aria-pressed=true] { background: radial-gradient(circle at 35% 28%, #8ff09a, #34a845 58%, #145a1f); border-color: #d9ffd2;
                                    box-shadow: 0 5px 12px rgba(0, 0, 0, .45), 0 0 14px rgba(95, 211, 106, .5), inset 0 2px 0 rgba(255, 255, 255, .4); }
@@ -456,13 +465,20 @@
         .dialog h2, .dialog h3 { margin: 12px 0 6px; color: #8a3b00; }
         .dialog ul { padding-left: 20px; margin: 6px 0; } .dialog li { margin: 4px 0; font-weight: 500; }
         .dialog .mono { font: 500 11px/1.4 ui-monospace, monospace; word-break: break-all; opacity: .8; }
-        .dialog.plaque { width: min(560px, 92vw); max-width: none; max-height: none; aspect-ratio: var(--plaque-ratio); overflow: visible; padding: 0; border: 0; border-radius: 0;
-                         background: var(--plaque) center / 100% 100% no-repeat; box-shadow: none; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .55));
+        /* The plaque is a frame (nine slices of its art, theme plaque.window): its rim keeps its
+           shape, the words sit in its window, and with more words than its window holds (a phone, a
+           longer language) it grows taller instead of the words running over the rim. */
+        .dialog.plaque { --pw: min(560px, 92vw); --pq-bt: calc(var(--pw) * var(--pq-t) / var(--plaque-ratio));
+                         width: var(--pw); max-width: none; max-height: none; min-height: calc(var(--pw) / var(--plaque-ratio)); overflow: visible;
+                         padding: 2px 2%; border-radius: 0; border-style: solid;
+                         border-width: var(--pq-bt) calc(var(--pw) * var(--pq-r)) calc(var(--pw) * var(--pq-b) / var(--plaque-ratio)) calc(var(--pw) * var(--pq-l));
+                         border-image: var(--plaque) var(--pq-slice) fill / 1 / 0 stretch;
+                         background: none; box-shadow: none; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .55));
                          display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff1d0; margin-top: 8vh; }
-        .dialog.plaque .banner { position: absolute; left: 50%; top: 0; width: 96%; translate: -50% -62%; pointer-events: none;
+        .dialog.plaque .banner { position: absolute; left: 50%; top: calc(-1 * var(--pq-bt)); width: 96%; translate: -50% -62%; pointer-events: none;
                                  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .5)); animation: bob 1.8s ease-in-out infinite alternate; }
         @keyframes bob { from { transform: translateY(0) scale(1); } to { transform: translateY(-4%) scale(1.03); } }
-        .dialog.plaque .body { padding: 9% 14% 5%; }
+        .dialog.plaque .body { padding: 0 3%; }
         .dialog.plaque .huge { color: var(--gold); -webkit-text-stroke: 3px #3a1400; text-shadow: 0 4px 0 #3a1400; }
         .dialog.plaque .note, .dialog.plaque .kicker { color: #ffe6bd; opacity: 1; }
         .dialog.plaque .actions { margin-top: 8px; }
@@ -489,7 +505,8 @@
         /* A paylines game's info (slot-game.js linesRules): sections, the lines drawn, worked examples. */
         .dialog.info { max-width: min(880px, 96vw); padding: 22px clamp(14px, 3vw, 30px); }
         .info h2 { margin: 0; text-align: center; font-size: clamp(22px, 3.4vw, 32px); }
-        .info .lead { margin: 2px 0 6px; text-align: center; font-weight: 700; color: #8a3b00; }
+        .info .lead { margin: 2px 0 6px; text-align: center; font-weight: 700; color: #8a3b00; text-wrap: balance; }
+        .info .lead .ph { white-space: nowrap; }
         .info section { margin-top: 14px; padding-top: 12px; border-top: 2px dashed rgba(138, 59, 0, .18); }
         .info h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 19px; }
         .info-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
@@ -721,26 +738,35 @@
                           width: var(--bw); height: auto; aspect-ratio: 6 / 5; }
             .fp { display: none; }
             .frame-art { display: block; }
-            .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools";
-                   row-gap: 5px; column-gap: 6px; margin-inline: auto; width: 100%; max-width: 560px; padding: 6px 2px max(16px, env(safe-area-inset-bottom)); }
+            /* Upright, the bar is symmetric about the spin button: either side a figure over three
+               round buttons (BALANCE over − BET +, WIN over autoplay · turbo · sound), both sides the
+               same width; the history, the rules and the lobby in a row of their own under it.
+               Each side's buttons sit at its ends and the bet keeps one width, so no button moves
+               as a figure changes (fitMeters shrinks a long one). */
+            .bar { --btn: clamp(34px, 10vw, 44px); --grp: min(100%, 184px);
+                   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools" "util util util";
+                   row-gap: 6px; column-gap: 8px; width: calc(100% + 16px); max-width: 560px; margin-inline: max(-8px, calc((100% - 560px) / 2));
+                   padding: 6px 4px max(16px, env(safe-area-inset-bottom)); }
             .spin { margin-top: 0; justify-self: center; }
-            .winm { justify-self: end; text-align: right; }
-            .tools { --tool-size: clamp(34px, 9vw, 40px); justify-self: end; justify-content: center; display: flex; flex-wrap: wrap;
-                     width: calc(3 * var(--tool-size) + 8px); gap: 4px; }
-            .tool { width: var(--tool-size); }
-            .tool svg { width: 18px; height: 18px; }
-            .bet { grid-area: bet; justify-self: start; display: flex; align-items: center; gap: 3px; max-width: 100%; }
-            /* The bet keeps one width between − and +, so neither moves as it changes (fitMeters
-               shrinks a long one); the balance and the win each have a cell to themselves. */
-            .bet .meter { width: clamp(58px, 17vw, 86px); padding-inline: 3px; }
+            .bal, .winm { justify-self: center; width: var(--grp); text-align: center; }
+            .tools { display: contents; }
+            .play-set { grid-area: tools; justify-self: center; width: var(--grp); display: flex; align-items: center; justify-content: space-between; }
+            .util-set { grid-area: util; justify-self: center; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 5vw, 26px); }
+            /* The round buttons give way before the bet's figure does (it keeps 46px), and the
+               play set's are always as big as − and +. */
+            .tool { width: var(--btn); }
+            .play-set .tool, .bet .round { width: min(var(--btn), calc((100% - 54px) / 2)); }
+            .util-set .tool { width: calc(var(--btn) - 4px); }
+            .tool svg { width: 19px; height: 19px; }
+            .bet { grid-area: bet; justify-self: center; width: var(--grp); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+            .bet .meter { flex: 1 1 0; width: auto; max-width: 96px; padding-inline: 3px; }
             .bet .meter > b { white-space: nowrap; }
-            .bal, .winm { width: auto; }
             .bal span, .winm #win { white-space: normal; overflow-wrap: anywhere; }
-            .round { width: clamp(30px, 9vw, 40px); flex: none; }
+            .round { flex: none; }
             .meter { min-width: 0; padding: 5px 10px 6px; }
             .meter span, .meter > b { font-size: clamp(12px, 3.5vw, 16px); }
-            .bal { max-width: 100%; padding-inline: 5px; }
-            .winm { max-width: 100%; padding: 5px 12px 6px; }
+            .bal { padding-inline: 5px; }
+            .winm { padding: 5px 12px 6px; }
             .winm #win { font-size: 20px; }
             .perch { right: 0; }
             .perch img, .perch img:nth-child(2) { width: 22px; }
@@ -940,6 +966,9 @@
             <small>{{ __('WIN') }}</small><span id="win">0.00</span>
         </div>
         <div class="tools">
+            {{-- Two sets: in a row as one everywhere but upright, where the play set sits under the
+                 WIN and the other set in a row of its own under the bar. --}}
+            <div class="tool-set play-set">
             <button id="auto-btn" class="tool" aria-pressed="false" aria-label="{{ __('Autoplay') }}" title="{{ __('Autoplay') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
                 <span id="auto-count" class="count"></span>
@@ -950,6 +979,8 @@
             <button id="sound-btn" class="tool" aria-pressed="true" aria-label="{{ __('Sound') }}" title="{{ __('Sound') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
             </button>
+            </div>
+            <div class="tool-set util-set">
             <button id="history-btn" class="tool" aria-label="{{ __('Game history') }}" title="{{ __('Game history') }}" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5V9h4.5"/><path d="M12 7.5V12l3 2"/></svg>
             </button>

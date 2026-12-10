@@ -1121,6 +1121,11 @@ export function startSlot(cfg) {
     }
     window.addEventListener('resize', fitHud);
 
+    /** A " · " list whose phrases never break inside: a line ends between two of them. */
+    function phrases(text) {
+        return String(text).split(' · ').map((p) => `<span class="ph">${p}</span>`).join(' · ');
+    }
+
     /** A dialog on the chocolate plaque, under a banner (theme.banners). */
     function plaque(banner, inner) {
         const src = theme.banners?.[banner];
@@ -1662,7 +1667,7 @@ export function startSlot(cfg) {
 
         dialog(`<div class="info">
             <h2>${cfg.gameName}</h2>
-            <p class="lead">${__(':cols×:rows grid · pays anywhere · tumble · wins up to :max× your bet', { cols: r.grid?.columns, rows: r.grid?.rows, max: Number(r.max_win).toLocaleString('en') })}</p>
+            <p class="lead">${phrases(__(':cols×:rows grid · pays anywhere · tumble · wins up to :max× your bet', { cols: r.grid?.columns, rows: r.grid?.rows, max: Number(r.max_win).toLocaleString('en') }))}</p>
 
             ${theme.text?.overview ? `<section><h3>${infoIcon('📜')} ${__('Game overview')}</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
 
@@ -1790,7 +1795,7 @@ export function startSlot(cfg) {
 
         dialog(`<div class="info">
             <h2>${cfg.gameName}</h2>
-            <p class="lead">${__(':lines lines · :cols reels · :rows rows · wins up to :max× your bet', { lines: n, cols: r.grid?.columns, rows: r.grid?.rows, max: Number(r.max_win).toLocaleString('en') })}</p>
+            <p class="lead">${phrases(__(':lines lines · :cols reels · :rows rows · wins up to :max× your bet', { lines: n, cols: r.grid?.columns, rows: r.grid?.rows, max: Number(r.max_win).toLocaleString('en') }))}</p>
 
             ${theme.text?.overview ? `<section><h3>${icon('📜')} ${__('Game overview')}</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
 

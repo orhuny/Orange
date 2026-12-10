@@ -69,7 +69,10 @@ return [
         ],
     ],
     'spin' => $img((string) ($art['spin'] ?? '')),
-    'plaque' => ['src' => $img((string) ($art['plaque'] ?? '')), 'ratio' => $plaqueSize ? round($plaqueSize[0] / $plaqueSize[1], 4) : 1.78],
+    'plaque' => ['src' => $img((string) ($art['plaque'] ?? '')), 'ratio' => $plaqueSize ? round($plaqueSize[0] / $plaqueSize[1], 4) : 1.78,
+        // Its ornamented rim, as fractions of the art (top, right, bottom, left): the dialog's words
+        // stay inside it, and the plaque grows taller around more words without stretching the rim.
+        'window' => [.36, .06, .19, .06]],
     // The throne layout's art: the tumble-win plaque and the feature cards.
     'tumblePlaque' => $img((string) ($art['tumble'] ?? '')),
     'tumbleRatio' => $tumbleSize ? round($tumbleSize[0] / $tumbleSize[1], 4) : 4.2,

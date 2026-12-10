@@ -81,7 +81,10 @@ return [
         ],
     ],
     'spin' => $img((string) ($art['spin'] ?? '')),
-    'plaque' => ['src' => $img((string) ($art['plaque'] ?? '')), 'ratio' => $plaqueSize ? round($plaqueSize[0] / $plaqueSize[1], 4) : 1.78],
+    'plaque' => ['src' => $img((string) ($art['plaque'] ?? '')), 'ratio' => $plaqueSize ? round($plaqueSize[0] / $plaqueSize[1], 4) : 1.78,
+        // Its ornamented rim, as fractions of the art (top, right, bottom, left): the dialog's words
+        // stay inside it, and the plaque grows taller around more words without stretching the rim.
+        'window' => [.36, .1, .16, .1]],
     'banners' => array_map($img, (array) ($art['banners'] ?? [])),
     'symbols' => $symbols,
     // The kiss lockets by value: 1 plain, 2×, 3×, 5×.

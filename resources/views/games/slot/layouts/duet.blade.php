@@ -175,6 +175,9 @@
            stand two by two (the same height as three and one). */
         @media (orientation: landscape) and (max-width: 650px) {
             .layout-duet .tools { grid-template-columns: repeat(2, max-content); }
+            /* Six (a casino's history and lobby too): three by two, a little smaller. */
+            .layout-duet .tools:has(#history-btn:not([hidden]), #home-btn:not([hidden])) { grid-template-columns: repeat(3, max-content); gap: 3px; }
+            .layout-duet .tools:has(#history-btn:not([hidden]), #home-btn:not([hidden])) .tool { width: 27px; }
         }
 
         @media (orientation: portrait) {
@@ -204,11 +207,17 @@
             .hostess-peek.left { left: -6%; }
             .hostess-peek.right { right: -6%; }
             .hostess-peek .hostess-fig { left: 50%; bottom: calc(100% - 100% / .5); height: calc(100% / .5 * var(--k, 1)); }
-            .layout-duet .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools";
-                                column-gap: 6px; /* clear of the spin button, as slot.blade.php's portrait .bar */
+            .layout-duet .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools" "util util util";
+                                column-gap: 8px; /* as slot.blade.php's portrait .bar: symmetric about the spin button */
                                 padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
             .layout-duet .bar .meter { display: grid; gap: 2px; text-align: center; }
-            .layout-duet .bet .meter { width: clamp(58px, 17vw, 86px); max-width: none; margin: 0; }
+            /* Symmetric, as slot.blade.php's upright bar: each figure centred over its side; its
+               spin button and its ends as the other slots' upright (not the landscape ones). */
+            body.layout-duet .stage { --spin: clamp(68px, 20.5vw, 96px); }
+            .layout-duet .bar { padding-inline: 4px; }
+            .layout-duet .bal, .layout-duet .winm { justify-self: center; width: var(--grp); max-width: none; justify-items: center; text-align: center; }
+            .layout-duet .tools { display: contents; }
+            .layout-duet .bet .meter { flex: 1 1 0; width: auto; max-width: 96px; margin: 0; }
             .layout-duet #bet-minus, .layout-duet #bet-plus, .layout-duet .bal, .layout-duet .winm { margin: 0; }
             .layout-duet .winm small { font-size: 11px !important; }
             .layout-duet .winm #win { font-size: 22px; }
