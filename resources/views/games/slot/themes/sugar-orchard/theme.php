@@ -21,10 +21,10 @@ $sprites = static fn (string $key): array => array_map(static fn (string $file):
 $plaqueSize = is_file("{$dir}/plaque.webp") ? getimagesize("{$dir}/plaque.webp") : false;
 
 $names = [
-    'A' => ['Toffee', '#f6c445'], 'B' => ['Peppermint', '#ff3b3b'], 'C' => ['Gummy bear', '#52d14a'],
-    'D' => ['Truffle', '#a8642c'], 'E' => ['Orange', '#ff8a1c'], 'F' => ['Cherries', '#c0172e'],
-    'G' => ['Strawberry', '#ff3d4f'], 'H' => ['Lemon', '#ffe14d'], 'I' => ['Kiwi', '#8ccf3a'],
-    'S' => ['Scatter', '#ffd84a'],
+    'A' => [__('Toffee'), '#f6c445'], 'B' => [__('Peppermint'), '#ff3b3b'], 'C' => [__('Gummy bear'), '#52d14a'],
+    'D' => [__('Truffle'), '#a8642c'], 'E' => [__('Orange'), '#ff8a1c'], 'F' => [__('Cherries'), '#c0172e'],
+    'G' => [__('Strawberry'), '#ff3d4f'], 'H' => [__('Lemon'), '#ffe14d'], 'I' => [__('Kiwi'), '#8ccf3a'],
+    'S' => [__('Scatter'), '#ffd84a'],
 ];
 $symbols = [];
 foreach ($names as $letter => [$name, $colour]) {
@@ -89,14 +89,14 @@ return [
         : null,
     // The game info's own words (slot-game.js rules()): the rest of it is the same in every tumbling game.
     'text' => [
-        'overview' => 'Sugar Orchard is a {cols}-reel, {rows}-row video slot set in an orchard where the trees grow sweets, watched over by the Queen Bee. Symbols pay anywhere on the grid, every win tumbles away to make room for new symbols, and the free spins bring multiplier stars worth up to {multMax}×.',
-        'multiplierTitle' => 'Multiplier stars',
+        'overview' => __('Sugar Orchard is a {cols}-reel, {rows}-row video slot set in an orchard where the trees grow sweets, watched over by the Queen Bee. Symbols pay anywhere on the grid, every win tumbles away to make room for new symbols, and the free spins bring multiplier stars worth up to {multMax}×.'),
+        'multiplierTitle' => __('Multiplier stars'),
         'multipliers' => [
-            'Multiplier stars land only in free spins, each with a value from {multMin}× to {multMax}×.',
-            'When a free spin’s tumbling sequence ends with a win, the values of all stars on the grid are added together and multiply that spin’s win.',
-            'Stars on a free spin without a win have no effect.',
+            __('Multiplier stars land only in free spins, each with a value from {multMin}× to {multMax}×.'),
+            __('When a free spin’s tumbling sequence ends with a win, the values of all stars on the grid are added together and multiply that spin’s win.'),
+            __('Stars on a free spin without a win have no effect.'),
         ],
-        'volatility' => 'High volatility: on average this game pays less often, but its wins can be considerably larger.',
+        'volatility' => __('High volatility: on average this game pays less often, but its wins can be considerably larger.'),
     ],
     'fx' => [
         'frostBurst' => $img((string) ($fx['frost-burst'] ?? '')),

@@ -14,6 +14,8 @@
  *
  * Quick-stop (state.quick) and reduced motion skip the show; turbo speeds it up (api.dur).
  */
+import { __ } from './i18n.js';
+
 export function createKit(api) {
     const {
         state, theme, $, board, stage, reducedMotion, rand, dur, wait, animate, sfx, emit, sprite, cellBox, cellOnScreen,
@@ -306,7 +308,7 @@ export function createKit(api) {
         tideEl = document.createElement('div');
         tideEl.className = 'tide empty';
         tideEl.setAttribute('aria-live', 'polite');
-        tideEl.innerHTML = `<img class="pool" src="${art.whirlpool ?? ''}" alt=""><img class="ring" src="${art.tideRing}" alt=""><b>—</b><small>TIDE</small>`;
+        tideEl.innerHTML = `<img class="pool" src="${art.whirlpool ?? ''}" alt=""><img class="ring" src="${art.tideRing}" alt=""><b>—</b><small>${__('TIDE')}</small>`;
         wrap.append(tideEl);
         return tideEl;
     }
@@ -317,7 +319,7 @@ export function createKit(api) {
         el.classList.toggle('empty', !value);
         el.querySelector('b').textContent = value ? `×${value}` : '—';
         el.dataset.level = value >= 200 ? '3' : value >= 50 ? '2' : value > 0 ? '1' : '0';
-        el.setAttribute('aria-label', value ? `Tide ×${value}` : 'Tide');
+        el.setAttribute('aria-label', value ? __('Tide ×:x', { x: value }) : __('Tide'));
         if (bump) {
             el.classList.remove('bump');
             void el.offsetWidth;

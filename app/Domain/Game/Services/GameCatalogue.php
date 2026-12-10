@@ -82,6 +82,8 @@ final class GameCatalogue
             'code' => $game->code,
             'name' => $game->name,
             'description' => $game->description,
+            // Every language it is written in, by code ({"en": "…", "tr": "…"}).
+            'descriptions' => (object) $game->descriptions(),
             'type' => $game->engineType(),
             'family' => $this->engines->forGame($game)->family()->value,
             'category' => $game->category?->slug,

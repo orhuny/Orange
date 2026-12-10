@@ -11,6 +11,7 @@ use App\Domain\Game\Models\Game;
 use App\Domain\Game\Models\GameRound;
 use App\Domain\Game\Services\BetReplay;
 use App\Support\AccessControl;
+use App\Support\PlayerLanguage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -38,6 +39,8 @@ class BetReplayController
         abort_unless($record->game instanceof Game && $this->replay->replayable($record), 404);
 
         $game = $record->game;
+        // The game's words in the language asked for (?lang=), else the one the player played in.
+        PlayerLanguage::use(PlayerLanguage::normalize($request->query('lang')) ?? $this->replay->language($record));
         $replay = $this->replay->payload($record) + ['autoplay' => $request->boolean('autoplay')];
 
         $view = $game->type === 'crash'
@@ -74,6 +77,7 @@ class BetReplayController
         return response($view->render())
             ->header('Content-Security-Policy', "frame-ancestors 'self'")
             ->header('X-Robots-Tag', 'noindex, nofollow')
-            ->header('Cache-Control', 'no-store');
+            ->header('Cache-Control', 'no-store')
+            ->header('Content-Language', PlayerLanguage::current());
     }
 }

@@ -108,6 +108,18 @@ class Operator extends Model
     }
 
     /**
+     * The language its players get when a launch names none (or one Orange doesn't offer):
+     * config.language, e.g. "tr". Null leaves it to Orange's default (English).
+     */
+    public function defaultLanguage(): ?string
+    {
+        $config = $this->getAttribute('config');
+        $language = is_array($config) ? ($config['language'] ?? null) : null;
+
+        return is_string($language) && trim($language) !== '' ? trim($language) : null;
+    }
+
+    /**
      * The operator's lobby look, from config (lobby_logo_url, lobby_*_color). Only an
      * https logo URL and #rrggbb colours are passed on; anything else falls back.
      *

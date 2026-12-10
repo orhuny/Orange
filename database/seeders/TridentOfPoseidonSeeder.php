@@ -47,6 +47,7 @@ class TridentOfPoseidonSeeder extends Seeder
             'category_id' => $slots->id,
             'name' => 'Trident of Poseidon',
             'description' => GameDescriptions::for(self::CODE),
+            'description_translations' => GameDescriptions::translations(self::CODE) ?: null,
             'version' => 1,
             'rtp_target' => 0.965,
             'house_edge' => 0.035,

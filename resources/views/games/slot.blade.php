@@ -34,7 +34,7 @@
     // audio.json's takes, each with its versioned url. Without it the pack synthesises everything.
     $pageTheme['audio'] = \App\Support\GameAudio::manifest(is_string($theme['audio'] ?? null) ? $theme['audio'] : null);
     // How much more often the ante brings free spins: measured per model (docs/slots/*-maths.md).
-    $anteOften = (string) ($theme['text']['anteOften'] ?? 'about 1.75× as often');
+    $anteOften = (string) ($theme['text']['anteOften'] ?? __('about 1.75× as often'));
     // The intro's two medallions beside the logo: the gold multiplier and the rarest one.
     $introStars = $theme['introStars'] ?? [$theme['stars']['gold'] ?? '', $theme['stars'] === [] ? '' : (string) end($theme['stars'])];
     // The host (the Queen Bee) starts in her idle pose; slot-game.js swaps the pose and its variables.
@@ -81,16 +81,18 @@
     );
 @endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ \App\Support\PlayerLanguage::current() }}">
 <head>
     <meta charset="utf-8">
+    @include('play.i18n', ['areas' => ['slot']])
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $game?->name ?? 'Slot' }}</title>
-    {{-- slot-game.js imports these two; map them to their versioned URLs so a deploy never pairs new and old files. --}}
+    {{-- slot-game.js (and its kits) import these; map them to their versioned URLs so a deploy never pairs new and old files. --}}
     <script type="importmap">
         {"imports": {
             @json(asset('js/orange/bridge.js')): @json($v('js/orange/bridge.js')),
-            @json(asset('js/orange/slot-timeline.js')): @json($v('js/orange/slot-timeline.js'))
+            @json(asset('js/orange/slot-timeline.js')): @json($v('js/orange/slot-timeline.js')),
+            @json(asset('js/orange/i18n.js')): @json($v('js/orange/i18n.js'))
         }}
     </script>
     <link rel="preload" as="image" href="{{ $theme['frame']['src'] }}">
@@ -802,7 +804,7 @@
     <header class="top">
         <img class="logo" src="{{ $theme['logo'] }}" alt="{{ $game?->name ?? 'Slot' }}">
         {{-- In parts, so a layout can stack them (the throne's left column, .fs-dock). --}}
-        <div id="fs-hud" class="fs-hud" hidden><span class="fs-part">FREE SPINS <b id="fs-count"></b></span><span class="fs-sep"> &nbsp;·&nbsp; </span><span class="fs-part">WIN <b id="fs-win"></b></span></div>
+        <div id="fs-hud" class="fs-hud" hidden><span class="fs-part">{{ __('FREE SPINS') }} <b id="fs-count"></b></span><span class="fs-sep"> &nbsp;·&nbsp; </span><span class="fs-part">{{ __('WIN') }} <b id="fs-win"></b></span></div>
     </header>
 
     <section class="play">
@@ -820,7 +822,7 @@
                 <button id="buy-btn" class="buy" disabled>
                     <img class="buy-icon" src="{{ $theme['symbols']['S']['img'] }}" alt="">
                     <span class="buy-text">
-                        <span class="buy-title">Buy<br> free spins</span>
+                        <span class="buy-title">{!! __('Buy<br> free spins') !!}</span>
                         <span class="buy-price"><span id="buy-cost">—</span> <span data-currency></span></span>
                     </span>
                 </button>
@@ -831,7 +833,7 @@
                     <button id="super-btn" class="buy" disabled>
                         <img class="buy-icon" src="{{ $theme['symbols']['S']['img'] }}" alt="">
                         <span class="buy-text">
-                            <span class="buy-title">{{ $theme['text']['superBuy'] ?? 'Super buy' }}</span>
+                            <span class="buy-title">{{ $theme['text']['superBuy'] ?? __('Super buy') }}</span>
                             <span class="buy-price"><span id="super-cost">—</span> <span data-currency></span></span>
                         </span>
                     </button>
@@ -840,17 +842,17 @@
             @endif
             <div id="ante-box" class="feature ante" hidden>
                 <div>
-                    <span class="feature-title">Ante bet</span>
-                    <span class="ante-desc">Free spins {{ $anteOften }}</span>
-                    <span class="ante-desc">Stake +{{ $antePct }}%</span>
+                    <span class="feature-title">{{ __('Ante bet') }}</span>
+                    <span class="ante-desc">{{ __('Free spins :often', ['often' => $anteOften]) }}</span>
+                    <span class="ante-desc">{{ __('Stake +:pct%', ['pct' => $antePct]) }}</span>
                 </div>
-                <button id="ante-btn" class="toggle" aria-pressed="false" aria-label="Ante bet: free spins {{ $anteOften }}, for a {{ $antePct }}% higher stake"><i></i></button>
+                <button id="ante-btn" class="toggle" aria-pressed="false" aria-label="{{ __('Ante bet: free spins :often, for a :pct% higher stake', ['often' => $anteOften, 'pct' => $antePct]) }}"><i></i></button>
             </div>
         </aside>
 
         <div class="frame">
             <div class="board-wrap">
-                <div id="board" class="board" aria-label="Slot grid"><div id="fx" class="fx"></div></div>
+                <div id="board" class="board" aria-label="{{ __('Slot grid') }}"><div id="fx" class="fx"></div></div>
                 <img class="frame-art" src="{{ $theme['frame']['src'] }}" alt="">
                 <img class="fp fp-l" src="{{ $theme['frame']['pieces']['left'] }}" alt="">
                 <div class="fp fp-m"></div>
@@ -859,7 +861,7 @@
                 @if ($layout === 'throne')
                     {{-- On the frame's top edge: the tumble win while a spin pays, the game's headlines between spins. --}}
                     <div class="tumble" aria-live="polite">
-                        <small id="tumble-label">TUMBLE WIN</small><b id="tumble-win"></b>
+                        <small id="tumble-label">{{ __('TUMBLE WIN') }}</small><b id="tumble-win"></b>
                     </div>
                     {{-- In landscape the free-spins HUD moves here (slot-game.js): the left column,
                          under the Eclipse, so it never covers the tumble-win plaque. --}}
@@ -878,12 +880,12 @@
                             <rect id="amore-level" x="0" y="90" width="100" height="90" clip-path="url(#amore-heart)"/>
                         </svg>
                         <img src="{{ $theme['amoreArt'] ?? '' }}" alt="">
-                        <b id="amore-x" aria-live="polite">×1</b><small>AMORE</small>
+                        <b id="amore-x" aria-live="polite">×1</b><small>{{ __('AMORE') }}</small>
                     </div>
                     {{-- The girl picker's button (slot-kit-riviera.js), on the frame's top-right corner. --}}
                     @if (! empty($theme['girlButton']))
-                        <button id="girls-btn" class="girls-btn" type="button" aria-label="Choose your girls" title="Choose your girls"
-                                style="--girl-button: url('{{ $theme['girlButton'] }}')"><span class="girls-label">GIRLS</span></button>
+                        <button id="girls-btn" class="girls-btn" type="button" aria-label="{{ __('Choose your girls') }}" title="{{ __('Choose your girls') }}"
+                                style="--girl-button: url('{{ $theme['girlButton'] }}')"><span class="girls-label">{{ __('GIRLS') }}</span></button>
                     @endif
                     {{-- Portrait: each girl's upper body over a top corner of the frame (the kit fills them). --}}
                     @foreach ($duet as $side)
@@ -919,38 +921,38 @@
     </section>
 
     <footer class="bar">
-        <div class="meter bal"><small>BALANCE</small><span><span id="balance">—</span> <span data-currency></span></span></div>
+        <div class="meter bal"><small>{{ __('BALANCE') }}</small><span><span id="balance">—</span> <span data-currency></span></span></div>
         <div class="bet">
-            <button id="bet-minus" class="round" aria-label="Lower bet">−</button>
+            <button id="bet-minus" class="round" aria-label="{{ __('Lower bet') }}">−</button>
             <button id="bet-pick" type="button" class="meter bet-pick" aria-haspopup="dialog" aria-expanded="false" aria-controls="bet-list"
-                    title="Choose your bet"><small>BET</small><b id="bet">—</b></button>
-            <button id="bet-plus" class="round" aria-label="Raise bet">+</button>
+                    title="{{ __('Choose your bet') }}"><small>{{ __('BET') }}</small><b id="bet">—</b></button>
+            <button id="bet-plus" class="round" aria-label="{{ __('Raise bet') }}">+</button>
         </div>
-        <button id="spin-btn" class="spin" aria-label="Spin" disabled></button>
+        <button id="spin-btn" class="spin" aria-label="{{ __('Spin') }}" disabled></button>
         <div id="win-meter" class="meter winm" aria-live="polite">
             <span class="perch" aria-hidden="true">
                 <img src="{{ $theme['symbols']['G']['img'] }}" alt=""><img src="{{ $theme['symbols']['E']['img'] }}" alt=""><img src="{{ $theme['symbols']['F']['img'] }}" alt="">
             </span>
-            <small>WIN</small><span id="win">0.00</span>
+            <small>{{ __('WIN') }}</small><span id="win">0.00</span>
         </div>
         <div class="tools">
-            <button id="auto-btn" class="tool" aria-pressed="false" aria-label="Autoplay" title="Autoplay">
+            <button id="auto-btn" class="tool" aria-pressed="false" aria-label="{{ __('Autoplay') }}" title="{{ __('Autoplay') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
                 <span id="auto-count" class="count"></span>
             </button>
-            <button id="turbo-btn" class="tool" aria-pressed="false" aria-label="Turbo" title="Turbo">
+            <button id="turbo-btn" class="tool" aria-pressed="false" aria-label="{{ __('Turbo') }}" title="{{ __('Turbo') }}">
                 <svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
             </button>
-            <button id="sound-btn" class="tool" aria-pressed="true" aria-label="Sound" title="Sound">
+            <button id="sound-btn" class="tool" aria-pressed="true" aria-label="{{ __('Sound') }}" title="{{ __('Sound') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
             </button>
-            <button id="history-btn" class="tool" aria-label="Game history" title="Game history" hidden>
+            <button id="history-btn" class="tool" aria-label="{{ __('Game history') }}" title="{{ __('Game history') }}" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5V9h4.5"/><path d="M12 7.5V12l3 2"/></svg>
             </button>
-            <button id="info-btn" class="tool" aria-label="Paytable and rules" title="Paytable and rules">
+            <button id="info-btn" class="tool" aria-label="{{ __('Paytable and rules') }}" title="{{ __('Paytable and rules') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/></svg>
             </button>
-            <button id="home-btn" type="button" class="tool" aria-label="Back to lobby" title="Back to lobby" hidden>
+            <button id="home-btn" type="button" class="tool" aria-label="{{ __('Back to lobby') }}" title="{{ __('Back to lobby') }}" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h5v-6h4v6h5V9"/></svg>
             </button>
         </div>
@@ -958,8 +960,8 @@
 </main>
 
 <div id="overlay" class="overlay" hidden></div>
-<div id="bet-list" class="bet-list" role="dialog" aria-label="Choose your bet" hidden>
-    <div class="bet-list-title">CHOOSE YOUR BET <span data-currency></span></div>
+<div id="bet-list" class="bet-list" role="dialog" aria-label="{{ __('Choose your bet') }}" hidden>
+    <div class="bet-list-title">{{ __('CHOOSE YOUR BET') }} <span data-currency></span></div>
     <div class="bet-chips"></div>
 </div>
 @if ($hostBee)
@@ -967,10 +969,10 @@
         $hostBee['ar'], $hostBee['wing']['x'], $hostBee['wing']['y'], $hostBee['wing']['h'], $hostBee['wing']['rx'], $hostBee['wing']['ar']) }}"></div>
 @endif
 <div id="toast" class="toast" hidden></div>
-<div id="status" class="status" @if (! empty($replay)) hidden @endif>{{ $game ? 'Waiting for the casino…' : 'No slot game is published yet.' }}</div>
+<div id="status" class="status" @if (! empty($replay)) hidden @endif>{{ $game ? __('Waiting for the casino…') : __('No slot game is published yet.') }}</div>
 @if (! empty($replay))
     {{-- A replay (the admin panel): which bet this is, always in view. --}}
-    <div class="replay-tag" role="note"><i aria-hidden="true"></i><b>Replay</b><span>Bet #{{ $replay['id'] }} · {{ \Illuminate\Support\Carbon::parse($replay['placed_at'])->utc()->format('j M Y, H:i:s') }} UTC</span></div>
+    <div class="replay-tag" role="note"><i aria-hidden="true"></i><b>{{ __('Replay') }}</b><span>{{ __('Bet #:id · :time UTC', ['id' => $replay['id'], 'time' => \Illuminate\Support\Carbon::parse($replay['placed_at'])->utc()->locale(app()->getLocale())->translatedFormat('j M Y, H:i:s')]) }}</span></div>
 @endif
 
 @if ($game)
@@ -1006,7 +1008,7 @@
             </div>
         </div>
     </div>
-    <button class="intro-skip" type="button" autofocus>Skip intro</button>
+    <button class="intro-skip" type="button" autofocus>{{ __('Skip intro') }}</button>
 </dialog>
 <script type="module">
     import { startSlot } from @json($v('js/orange/slot-game.js'));

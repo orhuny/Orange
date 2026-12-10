@@ -43,7 +43,8 @@
             // Uploaded frames win; otherwise the built-in scene from the game art plays.
             'mode' => ($landscape || $portrait) ? 'frames' : 'scene',
             'title' => (string) config("crash.scenes.{$scene}.intro.title", config('crash.intro.title', 'DeepDive')),
-            'tagline' => (string) config("crash.scenes.{$scene}.intro.tagline", config('crash.intro.tagline', '')),
+            // The line under the title (config, in English), in the page's language; '' hides it.
+            'tagline' => (static fn (string $line): string => $line === '' ? '' : __($line))((string) config("crash.scenes.{$scene}.intro.tagline", config('crash.intro.tagline', ''))),
             'landscape' => $landscape,
             'portrait' => $portrait,
             'bg' => $sceneDef['introBg'],
@@ -55,9 +56,10 @@
     }
 @endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ \App\Support\PlayerLanguage::current() }}">
 <head>
     <meta charset="UTF-8">
+    @include('play.i18n', ['areas' => ['crash', 'crash-scenes']])
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $sceneDef['titlePrefix'] }}{{ $game?->name ?? 'Orange Crash' }}</title>
     @if (empty($replay))
@@ -1291,6 +1293,8 @@
             background: rgba(148,163,184,0.18);
             letter-spacing: 0.1em;
         }
+        /* Turkish On / Off (Açık / Kapalı) need more than 3.4em: the longer one sets the room. */
+        body.embedded .op-cap-state:lang(tr) { min-width: 5.9em; }
         body.embedded .op-field-auto .op-stepper { transition: opacity 0.15s, border-color 0.15s, box-shadow 0.15s; }
         body.embedded .op-field-auto[data-on="false"] .op-stepper { opacity: 0.6; }
         body.embedded .op-field-auto[data-on="true"] .op-cap { color: var(--good); }
@@ -1997,12 +2001,12 @@
 @if (! empty($replay))
     {{-- The replay's bar: which bet, the player's stake and auto cash-out, and what happens to it. --}}
     <div class="replay-bar" id="replay-bar" data-phase="ready">
-        <div class="rb-tag"><i aria-hidden="true"></i><b>Replay</b><span>Bet #{{ $replay['id'] }} · {{ \Illuminate\Support\Carbon::parse($replay['placed_at'])->utc()->format('j M Y, H:i:s') }} UTC</span></div>
-        <div class="rb-fig"><small>Player</small><b>{{ $replay['player'] }}</b></div>
-        <div class="rb-fig"><small>Stake</small><b>{{ $replay['amount'] }} {{ $replay['currency'] }}</b></div>
-        <div class="rb-fig"><small>Auto cash-out</small><b>{{ $replay['auto_cashout_at'] ? number_format((float) $replay['auto_cashout_at'], 2).'×' : 'Off' }}</b></div>
-        <div class="rb-state" id="replay-state" aria-live="polite">Ready to play the round</div>
-        <button type="button" class="rb-play" id="replay-play">Play the round</button>
+        <div class="rb-tag"><i aria-hidden="true"></i><b>{{ __('Replay') }}</b><span>{{ __('Bet #:id · :time UTC', ['id' => $replay['id'], 'time' => \Illuminate\Support\Carbon::parse($replay['placed_at'])->utc()->locale(app()->getLocale())->translatedFormat('j M Y, H:i:s')]) }}</span></div>
+        <div class="rb-fig"><small>{{ __('Player') }}</small><b>{{ $replay['player'] }}</b></div>
+        <div class="rb-fig"><small>{{ __('Stake') }}</small><b>{{ $replay['amount'] }} {{ $replay['currency'] }}</b></div>
+        <div class="rb-fig"><small>{{ __('Auto cash-out') }}</small><b>{{ $replay['auto_cashout_at'] ? number_format((float) $replay['auto_cashout_at'], 2).'×' : __('Off') }}</b></div>
+        <div class="rb-state" id="replay-state" aria-live="polite">{{ __('Ready to play the round') }}</div>
+        <button type="button" class="rb-play" id="replay-play">{{ __('Play the round') }}</button>
     </div>
 @endif
     @if ($intro)
@@ -2010,7 +2014,7 @@
         @if ($intro['mode'] === 'scene')
         @includeIf("crash.scenes.{$scene}.intro-scene")
         @endif
-        <button type="button" class="intro-skip">Skip</button>
+        <button type="button" class="intro-skip">{{ __('Skip') }}</button>
     </div>
     <script>
         // Studio intro over the live game: either cross-fades the uploaded frames
@@ -2094,7 +2098,7 @@
 
     {{-- Top right: one menu button; the game's controls are in its menu (#game-menu). --}}
     <div id="top-controls" class="top-controls">
-        <button id="menu-btn" class="ctl-btn menu-btn" type="button" title="Menu" aria-label="Menu"
+        <button id="menu-btn" class="ctl-btn menu-btn" type="button" title="{{ __('Menu') }}" aria-label="{{ __('Menu') }}"
                 aria-haspopup="menu" aria-expanded="false" aria-controls="game-menu">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
                 <path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>
@@ -2102,43 +2106,43 @@
         </button>
     </div>
     {{-- data-close: the item closes the menu; the toggles (sound, theme) leave it open, so their new state shows. --}}
-    <div id="game-menu" class="game-menu" role="menu" aria-label="Menu" hidden>
+    <div id="game-menu" class="game-menu" role="menu" aria-label="{{ __('Menu') }}" hidden>
         {{-- Back to the lobby, when the game was opened from one (player_info.home). --}}
-        <button id="home-btn" class="menu-item" type="button" role="menuitem" title="Home" data-close hidden>
+        <button id="home-btn" class="menu-item" type="button" role="menuitem" title="{{ __('Home') }}" data-close hidden>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2.5 7.2 8 2.6l5.5 4.6"/>
                 <path d="M4 6v7.4h3V10h2v3.4h3V6"/>
             </svg>
-            <span class="menu-label">Home</span>
+            <span class="menu-label">{{ __('Home') }}</span>
         </button>
         @if ($liveRounds ?? null)
-        <button id="live-btn" class="menu-item live-btn" type="button" role="menuitemcheckbox" aria-checked="false" aria-controls="live-bets" title="All bets" data-close>
+        <button id="live-btn" class="menu-item live-btn" type="button" role="menuitemcheckbox" aria-checked="false" aria-controls="live-bets" title="{{ __('All bets') }}" data-close>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="6" cy="5.4" r="2.4"/>
                 <path d="M1.8 13.4c.4-2.4 2.1-3.8 4.2-3.8s3.8 1.4 4.2 3.8"/>
                 <path d="M10.6 3.2a2.3 2.3 0 0 1 0 4.4"/>
                 <path d="M12 9.8c1.2.5 2 1.7 2.2 3.6"/>
             </svg>
-            <span class="menu-label">All bets</span>
+            <span class="menu-label">{{ __('All bets') }}</span>
         </button>
         @endif
-        <button id="bets-btn" class="menu-item bets-btn" type="button" role="menuitem" aria-haspopup="dialog" title="My bets" data-close>
+        <button id="bets-btn" class="menu-item bets-btn" type="button" role="menuitem" aria-haspopup="dialog" title="{{ __('My bets') }}" data-close>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2.6 8a5.4 5.4 0 1 0 1.6-3.85"/>
                 <path d="M2.4 2.4v2.8h2.8"/>
                 <path d="M8 5v3.2l2.2 1.4"/>
             </svg>
-            <span class="menu-label">My bets</span>
+            <span class="menu-label">{{ __('My bets') }}</span>
         </button>
-        <button id="rules-btn" class="menu-item" type="button" role="menuitem" aria-haspopup="dialog" title="Rules" data-close>
+        <button id="rules-btn" class="menu-item" type="button" role="menuitem" aria-haspopup="dialog" title="{{ __('Rules') }}" data-close>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3.5 2.2h6.3l2.7 2.7v8.9h-9z"/>
                 <path d="M9.6 2.4v2.7h2.7"/>
                 <path d="M5.8 7.6h4.4M5.8 9.8h4.4M5.8 12h2.6"/>
             </svg>
-            <span class="menu-label">Rules</span>
+            <span class="menu-label">{{ __('Rules') }}</span>
         </button>
-        <button id="audio-btn"class="menu-item audio-btn" type="button" role="menuitem" title="Sound">
+        <button id="audio-btn"class="menu-item audio-btn" type="button" role="menuitem" title="{{ __('Sound') }}">
             <svg class="audio-icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 6h2l4-3v10L5 10H3V6Z"/>
                 <path d="M11 6c0.8 0.6 1.2 1.4 1.2 2s-0.4 1.4-1.2 2"/>
@@ -2148,25 +2152,25 @@
                 <path d="M3 6h2l4-3v10L5 10H3V6Z"/>
                 <path d="M11 6l4 4M15 6l-4 4"/>
             </svg>
-            <span class="menu-label">Sound</span>
+            <span class="menu-label">{{ __('Sound') }}</span>
         </button>
-        <button id="fs-btn" class="menu-item fs-btn" type="button" role="menuitem" title="Fullscreen" data-close>
+        <button id="fs-btn" class="menu-item fs-btn" type="button" role="menuitem" title="{{ __('Fullscreen') }}" data-close>
             <svg class="fs-icon-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>
             </svg>
             <svg class="fs-icon-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4"/>
             </svg>
-            <span class="menu-label fs-label-enter">Fullscreen</span>
-            <span class="menu-label fs-label-exit">Exit fullscreen</span>
+            <span class="menu-label fs-label-enter">{{ __('Fullscreen') }}</span>
+            <span class="menu-label fs-label-exit">{{ __('Exit fullscreen') }}</span>
         </button>
         @if (count($themes) > 1)
         <div class="menu-sep" role="separator"></div>
         @foreach ($themes as $key => $t)
-        <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme="{{ $key }}" title="Theme: {{ $t['label'] }}">
+        <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme="{{ $key }}" title="{{ __('Theme: :name', ['name' => $t['label']]) }}">
             <span class="theme-swatch" aria-hidden="true"
                   style="--sw-top: {{ $t['shallow'] }}; --sw-deep: {{ $t['depth2'] }}; --sw-hud: {{ $t['hud'] }};"></span>
-            <span class="menu-label">Theme: {{ $t['label'] }}</span>
+            <span class="menu-label">{{ __('Theme: :name', ['name' => $t['label']]) }}</span>
         </button>
         @endforeach
         @endif
@@ -2174,23 +2178,23 @@
 
     @if ($liveRounds ?? null)
     {{-- All bets: every player's bet in the round, live (config('crash.live_bets')). Filled in by the script. --}}
-    <aside id="live-bets" class="live-bets" aria-label="All bets" hidden>
+    <aside id="live-bets" class="live-bets" aria-label="{{ __('All bets') }}" hidden>
         <div class="lb-top">
-            <div class="lb-tabs" role="tablist" aria-label="Round">
-                <button type="button" class="lb-tab" role="tab" data-tab="current" aria-selected="true">All bets</button>
-                <button type="button" class="lb-tab" role="tab" data-tab="previous" aria-selected="false">Previous</button>
+            <div class="lb-tabs" role="tablist" aria-label="{{ __('Round') }}">
+                <button type="button" class="lb-tab" role="tab" data-tab="current" aria-selected="true">{{ __('All bets') }}</button>
+                <button type="button" class="lb-tab" role="tab" data-tab="previous" aria-selected="false">{{ __('Previous') }}</button>
             </div>
-            <button id="live-close" class="sheet-btn" type="button" title="Close" aria-label="Close all bets">
+            <button id="live-close" class="sheet-btn" type="button" title="{{ __('Close') }}" aria-label="{{ __('Close all bets') }}">
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
             </button>
         </div>
         <div class="lb-summary">
-            <div><b id="lb-count">0/0</b><small>cashed out</small></div>
+            <div><b id="lb-count">0/0</b><small>{{ __('cashed out') }}</small></div>
             <div id="lb-result" class="lb-result" hidden></div>
-            <div class="lb-total"><b id="lb-total">0.00</b><small id="lb-total-label">Total win</small></div>
+            <div class="lb-total"><b id="lb-total">0.00</b><small id="lb-total-label">{{ __('Total win') }}</small></div>
         </div>
         <div class="lb-progress"><i id="lb-progress"></i></div>
-        <div class="lb-row lb-head" aria-hidden="true"><span>Player</span><span id="lb-head-bet">Bet</span><span>X</span><span id="lb-head-win">Win</span></div>
+        <div class="lb-row lb-head" aria-hidden="true"><span>{{ __('Player') }}</span><span id="lb-head-bet">{{ __('Bet') }}</span><span>X</span><span id="lb-head-win">{{ __('Win') }}</span></div>
         <div id="lb-rows" class="lb-rows" role="list"></div>
     </aside>
     {{-- Phones and narrow screens: the round's bets as circles down the right edge (a tap opens All bets). --}}
@@ -2201,13 +2205,13 @@
     <div id="sheet" class="sheet" hidden>
         <section class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
             <header class="sheet-head">
-                <button id="sheet-back" class="sheet-btn sheet-back" type="button" title="Back to my bets" aria-label="Back to my bets" hidden>
+                <button id="sheet-back" class="sheet-btn sheet-back" type="button" title="{{ __('Back to my bets') }}" aria-label="{{ __('Back to my bets') }}" hidden>
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
                 </button>
                 <h2 id="sheet-title" class="sheet-title"></h2>
                 <span id="sheet-pill" hidden></span>
                 <span id="sheet-time" class="sheet-time"></span>
-                <button id="sheet-close" class="sheet-btn sheet-close" type="button" title="Close" aria-label="Close">
+                <button id="sheet-close" class="sheet-btn sheet-close" type="button" title="{{ __('Close') }}" aria-label="{{ __('Close') }}">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
                 </button>
             </header>
@@ -2222,8 +2226,8 @@
 
         @includeIf("crash.scenes.{$scene}.hud-meter")
         <!-- Recent crashes -->
-        <div class="history-wrap" aria-label="Recent crashes">
-            <div class="history-label">Recent crashes</div>
+        <div class="history-wrap" aria-label="{{ __('Recent crashes') }}">
+            <div class="history-label">{{ __('Recent crashes') }}</div>
             <div id="history" class="history"></div>
             {{-- Round status sits under the rail, clear of the scene's hero. --}}
             <div id="state" class="state">{{ $sceneDef['text']['awaiting'] }}</div>
@@ -2244,8 +2248,8 @@
         <!-- Cash out (legacy visual demo — hidden when embedded; replaced by .operator-panel) -->
         <div class="cashout-wrap">
             <button id="cashout" class="cashout" disabled>
-                CASH OUT
-                <small id="cashoutHint">awaiting dive</small>
+                {{ __('CASH OUT') }}
+                <small id="cashoutHint">{{ __('awaiting dive') }}</small>
             </button>
         </div>
 
@@ -2260,7 +2264,7 @@
 
             <span class="op-sep"></span>
 
-            <span class="op-phase" id="op-phase" data-phase="waiting">waiting</span>
+            <span class="op-phase" id="op-phase" data-phase="waiting">{{ __('waiting') }}</span>
 
             <span class="op-sep"></span>
 
@@ -2273,53 +2277,53 @@
                     {{-- Each field says what it is above it. data-mode: place → placed (bet
                          in, waiting for the dive) → cashout (diving) → cashed (cashed out). --}}
                     <div class="op-field">
-                        <span class="op-cap">Bet <span class="op-cap-currency"></span></span>
+                        <span class="op-cap">{{ __('Bet') }} <span class="op-cap-currency"></span></span>
                         <div class="op-stepper">
-                            <button class="op-step op-stake-down" type="button" aria-label="Decrease stake{{ $slot ? ' (bet 2)' : '' }}">−</button>
-                            <input class="op-input op-stake" data-kind="stake" type="number" step="0.01" min="0.01" value="10.00" inputmode="decimal" aria-label="Stake{{ $slot ? ' (bet 2)' : '' }}">
-                            <button class="op-step op-stake-up" type="button" aria-label="Increase stake{{ $slot ? ' (bet 2)' : '' }}">+</button>
+                            <button class="op-step op-stake-down" type="button" aria-label="{{ $slot ? __('Decrease stake (bet 2)') : __('Decrease stake') }}">−</button>
+                            <input class="op-input op-stake" data-kind="stake" type="number" step="0.01" min="0.01" value="10.00" inputmode="decimal" aria-label="{{ $slot ? __('Stake (bet 2)') : __('Stake') }}">
+                            <button class="op-step op-stake-up" type="button" aria-label="{{ $slot ? __('Increase stake (bet 2)') : __('Increase stake') }}">+</button>
                         </div>
                     </div>
                     {{-- Auto cash-out: the switch turns it on and off; − / + or typing a value turns it on. --}}
                     <div class="op-field op-field-auto" data-on="false">
                         <button class="op-cap op-switch" type="button" role="switch" aria-checked="false"
-                                aria-label="Auto cash out{{ $slot ? ' (bet 2)' : '' }}">
+                                aria-label="{{ $slot ? __('Auto cash out (bet 2)') : __('Auto cash out') }}">
                             <i class="op-switch-track" aria-hidden="true"><i></i></i>
-                            <span class="op-cap-text" aria-hidden="true">Auto cash out</span>
-                            <b class="op-cap-state" aria-hidden="true">Off</b>
+                            <span class="op-cap-text" aria-hidden="true">{{ __('Auto cash out') }}</span>
+                            <b class="op-cap-state" aria-hidden="true">{{ __('Off') }}</b>
                         </button>
                         <div class="op-stepper op-stepper-auto">
-                            <button class="op-step op-auto-down" type="button" aria-label="Decrease auto cash out{{ $slot ? ' (bet 2)' : '' }}">−</button>
-                            <input class="op-input op-auto" data-kind="auto" type="number" step="0.01" min="1.01" placeholder="off" inputmode="decimal" aria-label="Auto cash out at{{ $slot ? ' (bet 2)' : '' }}">
-                            <button class="op-step op-auto-up" type="button" aria-label="Increase auto cash out{{ $slot ? ' (bet 2)' : '' }}">+</button>
+                            <button class="op-step op-auto-down" type="button" aria-label="{{ $slot ? __('Decrease auto cash out (bet 2)') : __('Decrease auto cash out') }}">−</button>
+                            <input class="op-input op-auto" data-kind="auto" type="number" step="0.01" min="1.01" placeholder="{{ __('off') }}" inputmode="decimal" aria-label="{{ $slot ? __('Auto cash out at (bet 2)') : __('Auto cash out at') }}">
+                            <button class="op-step op-auto-up" type="button" aria-label="{{ $slot ? __('Increase auto cash out (bet 2)') : __('Increase auto cash out') }}">+</button>
                         </div>
                     </div>
                     <button class="op-btn op-autobet-btn" type="button"
                             data-active="false" aria-pressed="false" aria-haspopup="dialog"
-                            title="Auto bet: place this bet for a number of rounds">
-                        <span class="op-autobet-label-full">AUTO BET</span>
-                        <span class="op-autobet-label-short">AUTO</span>
+                            title="{{ __('Auto bet: place this bet for a number of rounds') }}">
+                        <span class="op-autobet-label-full">{{ __('AUTO BET') }}</span>
+                        <span class="op-autobet-label-short">{{ __('AUTO') }}</span>
                         <span class="op-autobet-count"></span>
                         <span class="op-autobet-dot" aria-hidden="true"></span>
                     </button>
                     {{-- Place Bet, Cash Out and the cashed-out result share one spot so the
                          button the player needs is always under the cursor when the round flips. --}}
                     <div class="op-action">
-                        <button class="op-btn op-bet-btn" disabled>Place Bet</button>
+                        <button class="op-btn op-bet-btn" disabled>{{ __('Place Bet') }}</button>
                         <button class="op-btn op-cashout-btn" disabled>
-                            <span class="op-cashout-main">Cash Out <span class="op-cashout-x"></span></span>
+                            <span class="op-cashout-main">{{ __('Cash Out') }} <span class="op-cashout-x"></span></span>
                             <span class="op-cashout-auto"></span>
                         </button>
                         <div class="op-cashed" role="status">
-                            <span class="op-cashed-label">Cashed out</span>
+                            <span class="op-cashed-label">{{ __('Cashed out') }}</span>
                             <b class="op-cashed-x"></b>
                             <span class="op-cashed-win"></span>
                         </div>
                     </div>
                     @if ($slot === 0)
-                    <button class="op-slot-toggle op-add-slot" type="button" title="Add a second bet" aria-label="Add a second bet" hidden>+</button>
+                    <button class="op-slot-toggle op-add-slot" type="button" title="{{ __('Add a second bet') }}" aria-label="{{ __('Add a second bet') }}" hidden>+</button>
                     @else
-                    <button class="op-slot-toggle op-remove-slot" type="button" title="Remove the second bet" aria-label="Remove the second bet">−</button>
+                    <button class="op-slot-toggle op-remove-slot" type="button" title="{{ __('Remove the second bet') }}" aria-label="{{ __('Remove the second bet') }}">−</button>
                     @endif
                 </div>
                 @endforeach
@@ -2328,12 +2332,12 @@
             <div class="op-spacer"></div>
 
             <div id="op-last" class="op-last">
-                <span class="op-last-label">Last</span>
+                <span class="op-last-label">{{ __('Last') }}</span>
                 <span class="op-last-mult" id="op-last-mult">—</span>
                 <span class="op-last-payout" id="op-last-payout">—</span>
             </div>
 
-            <div id="op-status" class="op-status">connecting…</div>
+            <div id="op-status" class="op-status">{{ __('connecting…') }}</div>
         </div>
 
         <!-- Implode sequence layers -->
@@ -2358,6 +2362,27 @@
         const $state = document.getElementById('state');
         const $log = document.getElementById('log');
         if (new URLSearchParams(location.search).has('debug')) document.body.classList.add('debug');
+        // The page's language (play/i18n.blade.php): its words come from __(); dates, times and
+        // capitals follow it too.
+        const PAGE_LOCALE = window.ORANGE_I18N.locale;
+        // Dates in the player's language; English keeps the browser's own format (en-GB, en-US…).
+        const DATE_LOCALE = PAGE_LOCALE === 'en' ? [] : PAGE_LOCALE;
+        // A number of seconds as the page's language writes it: "7s" in English, "7sn" in Turkish
+        // (the language's narrow unit), the number itself as it is.
+        const secondsText = (() => {
+            const plain = (n) => `${n}s`;
+            if (PAGE_LOCALE === 'en') return plain;
+            try {
+                const parts = new Intl.NumberFormat(PAGE_LOCALE, { style: 'unit', unit: 'second', unitDisplay: 'narrow' }).formatToParts(1);
+                const at = parts.findIndex((part) => part.type === 'integer');
+                if (at < 0) return plain;
+                const join = (list) => list.map((part) => part.value).join('');
+                const [before, after] = [join(parts.slice(0, at)), join(parts.slice(at + 1))];
+                return (n) => `${before}${n}${after}`;
+            } catch (_) {
+                return plain;
+            }
+        })();
 
         // The scene's words (scenes/{scene}/scene.php: the round, how it rises and is lost,
         // the status line) and its scenery (scenes/{scene}/script.blade.php), which defines
@@ -2404,7 +2429,7 @@
             $history.innerHTML = history.map(({ uuid, cp }, i) => {
                 const cls = `history-chip ${tierClassFor(cp)}${highlightFirst && i === 0 ? ' is-new' : ''}`;
                 return UUID.test(uuid ?? '')
-                    ? `<button type="button" class="${cls}" data-round="${uuid}" title="Round details">${cp.toFixed(2)}x</button>`
+                    ? `<button type="button" class="${cls}" data-round="${uuid}" title="${__('Round details')}">${cp.toFixed(2)}x</button>`
                     : `<span class="${cls}">${cp.toFixed(2)}x</span>`;
             }).join('');
             fitHistory();
@@ -2478,8 +2503,8 @@
             const clock = (iso, withDate = false) => {
                 const d = iso ? new Date(iso) : null;
                 if (!d || Number.isNaN(d.getTime())) return '';
-                const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                return withDate ? `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}` : time;
+                const time = d.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                return withDate ? `${d.toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })} ${time}` : time;
             };
             const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString();
 
@@ -2568,26 +2593,26 @@
                 const f = d.fairness ?? {};
                 const v = f.verification;
                 const cp = d.result?.crash_point ?? null;
-                head(`Round ${d.round_id}`, cp, clock(d.crashed_at ?? d.started_at ?? d.betting_opened_at, !isToday(d.crashed_at ?? d.betting_opened_at ?? Date.now())));
+                head(__('Round :id', { id: d.round_id }), cp, clock(d.crashed_at ?? d.started_at ?? d.betting_opened_at, !isToday(d.crashed_at ?? d.betting_opened_at ?? Date.now())));
 
-                const hmac = v ? el('div', { class: 'pf-value' }, el('mark', {}, v.hmac.slice(0, 13)), v.hmac.slice(13)) : value('Worked out once the round is over', true);
+                const hmac = v ? el('div', { class: 'pf-value' }, el('mark', {}, v.hmac.slice(0, 13)), v.hmac.slice(13)) : value(__('Worked out once the round is over'), true);
                 const parts = [
-                    section('server', 'Server seed', f.server_seed ? 'Made by us before the round, revealed after it' : 'Made by us before the round, revealed once it is over',
-                        f.server_seed ? value(f.server_seed) : value('Revealed once the round is over', true)),
-                    section('lock', 'Server seed SHA-256', 'Published before betting opened, so the seed could not change',
+                    section('server', __('Server seed'), f.server_seed ? __('Made by us before the round, revealed after it') : __('Made by us before the round, revealed once it is over'),
+                        f.server_seed ? value(f.server_seed) : value(__('Revealed once the round is over'), true)),
+                    section('lock', __('Server seed SHA-256'), __('Published before betting opened, so the seed could not change'),
                         value(f.server_seed_hash ?? '—')),
-                    section('client', 'Client seed : nonce', 'Public, the same for every player in the round',
+                    section('client', __('Client seed : nonce'), __('Public, the same for every player in the round'),
                         value(`${f.client_seed}:${f.nonce}`)),
-                    section('hash', 'HMAC-SHA256', 'The client seed and nonce, keyed with the server seed. This is the round result', hmac),
+                    section('hash', 'HMAC-SHA256', __('The client seed and nonce, keyed with the server seed. This is the round result'), hmac),
                 ];
                 if (v) {
                     parts.push(el('dl', { class: 'pf-calc' },
                         el('div', {}, el('dt', {}, 'Hex'), el('dd', {}, v.hex)),
-                        el('div', {}, el('dt', {}, 'Decimal'), el('dd', {}, String(v.decimal))),
-                        el('div', {}, el('dt', {}, 'Result'), el('dd', {}, x(v.crash_point)))));
+                        el('div', {}, el('dt', {}, __('Decimal')), el('dd', {}, String(v.decimal))),
+                        el('div', {}, el('dt', {}, __('Result')), el('dd', {}, x(v.crash_point)))));
                     if (v.instant_crash) {
                         parts.push(el('p', { class: 'pf-edge' },
-                            `The first 8 hex digits (${v.hmac.slice(0, 8)}) are a multiple of ${v.house_edge_divisor}: the round ends at 1.00x. That is the house edge.`));
+                            __('The first 8 hex digits (:digits) are a multiple of :divisor: the round ends at 1.00x. That is the house edge.', { digits: v.hmac.slice(0, 8), divisor: v.house_edge_divisor })));
                     }
                     const $check = el('p', { class: 'pf-check', 'aria-live': 'polite' });
                     parts.push($check);
@@ -2595,18 +2620,18 @@
                         if (my !== token || ok === null) return;
                         $check.classList.add(ok ? 'ok' : 'bad');
                         $check.textContent = ok
-                            ? '✓ Checked in your browser: the seed matches the hash published before the round, and gives this result.'
-                            : '✗ Your browser could not confirm this result from the seeds above.';
+                            ? __('✓ Checked in your browser: the seed matches the hash published before the round, and gives this result.')
+                            : __('✗ Your browser could not confirm this result from the seeds above.');
                     });
                 }
                 parts.push(el('details', { class: 'pf-how' },
-                    el('summary', {}, 'How is the result worked out?'),
+                    el('summary', {}, __('How is the result worked out?')),
                     el('ol', {},
-                        el('li', {}, 'Before betting opens we publish the SHA-256 of the round’s server seed, so the seed (and the result) is fixed before anyone bets.'),
-                        el('li', {}, 'Once the round is over we reveal the seed: its SHA-256 matches the published one.'),
-                        el('li', {}, 'HMAC-SHA256 of “client seed:nonce”, keyed with the server seed, gives the hash above.'),
-                        el('li', {}, `If its first 8 hex digits are a multiple of ${v?.house_edge_divisor ?? 'N'} (the house edge), the round ends at 1.00x.`),
-                        el('li', {}, 'Otherwise its first 13 hex digits, as a decimal h, give the result: floor((100 × 2^52 − h) / (2^52 − h)) / 100.'))));
+                        el('li', {}, __('Before betting opens we publish the SHA-256 of the round’s server seed, so the seed (and the result) is fixed before anyone bets.')),
+                        el('li', {}, __('Once the round is over we reveal the seed: its SHA-256 matches the published one.')),
+                        el('li', {}, __('HMAC-SHA256 of “client seed:nonce”, keyed with the server seed, gives the hash above.')),
+                        el('li', {}, __('If its first 8 hex digits are a multiple of :divisor (the house edge), the round ends at 1.00x.', { divisor: v?.house_edge_divisor ?? 'N' })),
+                        el('li', {}, __('Otherwise its first 13 hex digits, as a decimal h, give the result: floor((100 × 2^52 − h) / (2^52 − h)) / 100.')))));
                 $body.replaceChildren(...parts);
             }
 
@@ -2616,8 +2641,8 @@
                 const cached = settledRounds.get(uuid);
                 if (cached) return renderRound(cached, my);
 
-                head('Round');
-                $body.replaceChildren(note('Loading…'));
+                head(__('Round'));
+                $body.replaceChildren(note(__('Loading…')));
                 let d = null;
                 try {
                     const r = await fetch(`${ROUNDS_URL}/${uuid}`, { headers: { Accept: 'application/json' } });
@@ -2625,7 +2650,7 @@
                 } catch (_) { /* offline: said below */ }
                 if (my !== token) return;
                 if (!d) {
-                    $body.replaceChildren(note('Couldn’t load this round.', el('button', { class: 'sheet-retry', type: 'button', onclick: () => openRound(uuid, { back }) }, 'Retry')));
+                    $body.replaceChildren(note(__('Couldn’t load this round.'), el('button', { class: 'sheet-retry', type: 'button', onclick: () => openRound(uuid, { back }) }, __('Retry'))));
                     return;
                 }
                 if (d.state === 'settled' && d.fairness?.server_seed) settledRounds.set(uuid, d);
@@ -2636,7 +2661,7 @@
             function renderBets() {
                 const list = bets.list ?? [];
                 if (list.length === 0) {
-                    $body.replaceChildren(note('No bets yet. Your bets in this game will show up here.'));
+                    $body.replaceChildren(note(__('No bets yet. Your bets in this game will show up here.')));
                     return;
                 }
                 const currency = list[0].currency;
@@ -2646,29 +2671,29 @@
                 const rows = list.map((b) => {
                     const won = b.status === 'won';
                     const cashout = won ? chip(b.multiplier)
-                        : b.status === 'placed' ? el('span', { class: 'is-muted' }, 'in play')
-                        : b.status === 'refunded' ? el('span', { class: 'is-muted' }, 'refunded')
+                        : b.status === 'placed' ? el('span', { class: 'is-muted' }, __('in play'))
+                        : b.status === 'refunded' ? el('span', { class: 'is-muted' }, __('refunded'))
                         : el('span', { class: 'is-muted' }, '—');
                     const win = won ? el('span', { class: 'is-win' }, amount(b, b.payout_amount))
                         : el('span', { class: 'is-muted' }, b.status === 'lost' ? amount(b, '0') : '—');
                     const when = isToday(b.placed_at) ? el('span', { class: 'bets-when' }, clock(b.placed_at))
-                        : el('span', { class: 'bets-when' }, clock(b.placed_at), el('small', {}, new Date(b.placed_at).toLocaleDateString([], { day: 'numeric', month: 'short' })));
+                        : el('span', { class: 'bets-when' }, clock(b.placed_at), el('small', {}, new Date(b.placed_at).toLocaleDateString(DATE_LOCALE, { day: 'numeric', month: 'short' })));
                     const opens = UUID.test(b.round_uuid ?? '');
                     return el('button', {
                         type: 'button',
                         class: `bets-row${won ? ' is-won' : ''}`,
                         disabled: !opens,
-                        title: opens ? 'Round details' : null,
+                        title: opens ? __('Round details') : null,
                         onclick: opens ? () => openRound(b.round_uuid, { back: true }) : null,
                     }, when, el('span', {}, amount(b, b.amount)), el('span', {}, cashout), win, el('span', { html: opens ? chevron : '' }));
                 });
                 $body.replaceChildren(el('div', { class: 'bets-list' },
                     el('div', { class: 'bets-row is-head', 'aria-hidden': 'true' },
-                        el('span', {}, 'Time'), el('span', {}, one ? `Bet ${currency}` : 'Bet'), el('span', {}, 'Cash out'), el('span', {}, one ? `Win ${currency}` : 'Win'), el('span')),
+                        el('span', {}, __('Time')), el('span', {}, one ? __('Bet :currency', { currency }) : __('Bet')), el('span', {}, __('Cash out')), el('span', {}, one ? __('Win :currency', { currency }) : __('Win')), el('span')),
                     rows));
             }
             function failBets() {
-                $body.replaceChildren(note('Couldn’t load your bets.', el('button', { class: 'sheet-retry', type: 'button', onclick: () => { $body.replaceChildren(note('Loading…')); askForBets(); } }, 'Retry')));
+                $body.replaceChildren(note(__('Couldn’t load your bets.'), el('button', { class: 'sheet-retry', type: 'button', onclick: () => { $body.replaceChildren(note(__('Loading…'))); askForBets(); } }, __('Retry'))));
             }
             function askForBets() {
                 if (!bets.request) return;
@@ -2683,8 +2708,8 @@
             function openBets() {
                 if (!bets.request) return;
                 show('bets');
-                head('My bets');
-                if (bets.list === null) $body.replaceChildren(note('Loading…'));
+                head(__('My bets'));
+                if (bets.list === null) $body.replaceChildren(note(__('Loading…')));
                 else renderBets();
                 askForBets();
             }
@@ -2743,52 +2768,61 @@
 
                 const li = (...children) => el('li', {}, ...children);
                 const b = (text) => el('strong', {}, text);
+                // A sentence with an element in it (its bold words): __() fills in vars, then
+                // each :name of `nodes` becomes that element, wherever the language puts it.
+                const rich = (text, nodes, vars = {}) => __(text, vars)
+                    .split(new RegExp(`:(${Object.keys(nodes).sort((x, y) => y.length - x.length).join('|')})`))
+                    .map((part, i) => (i % 2 ? nodes[part] : part))
+                    .filter((part) => part !== '');
+                // The scene's words (scene.php, already in the page's language): its round, how
+                // it rises and how it is lost.
                 const round = TEXT.round;
+                const { rise, lose } = TEXT;
 
-                sheet.panel('rules', 'Rules', el('div', { class: 'rules' },
-                    h('Game overview'),
-                    p(TEXT.overview ?? `A multiplayer crash game. In every ${round} the multiplier climbs from 1.00× until the round crashes, at a crash point fixed before the round began. Cash out before the crash to win your stake multiplied by the multiplier at that moment.`),
-                    h('How to play'),
+                sheet.panel('rules', __('Rules'), el('div', { class: 'rules' },
+                    h(__('Game overview')),
+                    p(TEXT.overview ?? __('A multiplayer crash game. In every :round the multiplier climbs from 1.00× until the round crashes, at a crash point fixed before the round began. Cash out before the crash to win your stake multiplied by the multiplier at that moment.', { round })),
+                    h(__('How to play')),
                     el('ol', {},
-                        li('Set your stake with − and + or type it in, then press ', b('Place Bet'), ` while betting is open. Betting is open for ${BETTING_SECONDS} seconds before each ${round}.`),
-                        li(`${TEXT.rise} as soon as betting closes, and the multiplier climbs from 1.00×.`),
-                        li('Press ', b('Cash Out'), ` at any moment during the ${round}. Your win is your stake multiplied by the multiplier at the moment you cash out.`),
-                        li(`If ${TEXT.lose} before you cash out, the bet is lost.`)),
-                    p(`The crash point is random and can be any multiplier from 1.00× upwards, so a ${round} can also end at 1.00×.`),
-                    h('Auto Cash Out'),
-                    p(`Switch Auto Cash Out on and set a target multiplier of 1.01× or more. The server cashes the bet out the moment the ${round} reaches the target, so it works even if your connection drops. You can still cash out manually before the target is reached.`),
-                    h('Auto Bet'),
-                    p('Auto Bet places the same bet, with the same Auto Cash Out, for the number of rounds you choose, and shows its progress (for example 3/10). It stops after the last round, when you press it again, or when a bet is declined, for example because your balance is too low. While Auto Bet runs, its stake and Auto Cash Out are locked.'),
-                    opts.twoBets ? h('Two bets') : null,
-                    opts.twoBets ? p(`Press + to add a second bet to the same ${round}. Each bet has its own stake, Auto Cash Out and Auto Bet, and is cashed out and settled on its own.`) : null,
-                    h('Live bets and history'),
-                    p(`All bets lists every player’s bet in the current ${round}, with each cash-out as it happens. My bets lists your own bets and their results. The crash points of the latest rounds are shown at the top of the screen.`),
-                    h('Bet limits'),
+                        li(...rich('Set your stake with − and + or type it in, then press :button while betting is open. Betting is open for :seconds seconds before each :round.', { button: b(__('Place Bet')) }, { seconds: BETTING_SECONDS, round })),
+                        li(__(':rise as soon as betting closes, and the multiplier climbs from 1.00×.', { rise })),
+                        li(...rich('Press :button at any moment during the :round. Your win is your stake multiplied by the multiplier at the moment you cash out.', { button: b(__('Cash Out')) }, { round })),
+                        li(__('If :lose before you cash out, the bet is lost.', { lose }))),
+                    p(__('The crash point is random and can be any multiplier from 1.00× upwards, so a :round can also end at 1.00×.', { round })),
+                    h(__('Auto Cash Out')),
+                    p(__('Switch Auto Cash Out on and set a target multiplier of 1.01× or more. The server cashes the bet out the moment the :round reaches the target, so it works even if your connection drops. You can still cash out manually before the target is reached.', { round })),
+                    h(__('Auto Bet')),
+                    p(__('Auto Bet places the same bet, with the same Auto Cash Out, for the number of rounds you choose, and shows its progress (for example 3/10). It stops after the last round, when you press it again, or when a bet is declined, for example because your balance is too low. While Auto Bet runs, its stake and Auto Cash Out are locked.')),
+                    opts.twoBets ? h(__('Two bets')) : null,
+                    opts.twoBets ? p(__('Press + to add a second bet to the same :round. Each bet has its own stake, Auto Cash Out and Auto Bet, and is cashed out and settled on its own.', { round })) : null,
+                    h(__('Live bets and history')),
+                    p(__('All bets lists every player’s bet in the current :round, with each cash-out as it happens. My bets lists your own bets and their results. The crash points of the latest rounds are shown at the top of the screen.', { round })),
+                    h(__('Bet limits')),
                     limits
                         ? el('dl', { class: 'rules-grid' },
-                            el('div', {}, el('dt', {}, 'Min bet'), el('dd', {}, amount(limits.min_bet, `0.01 ${currency}`.trim()))),
-                            el('div', {}, el('dt', {}, 'Max bet'), el('dd', {}, amount(limits.max_bet, 'No limit'))),
-                            el('div', {}, el('dt', {}, 'Max win'), el('dd', {}, amount(limits.max_win, 'No limit'))))
-                        : p('Your casino sets the minimum and maximum bet. A bet outside them is declined, with the reason.'),
-                    limits?.max_win ? el('p', { class: 'is-muted' }, 'The maximum win applies per bet. A bet that reaches it is cashed out automatically.') : null,
-                    pct ? h('Return to player') : null,
-                    pct ? p(`The theoretical return to player (RTP) of this game is ${pct}. RTP is a long-term average over a very large number of rounds; the result of a single round or session can be well above or below it.`) : null,
-                    h('Provably fair'),
-                    p('Every crash point is fixed before betting opens. The SHA-256 hash of the round’s server seed is published in advance and the seed itself is revealed once the round is over, so anyone can confirm that the result was never changed. Tap a past result at the top of the screen to verify it.'),
-                    h('Settings'),
+                            el('div', {}, el('dt', {}, __('Min bet')), el('dd', {}, amount(limits.min_bet, `0.01 ${currency}`.trim()))),
+                            el('div', {}, el('dt', {}, __('Max bet')), el('dd', {}, amount(limits.max_bet, __('No limit')))),
+                            el('div', {}, el('dt', {}, __('Max win')), el('dd', {}, amount(limits.max_win, __('No limit')))))
+                        : p(__('Your casino sets the minimum and maximum bet. A bet outside them is declined, with the reason.')),
+                    limits?.max_win ? el('p', { class: 'is-muted' }, __('The maximum win applies per bet. A bet that reaches it is cashed out automatically.')) : null,
+                    pct ? h(__('Return to player')) : null,
+                    pct ? p(__('The theoretical return to player (RTP) of this game is :rtp. RTP is a long-term average over a very large number of rounds; the result of a single round or session can be well above or below it.', { rtp: pct })) : null,
+                    h(__('Provably fair')),
+                    p(__('Every crash point is fixed before betting opens. The SHA-256 hash of the round’s server seed is published in advance and the seed itself is revealed once the round is over, so anyone can confirm that the result was never changed. Tap a past result at the top of the screen to verify it.')),
+                    h(__('Settings')),
                     p(SKINS > 1
-                        ? 'Use the menu to switch the sound on or off, go full screen where your device allows it, and change the theme. A theme changes only the look and sound of the game, never its results.'
-                        : 'Use the menu to switch the sound on or off and go full screen where your device allows it.'),
-                    h('If you lose connection'),
-                    p(`Your bets are settled on the server whether you are connected or not. A bet with Auto Cash Out is still cashed out at its target. A bet without it stays in the ${round} and is lost if ${TEXT.lose} before you cash out. Reopen the game to see the result in My bets.`),
+                        ? __('Use the menu to switch the sound on or off, go full screen where your device allows it, and change the theme. A theme changes only the look and sound of the game, never its results.')
+                        : __('Use the menu to switch the sound on or off and go full screen where your device allows it.')),
+                    h(__('If you lose connection')),
+                    p(__('Your bets are settled on the server whether you are connected or not. A bet with Auto Cash Out is still cashed out at its target. A bet without it stays in the :round and is lost if :lose before you cash out. Reopen the game to see the result in My bets.', { round, lose })),
                     // What the platform does (crash:loop's orphan rounds, the stake confirmation,
                     // wallet:reconcile): keep this in step with them.
-                    h('Malfunction'),
+                    h(__('Malfunction')),
                     el('ul', {},
-                        li('If a technical fault on our side interrupts a round, the round is cancelled and every bet still active in it is refunded in full. Bets already cashed out keep their winnings.'),
-                        li('A bet is accepted only once your casino has confirmed its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.'),
-                        li('If a win cannot be paid to your casino account at once, it is sent again automatically.'),
-                        li('Every bet is settled on the game server. If the screen ever differs from the server’s record, the server’s record applies.'))));
+                        li(__('If a technical fault on our side interrupts a round, the round is cancelled and every bet still active in it is refunded in full. Bets already cashed out keep their winnings.')),
+                        li(__('A bet is accepted only once your casino has confirmed its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.')),
+                        li(__('If a win cannot be paid to your casino account at once, it is sent again automatically.')),
+                        li(__('Every bet is settled on the game server. If the screen ever differs from the server’s record, the server’s record applies.')))));
             }
             document.getElementById('rules-btn')?.addEventListener('click', open);
 
@@ -2894,7 +2928,7 @@
                     n.setAttribute('role', 'listitem');
                     n.innerHTML = '<span class="lb-player"><i></i><span></span></span><span></span><span class="lb-x"></span><span class="lb-win"></span>';
                     const [$who, , , ] = n.children;
-                    $who.firstChild.textContent = (b.player || '?').slice(0, 1).toUpperCase();
+                    $who.firstChild.textContent = (b.player || '?').slice(0, 1).toLocaleUpperCase(PAGE_LOCALE);
                     $who.firstChild.style.setProperty('--h', hue(b.player || ''));
                     $who.lastChild.textContent = b.player;
                     nodes.set(b.id, n);
@@ -2936,27 +2970,27 @@
 
                 $count.textContent = `${won.length}/${list.length}`;
                 $progress.style.width = list.length ? `${(won.length / list.length) * 100}%` : '0';
-                $headBet.textContent = one ? `Bet ${one}` : 'Bet';
-                $headWin.textContent = one ? `Win ${one}` : 'Win';
+                $headBet.textContent = one ? __('Bet :currency', { currency: one }) : __('Bet');
+                $headWin.textContent = one ? __('Win :currency', { currency: one }) : __('Win');
                 $total.textContent = one !== null
                     ? fmt(totals.get(one) ?? 0)
                     : [...totals].map(([c, v]) => `${fmt(v)} ${c}`).join(' · ') || '0.00';
-                $totalLabel.textContent = one ? `Total win ${one}` : 'Total win';
+                $totalLabel.textContent = one ? __('Total win :currency', { currency: one }) : __('Total win');
                 const cp = tab === 'previous' ? r?.crashPoint ?? history.find((h) => h.uuid === uuid)?.cp : null;
                 $result.hidden = !cp;
                 if (cp) {
                     $result.replaceChildren(Object.assign(document.createElement('span'), { className: `x-chip ${tierClassFor(cp)}`, textContent: `${Number(cp).toFixed(2)}x` }),
-                        Object.assign(document.createElement('small'), { textContent: 'Result' }));
+                        Object.assign(document.createElement('small'), { textContent: __('Result') }));
                 }
 
                 const children = list.slice(0, MAX_ROWS).map((b) => rowNode(b, !!r?.crashed, one));
                 if (list.length === 0) {
                     children.push(Object.assign(document.createElement('div'), {
                         className: 'lb-note',
-                        textContent: r && !r.loaded ? 'Loading…' : tab === 'current' ? 'No bets yet in this round.' : 'No bets in the previous round.',
+                        textContent: r && !r.loaded ? __('Loading…') : tab === 'current' ? __('No bets yet in this round.') : __('No bets in the previous round.'),
                     }));
                 } else if (list.length > MAX_ROWS) {
-                    children.push(Object.assign(document.createElement('div'), { className: 'lb-note', textContent: `+${list.length - MAX_ROWS} smaller bets` }));
+                    children.push(Object.assign(document.createElement('div'), { className: 'lb-note', textContent: __('+:count smaller bets', { count: list.length - MAX_ROWS }) }));
                 }
                 $rows.replaceChildren(...children);
             }
@@ -2989,7 +3023,7 @@
                         n = document.createElement('div');
                         n.className = 'lb-dot is-new';
                         n.innerHTML = '<i></i><b></b>';
-                        n.firstChild.textContent = (b.player || '?').slice(0, 1).toUpperCase();
+                        n.firstChild.textContent = (b.player || '?').slice(0, 1).toLocaleUpperCase(PAGE_LOCALE);
                         n.firstChild.style.setProperty('--h', hue(b.player || ''));
                         n.addEventListener('animationend', () => n.classList.remove('is-new'), { once: true });
                         $mini.insertBefore(n, $miniMore);
@@ -3162,7 +3196,7 @@
                     if (onZero) onZero();
                     return;
                 }
-                $state.textContent = `${label} ${remaining}s`;
+                $state.textContent = `${label} ${secondsText(remaining)}`;
                 remaining--;
             };
             render();
@@ -3209,7 +3243,7 @@
                     setStage(['betting']);
                     resetIdleVisuals();
                     $cashout.disabled = true;
-                    $cashoutHint.textContent = `awaiting ${TEXT.round}`;
+                    $cashoutHint.textContent = __('awaiting :round', { round: TEXT.round });
                     log(`betting_opened ${e.round_uuid.slice(0,8)}…`);
                     liveBets.seen(e.round_uuid, { fresh: true });
                     startCountdown(e.betting_seconds || 10, TEXT.bettingIn, () => {
@@ -3221,7 +3255,7 @@
                     setStage(['running']);
                     $state.textContent = TEXT.running;
                     $cashout.disabled = false;
-                    $cashoutHint.textContent = 'cash out at current x';
+                    $cashoutHint.textContent = __('cash out at current x');
                     syncDescent(0, Number(e.growth_rate));
                     liveBets.seen(e.round_uuid);
                     log(`${TEXT.round} started · growth ${e.growth_rate}/s`);
@@ -3236,10 +3270,10 @@
                     // Tick implies running. If user opened the page mid-round and
                     // missed betting_opened/started, sync state text + cashout button.
                     const elapsed = Number(e.elapsed_seconds ?? 0).toFixed(1);
-                    $state.textContent = `${TEXT.running} · ${elapsed}s`;
+                    $state.textContent = `${TEXT.running} · ${secondsText(elapsed)}`;
                     if ($cashout.disabled) {
                         $cashout.disabled = false;
-                        $cashoutHint.textContent = 'cash out at current x';
+                        $cashoutHint.textContent = __('cash out at current x');
                     }
                 })
                 .listen('.round.crashed', (e) => {
@@ -3257,11 +3291,11 @@
                             pushHistory(cp, e.round_uuid);
                             liveBets.crashed(e.round_uuid, cp);
                         } else {
-                            $state.textContent = `${TEXT.crashed} (no crash_point)`;
+                            $state.textContent = __(':label (no crash_point)', { label: TEXT.crashed });
                             log('⚠ crash_point missing in payload');
                         }
                         $cashout.disabled = true;
-                        $cashoutHint.textContent = 'round over';
+                        $cashoutHint.textContent = __('round over');
                     } catch (err) {
                         log('⚠ crashed handler threw: ' + err.message);
                     }
@@ -3321,7 +3355,7 @@
                 liveBets.mine(REPLAY.id);
                 bus.emit('.round.betting_opened', { round_uuid: r.uuid, betting_seconds: r.betting_seconds });
                 bus.emit('.round.bets', { round_uuid: r.uuid, bets: REPLAY.bets });
-                phase('betting', `Bet placed: ${REPLAY.amount} ${REPLAY.currency}`);
+                phase('betting', __('Bet placed: :amount :currency', { amount: REPLAY.amount, currency: REPLAY.currency }));
                 setTimeout(run, r.betting_seconds * 1000);
             }
 
@@ -3333,7 +3367,7 @@
                 const mine = REPLAY.cashout;
                 let mineDone = false;
                 bus.emit('.round.started', { round_uuid: r.uuid, growth_rate: g });
-                phase('running', 'In play');
+                phase('running', __('In play'));
                 const t0 = performance.now();
                 const tick = () => {
                     const elapsed = (performance.now() - t0) / 1000;
@@ -3347,10 +3381,11 @@
                     }
                     if (mine && !mineDone && mine.multiplier <= m) {
                         mineDone = true;
-                        phase('won', `${mine.auto ? 'Auto cash-out' : 'Cashed out'} at ${fmtX(mine.multiplier)} · won ${mine.payout} ${REPLAY.currency}`);
+                        const won = { x: fmtX(mine.multiplier), amount: mine.payout, currency: REPLAY.currency };
+                        phase('won', mine.auto ? __('Auto cash-out at :x · won :amount :currency', won) : __('Cashed out at :x · won :amount :currency', won));
                         audio.sfx('win');
                     } else if (!mineDone) {
-                        $rbState.textContent = `In play · ${fmtX(m)}`;
+                        $rbState.textContent = __('In play · :x', { x: fmtX(m) });
                     }
                     setTimeout(tick, 100);
                 };
@@ -3359,12 +3394,12 @@
 
             function crash() {
                 bus.emit('.round.crashed', { round_uuid: r.uuid, crash_point: r.crash_point });
-                if (REPLAY.cashout) $rbState.textContent += ` · crashed at ${fmtX(r.crash_point)}`;
-                else phase('lost', `Crashed at ${fmtX(r.crash_point)}: the bet is lost`);
+                if (REPLAY.cashout) $rbState.textContent += ` · ${__('crashed at :x', { x: fmtX(r.crash_point) })}`;
+                else phase('lost', __('Crashed at :x: the bet is lost', { x: fmtX(r.crash_point) }));
                 playing = false;
                 played = true;
                 $play.disabled = false;
-                $play.textContent = 'Replay again';
+                $play.textContent = __('Replay again');
                 window.parent?.postMessage({ type: 'replay_done', bet: REPLAY.id }, location.origin);
             }
 
@@ -3377,7 +3412,7 @@
 
         $cashout.addEventListener('click', () => {
             $cashout.disabled = true;
-            $cashoutHint.textContent = 'visual demo only — use crash:bet CLI';
+            $cashoutHint.textContent = __('visual demo only — use crash:bet CLI');
             log('🎯 cash-out tapped (visual demo)');
         });
 
@@ -3920,7 +3955,7 @@
                 $last.classList.toggle('loss', kind === 'loss');
                 const m = Number(multiplier);
                 $lastMult.textContent = Number.isFinite(m) ? m.toFixed(2) + '×' : '—';
-                $lastPay.textContent = kind === 'win' ? '+' + money(payout) : 'lost';
+                $lastPay.textContent = kind === 'win' ? '+' + money(payout) : __('lost');
             }
 
             // Money is always shown with two decimals: "673.99000000" → "673.99",
@@ -3953,10 +3988,36 @@
                 node.addEventListener('animationend', () => node.remove(), { once: true });
             }
 
+            // The phase chip names the round's phase (its data-phase stays the phase itself).
+            const PHASES = { waiting: __('waiting'), betting: __('betting'), running: __('running'), crashed: __('crashed') };
             function applyPhaseChip(phase) {
                 $phaseChip.dataset.phase = phase;
-                $phaseChip.textContent = phase;
+                $phaseChip.textContent = Object.hasOwn(PHASES, phase) ? PHASES[phase] : phase;
             }
+
+            // An error code from the page hosting the game (a bet or cash-out it couldn't make),
+            // as the player reads it: in English the code itself, in another language its words.
+            const ERRORS = {
+                insufficient_funds: __('insufficient_funds'),
+                betting_closed: __('betting_closed'),
+                bet_below_min: __('bet_below_min'),
+                bet_above_max: __('bet_above_max'),
+                currency_not_supported: __('currency_not_supported'),
+                invalid_params: __('invalid_params'),
+                wallet_rejected: __('wallet_rejected'),
+                wallet_unavailable: __('wallet_unavailable'),
+                game_not_enabled: __('game_not_enabled'),
+                game_unavailable: __('game_unavailable'),
+                direct_play_not_enabled: __('direct_play_not_enabled'),
+                unknown_round: __('unknown_round'),
+                unknown_game: __('unknown_game'),
+                session_expired: __('session_expired'),
+                network_error: __('network_error'),
+                round_not_running: __('round_not_running'),
+                already_cashed_out: __('already_cashed_out'),
+                bet_not_found: __('bet_not_found'),
+            };
+            const errorText = (code) => (!code ? __('unknown') : Object.hasOwn(ERRORS, code) ? ERRORS[code] : code);
 
             const opState = {
                 parentOrigin: null,        // first valid origin we received a message from
@@ -3994,10 +4055,10 @@
             // Why a stake can't be bet, or null.
             function stakeProblem(value) {
                 const v = Number(value);
-                if (!Number.isFinite(v) || v <= 0) return 'enter a bet amount';
-                if (v < limits.min) return `the minimum bet is ${money(String(limits.min))}${unit()}`;
-                if (limits.max !== null && v > limits.max) return `the maximum bet is ${money(String(limits.max))}${unit()}`;
-                if (limits.maxWin !== null && v >= limits.maxWin) return `a bet must be below the max win, ${money(String(limits.maxWin))}${unit()}`;
+                if (!Number.isFinite(v) || v <= 0) return __('enter a bet amount');
+                if (v < limits.min) return __('the minimum bet is :amount', { amount: money(String(limits.min)) + unit() });
+                if (limits.max !== null && v > limits.max) return __('the maximum bet is :amount', { amount: money(String(limits.max)) + unit() });
+                if (limits.maxWin !== null && v >= limits.maxWin) return __('a bet must be below the max win, :amount', { amount: money(String(limits.maxWin)) + unit() });
                 return null;
             }
             // The nearest stake the limits allow (a stake must stay below the max win).
@@ -4059,7 +4120,7 @@
             const SLOTS_KEY = @json('orange.embed.slots'.$storeSuffix);
             const twoOpen = () => !slots[1].$root.hidden;
             // Messages name the bet when there are two.
-            const tag = (slot) => (twoOpen() ? `bet ${slot.index + 1} · ` : '');
+            const tag = (slot) => (twoOpen() ? `${__('bet :number', { number: slot.index + 1 })} · ` : '');
             function forgetBet(slot) {
                 slot.betId = null;
                 slot.betRoundUuid = null;
@@ -4079,8 +4140,8 @@
                 slot.$autoBet.setAttribute('aria-haspopup', on ? 'false' : 'dialog');
                 slot.$autoCount.textContent = on ? `${slot.autoDone}/${slot.autoRounds}` : '';
                 slot.$autoBet.title = on
-                    ? `Auto bet: ${slot.autoDone} of ${slot.autoRounds} bets placed. Click to stop.`
-                    : 'Auto bet: place this bet for a number of rounds';
+                    ? __('Auto bet: :done of :rounds bets placed. Click to stop.', { done: slot.autoDone, rounds: slot.autoRounds })
+                    : __('Auto bet: place this bet for a number of rounds');
                 slot.$root.dataset.auto = String(on);
                 for (const $c of slot.$root.querySelectorAll('.op-field input, .op-field button')) $c.disabled = on;
             }
@@ -4118,7 +4179,7 @@
             function renderAutoCashout(slot) {
                 slot.$autoField.dataset.on = String(slot.autoOn);
                 slot.$switch.setAttribute('aria-checked', String(slot.autoOn));
-                slot.$switch.querySelector('.op-cap-state').textContent = slot.autoOn ? 'On' : 'Off';
+                slot.$switch.querySelector('.op-cap-state').textContent = slot.autoOn ? __('On') : __('Off');
             }
             function setAutoCashout(slot, on) {
                 if (!on && slot.$auto.value) slot.autoLast = slot.$auto.value;
@@ -4170,8 +4231,8 @@
                         : held && ['betting', 'waiting'].includes(opState.phase) ? 'placed'
                         : 'place';
                     slot.$root.dataset.mode = mode;
-                    slot.$bet.textContent = mode === 'placed' ? 'Bet placed' : 'Place Bet';
-                    slot.$coAuto.textContent = slot.autoCashoutAt ? `auto at ${Number(slot.autoCashoutAt).toFixed(2)}×` : '';
+                    slot.$bet.textContent = mode === 'placed' ? __('Bet placed') : __('Place Bet');
+                    slot.$coAuto.textContent = slot.autoCashoutAt ? __('auto at :x', { x: `${Number(slot.autoCashoutAt).toFixed(2)}×` }) : '';
                     slot.$co.classList.toggle('pulse', canCashout && !slot.cashingOut);
                 }
                 $removeSlot.disabled = !!(slots[1].betId || opState.placing.includes(slots[1]));
@@ -4187,10 +4248,11 @@
                 forgetBet(slot);
                 const m = Number(multiplier);
                 const x = Number.isFinite(m) ? `${m.toFixed(2)}×` : '';
-                slot.$cashed.querySelector('.op-cashed-label').textContent = auto ? 'Auto cashed out' : 'Cashed out';
+                slot.$cashed.querySelector('.op-cashed-label').textContent = auto ? __('Auto cashed out') : __('Cashed out');
                 slot.$cashed.querySelector('.op-cashed-x').textContent = x;
                 slot.$cashed.querySelector('.op-cashed-win').textContent = payout ? `+${money(payout)}` : '';
-                setStatus(`${tag(slot)}${auto ? 'auto ' : ''}cashed out @ ${x} · won ${money(payout)}${unit()}`, 'ok');
+                const won = { x, amount: money(payout) + unit() };
+                setStatus(tag(slot) + (auto ? __('auto cashed out @ :x · won :amount', won) : __('cashed out @ :x · won :amount', won)), 'ok');
                 showLast('win', multiplier, payout);
                 spawnFlyWin(multiplier, payout);
                 audio.sfx('win');
@@ -4214,7 +4276,7 @@
 
                 const $custom = el('input', {
                     class: 'ab-custom', type: 'number', min: '1', max: String(MAX_ROUNDS), step: '1',
-                    inputmode: 'numeric', placeholder: 'Other', 'aria-label': 'Other number of rounds',
+                    inputmode: 'numeric', placeholder: __('Other'), 'aria-label': __('Other number of rounds'),
                 });
                 const $chips = CHOICES.map((n) => el('button', {
                     type: 'button', class: 'ab-chip', 'aria-pressed': 'false',
@@ -4233,20 +4295,20 @@
                 function render() {
                     const total = stake * rounds;
                     const balance = opState.balance === null ? NaN : Number(opState.balance);
-                    $calc.textContent = rounds >= 1 ? `Total: ${rounds} × ${money(String(stake))}` : 'Total';
+                    $calc.textContent = rounds >= 1 ? __('Total: :rounds × :stake', { rounds, stake: money(String(stake)) }) : __('Total');
                     $total.textContent = rounds >= 1 && !problem ? `${money(total.toFixed(2))}${unit()}` : '—';
                     $note.classList.toggle('is-warn', !!problem || total > balance);
-                    $note.textContent = problem ? `Can’t start: ${problem}.`
-                        : total > balance ? `That’s more than your balance (${money(opState.balance)}${unit()}). Auto bet stops when a bet is refused.`
-                        : 'The most it can cost: what you lose if no bet wins.';
+                    $note.textContent = problem ? __('Can’t start: :problem.', { problem })
+                        : total > balance ? __('That’s more than your balance (:balance). Auto bet stops when a bet is refused.', { balance: money(opState.balance) + unit() })
+                        : __('The most it can cost: what you lose if no bet wins.');
                     $start.disabled = !!problem || !(rounds >= 1);
-                    $start.textContent = rounds >= 1 ? `Start · ${rounds} ${rounds === 1 ? 'round' : 'rounds'}` : 'Start';
+                    $start.textContent = rounds >= 1 ? (rounds === 1 ? __('Start · :count round', { count: rounds }) : __('Start · :count rounds', { count: rounds })) : __('Start');
                 }
                 function begin() {
                     sheet.close();
                     slot.lastRounds = rounds;
                     startAutoBet(slot, rounds);
-                    setStatus(`${tag(slot)}auto bet on · ${rounds} ${rounds === 1 ? 'round' : 'rounds'}`, 'ok');
+                    setStatus(tag(slot) + (rounds === 1 ? __('auto bet on · :count round', { count: rounds }) : __('auto bet on · :count rounds', { count: rounds })), 'ok');
                     // Started while betting is open, with no bet in yet: this round is its first.
                     if (
                         opState.phase === 'betting' &&
@@ -4264,18 +4326,18 @@
                     pick(Number.isFinite(n) && n >= 1 ? Math.min(n, MAX_ROUNDS) : 0);
                 });
 
-                sheet.panel('autobet', twoOpen() ? `Auto bet · bet ${slot.index + 1}` : 'Auto bet',
+                sheet.panel('autobet', twoOpen() ? __('Auto bet · bet :number', { number: slot.index + 1 }) : __('Auto bet'),
                     el('dl', { class: 'ab-what' },
-                        el('div', {}, el('dt', {}, 'Each bet'), el('dd', {}, `${money(slot.$stake.value)}${unit()}`)),
-                        el('div', {}, el('dt', {}, 'Auto cash out'), autoAt
-                            ? el('dd', {}, `at ${autoAt.toFixed(2)}×`)
-                            : el('dd', { class: 'is-off' }, 'Off: you cash out each bet'))),
-                    el('span', { class: 'ab-label' }, 'Number of rounds'),
-                    el('div', { class: 'ab-rounds', role: 'group', 'aria-label': 'Number of rounds' }, ...$chips, $custom),
+                        el('div', {}, el('dt', {}, __('Each bet')), el('dd', {}, `${money(slot.$stake.value)}${unit()}`)),
+                        el('div', {}, el('dt', {}, __('Auto cash out')), autoAt
+                            ? el('dd', {}, __('at :x', { x: `${autoAt.toFixed(2)}×` }))
+                            : el('dd', { class: 'is-off' }, __('Off: you cash out each bet')))),
+                    el('span', { class: 'ab-label' }, __('Number of rounds')),
+                    el('div', { class: 'ab-rounds', role: 'group', 'aria-label': __('Number of rounds') }, ...$chips, $custom),
                     el('div', { class: 'ab-total' }, $calc, $total),
                     $note,
                     el('div', { class: 'ab-actions' },
-                        el('button', { type: 'button', class: 'ab-cancel', onclick: () => sheet.close() }, 'Cancel'),
+                        el('button', { type: 'button', class: 'ab-cancel', onclick: () => sheet.close() }, __('Cancel')),
                         $start));
                 if (!CHOICES.includes(rounds)) $custom.value = String(rounds);
                 pick(rounds);
@@ -4319,7 +4381,7 @@
                         // The limits the player's bets are played with, when the page knows them.
                         if (payload.limits) setLimits(payload.limits);
                         rules.configure({ limits: payload.limits ?? null, currency: payload.currency || '', money });
-                        setStatus('connected to operator', 'ok');
+                        setStatus(__('connected to operator'), 'ok');
                         // Pages that answer bet_history say so (Orange's own host pages do).
                         if (payload.bet_history === true && !document.documentElement.classList.contains('has-bets')) {
                             sheet.enableBets({ request: () => postToParent({ type: 'bet_history', payload: {} }), money });
@@ -4357,16 +4419,16 @@
                             slot.autoCashoutAt = payload.auto_cashout_at ?? slot.autoCashoutAt ?? null;
                             slot.autoCashoutFired = false;
                             slot.cashingOut = false;
-                            const placed = `bet #${payload.bet_id} placed @ ${money(payload.amount)}`;
+                            const placed = __('bet #:id placed @ :amount', { id: payload.bet_id, amount: money(payload.amount) });
                             if (slot.autoBet) {
                                 // Every bet placed while auto bet runs is one of its own.
                                 slot.autoDone += 1;
                                 if (slot.autoDone >= slot.autoRounds) {
-                                    stopAutoBet(slot, `auto bet done (${slot.autoRounds}/${slot.autoRounds}) · ${placed}`, 'ok');
+                                    stopAutoBet(slot, __('auto bet done (:rounds/:rounds) · :placed', { rounds: slot.autoRounds, placed }), 'ok');
                                 } else {
                                     renderAutoBet(slot);
                                     saveAutoBet(slot);
-                                    setStatus(`${tag(slot)}auto bet ${slot.autoDone}/${slot.autoRounds} · ${placed}`, 'ok');
+                                    setStatus(tag(slot) + __('auto bet :done/:rounds · :placed', { done: slot.autoDone, rounds: slot.autoRounds, placed }), 'ok');
                                 }
                             } else {
                                 setStatus(tag(slot) + placed, 'ok');
@@ -4377,9 +4439,9 @@
                             // error (or any structural reject) would loop every round
                             // and spam the operator with rejected calls.
                             if (slot.autoBet) {
-                                stopAutoBet(slot, `bet failed: ${payload.error || 'unknown'} — auto bet stopped`, 'err');
+                                stopAutoBet(slot, __('bet failed: :error — auto bet stopped', { error: errorText(payload.error) }), 'err');
                             } else {
-                                setStatus(`${tag(slot)}bet failed: ${payload.error || 'unknown'}`, 'err');
+                                setStatus(tag(slot) + __('bet failed: :error', { error: errorText(payload.error) }), 'err');
                             }
                         }
                         if (payload.player_balance) setBalance(payload.player_balance);
@@ -4404,7 +4466,7 @@
                             break;
                         }
                         if (payload.error === 'round_crashed') {
-                            setStatus(`${tag(slot)}round crashed — bet #${payload.bet_id} lost`, 'err');
+                            setStatus(tag(slot) + __('round crashed — bet #:id lost', { id: payload.bet_id }), 'err');
                             showLast('loss', payload.error_message?.replace(/[^0-9.]/g, ''), null);
                             forgetBet(slot);
                         } else if (payload.error === 'already_in_flight') {
@@ -4413,10 +4475,10 @@
                             // Settled already, by its auto cash-out most likely: Cash Out stays off,
                             // and the round's live bet list brings the result (round.bets below).
                             slot.cashingOut = true;
-                            setStatus(`${tag(slot)}bet already settled`);
+                            setStatus(tag(slot) + __('bet already settled'));
                         } else {
                             slot.cashingOut = false;
-                            setStatus(`${tag(slot)}cashout failed: ${payload.error || 'unknown'}`, 'err');
+                            setStatus(tag(slot) + __('cashout failed: :error', { error: errorText(payload.error) }), 'err');
                         }
                         sheet.betsChanged();
                         updateButtons();
@@ -4431,7 +4493,7 @@
                         if (!slot) break;
                         slot.autoCashoutFired = true;
                         slot.cashingOut = true;
-                        setStatus(`${tag(slot)}auto-cashout @ ${Number(payload.multiplier).toFixed(2)}×…`, 'ok');
+                        setStatus(tag(slot) + __('auto-cashout @ :x…', { x: `${Number(payload.multiplier).toFixed(2)}×` }), 'ok');
                         slot.$co.disabled = true;
                         break;
                     }
@@ -4500,7 +4562,7 @@
                         ) {
                             slot.autoCashoutFired = true;
                             slot.cashingOut = true;
-                            setStatus(`${tag(slot)}auto-cashout @ ${m.toFixed(2)}×…`, 'ok');
+                            setStatus(tag(slot) + __('auto-cashout @ :x…', { x: `${m.toFixed(2)}×` }), 'ok');
                             slot.$co.disabled = true;
                             postToParent({ type: 'cashout', payload: { bet_id: slot.betId } });
                         }
@@ -4530,13 +4592,13 @@
 
             function triggerBet(slot) {
                 if (!opState.parentOrigin) {
-                    setStatus('parent not ready', 'err');
+                    setStatus(__('parent not ready'), 'err');
                     return;
                 }
                 // Outside the player's limits: said here, rather than refused by the server.
                 const problem = stakeProblem(slot.$stake.value);
                 if (problem) {
-                    if (slot.autoBet) stopAutoBet(slot, `${problem} — auto bet stopped`, 'err');
+                    if (slot.autoBet) stopAutoBet(slot, __(':problem — auto bet stopped', { problem }), 'err');
                     else setStatus(tag(slot) + problem, 'err');
                     return;
                 }
@@ -4545,7 +4607,7 @@
                 slot.autoCashoutFired = false;
                 slot.$bet.disabled = true;
                 opState.placing.push(slot);
-                setStatus(tag(slot) + (slot.autoBet ? `auto bet ${slot.autoDone + 1}/${slot.autoRounds} · placing…` : 'placing bet…'));
+                setStatus(tag(slot) + (slot.autoBet ? __('auto bet :done/:rounds · placing…', { done: slot.autoDone + 1, rounds: slot.autoRounds }) : __('placing bet…')));
                 const payload = {
                     amount: money(slot.$stake.value),
                     auto_cashout_at: slot.autoCashoutAt,
@@ -4618,7 +4680,7 @@
 
                 // AUTO BET: off, it asks for how many rounds (and shows the total); on, it stops.
                 slot.$autoBet.addEventListener('click', () => {
-                    if (slot.autoBet) stopAutoBet(slot, `auto bet stopped after ${slot.autoDone} of ${slot.autoRounds}`);
+                    if (slot.autoBet) stopAutoBet(slot, __('auto bet stopped after :done of :rounds', { done: slot.autoDone, rounds: slot.autoRounds }));
                     else openAutoBet(slot);
                 });
 
@@ -4627,7 +4689,7 @@
                     slot.cashingOut = true;
                     slot.clicked = true;
                     slot.$co.disabled = true;
-                    setStatus(tag(slot) + 'cashing out…');
+                    setStatus(tag(slot) + __('cashing out…'));
                     postToParent({
                         type: 'cashout',
                         payload: { bet_id: slot.betId },
@@ -4655,7 +4717,7 @@
                 window.parent.postMessage({ type: 'embed_ready', payload: { home: true } }, '*');
             }
 
-            setStatus('embed ready · waiting for player_info');
+            setStatus(__('embed ready · waiting for player_info'));
         })();
     </script>
 </body>

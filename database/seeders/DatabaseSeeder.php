@@ -124,11 +124,19 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /** Gives a game its starting description, unless it already has one (edits made in the panel stay). */
+    /**
+     * Gives a game its starting description, in every language, unless it already has one (edits
+     * made in the panel stay).
+     */
     private function describe(Game $game): void
     {
         if ($game->description === null) {
             $game->update(['description' => GameDescriptions::for($game->code)]);
+        }
+        $translations = (array) $game->getAttribute('description_translations');
+        $merged = $translations + GameDescriptions::translations($game->code);
+        if ($merged !== $translations) {
+            $game->update(['description_translations' => $merged]);
         }
     }
 }

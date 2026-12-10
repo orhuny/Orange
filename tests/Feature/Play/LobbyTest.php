@@ -110,8 +110,8 @@ it('lists the operator\'s playable games by category, with recent and popular', 
         ->and($response->json('popular'))->toBe(['crash', 'dice'])
         ->and($response->json('theme.primary'))->toBe('#ff8a00');
     $tiles = array_column((array) $response->json('games'), null, 'code');
-    expect($tiles['dice']['frame_url'])->toBe(url('/games/dice').'?game=dice')
-        ->and($tiles['crash']['frame_url'])->toBe(url('/crash').'?game=crash')
+    expect($tiles['dice']['frame_url'])->toBe(url('/games/dice').'?game=dice&lang=en')
+        ->and($tiles['crash']['frame_url'])->toBe(url('/crash').'?game=crash&lang=en')
         ->and($tiles['crash']['rtp'])->toBe('0.9700')
         ->and($tiles['dice']['description'])->toBe("Pick a number.\n\nRoll.")
         ->and($tiles['crash']['description'])->toBeNull()

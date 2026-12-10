@@ -9,6 +9,7 @@ use App\Domain\Game\Models\Bet;
 use App\Domain\Game\Models\Game;
 use App\Domain\Game\Models\GameCategory;
 use App\Domain\Launch\Models\PlaySession;
+use App\Support\PlayerLanguage;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -28,19 +29,20 @@ final class LobbyService
     public function forSession(PlaySession $session): array
     {
         $frontends = (array) config('games.frontends', []);
+        $language = PlayerLanguage::normalize($session->language) ?? PlayerLanguage::default();
         $tiles = collect($this->catalogue->forOperator($session->operator))
             // The lobby plays games directly: only those set up for direct play are offered.
             ->filter(fn (array $game): bool => isset($frontends[$game['type']]) && $game['play_mode'] === 'direct')
             ->map(fn (array $game): array => [
                 'code' => $game['code'],
                 'name' => $game['name'],
-                'description' => $game['description'],
+                'description' => ((array) $game['descriptions'])[$language] ?? $game['description'],
                 'type' => $game['type'],
                 'category' => $game['category'],
                 'thumbnail_url' => $game['thumbnail_url'],
                 'rtp' => $game['rtp'],
                 'playable' => $game['status'] === 'active',
-                'frame_url' => url((string) $frontends[$game['type']]).'?game='.rawurlencode($game['code']),
+                'frame_url' => url((string) $frontends[$game['type']]).'?game='.rawurlencode($game['code']).'&lang='.$language,
             ])
             ->values();
         $codes = $tiles->pluck('code')->all();
@@ -52,7 +54,8 @@ final class LobbyService
             ->whereIn('slug', $tiles->pluck('category')->filter()->unique()->all())
             ->orderBy('sort_order')
             ->get(['slug', 'name'])
-            ->map(fn (GameCategory $c): array => ['slug' => $c->slug, 'name' => $c->name])
+            // A category named in the lobby's words shows in the player's language.
+            ->map(fn (GameCategory $c): array => ['slug' => $c->slug, 'name' => __($c->name, [], $language)])
             ->all();
 
         return [

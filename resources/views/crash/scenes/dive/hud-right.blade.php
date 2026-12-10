@@ -1,6 +1,6 @@
-<div class="gauge gauge-hull" title="Hull integrity" data-level="ok">
+<div class="gauge gauge-hull" title="{{ __('Hull integrity') }}" data-level="ok">
                     <div class="gauge-text">
-                        <div class="gauge-label">Hull<span class="gauge-label-long"> integrity</span></div>
+                        <div class="gauge-label">{{ __('Hull') }}<span class="gauge-label-long"> {{ __('integrity') }}</span></div>
                         <div class="gauge-value"><span id="hullValue">100</span><small>%</small></div>
                         <div class="hull-bar"><div id="hullFill" class="hull-fill" style="width:100%"></div></div>
                     </div>

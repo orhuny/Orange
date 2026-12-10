@@ -137,12 +137,12 @@
             const metres = Math.round(p * MAX_DEPTH_M);
             $depthMeter.style.setProperty('--p', p.toFixed(4));
             $depthVal.textContent = depthFmt.format(metres) + ' m';
-            $depthZone.textContent = metres === 0 ? 'SURFACE'
-                : metres < 200 ? 'SUNLIGHT ZONE'
-                : metres < 1000 ? 'TWILIGHT ZONE'
-                : metres < 4000 ? 'MIDNIGHT ZONE'
-                : metres < 6000 ? 'ABYSSAL ZONE'
-                : 'HADAL ZONE';
+            $depthZone.textContent = metres === 0 ? __('SURFACE')
+                : metres < 200 ? __('SUNLIGHT ZONE')
+                : metres < 1000 ? __('TWILIGHT ZONE')
+                : metres < 4000 ? __('MIDNIGHT ZONE')
+                : metres < 6000 ? __('ABYSSAL ZONE')
+                : __('HADAL ZONE');
         }
 
         const scene = {

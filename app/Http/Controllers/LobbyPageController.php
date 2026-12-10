@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Domain\Launch\Exceptions\InvalidLaunchToken;
 use App\Domain\Launch\Services\PlaySessionService;
 use App\Domain\Operator\Models\Operator;
+use App\Support\PlayerLanguage;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -38,6 +39,8 @@ class LobbyPageController
                 return $this->expired(404);
             }
 
+            // The language the operator's launch chose (or its default) beats the URL's.
+            PlayerLanguage::use((string) $session->language);
             $operator = $session->operator;
             if ($operator instanceof Operator) {
                 $theme = $operator->lobbyTheme();
@@ -49,6 +52,7 @@ class LobbyPageController
             ->view('play.lobby', [
                 'bearer' => $bearer,
                 'theme' => $theme,
+                'language' => PlayerLanguage::current(),
                 'outerOrigins' => array_values(array_unique($outerOrigins)),
             ])
             ->header('Cache-Control', 'no-store')

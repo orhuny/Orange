@@ -7,6 +7,7 @@ namespace App\Domain\Launch\Services;
 use App\Domain\Launch\Exceptions\InvalidLaunchToken;
 use App\Domain\Launch\Models\LaunchToken;
 use App\Domain\Launch\Models\PlaySession;
+use App\Support\PlayerLanguage;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -47,7 +48,8 @@ final class PlaySessionService
                 'game_id' => $launch->game_id,
                 'lobby' => $launch->game_id === null,
                 'currency' => $launch->currency,
-                'language' => $launch->language,
+                // The language it plays in: the launch's, else the operator's default, else English.
+                'language' => PlayerLanguage::resolve($launch->language, $launch->operator),
                 'return_url' => $launch->return_url,
                 'expires_at' => now()->addSeconds((int) config('games.launch.session_ttl_seconds', 4 * 3600)),
             ]);

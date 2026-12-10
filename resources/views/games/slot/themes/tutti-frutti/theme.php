@@ -30,10 +30,10 @@ $plaqueSize = is_file("{$dir}/plaque.webp") ? getimagesize("{$dir}/plaque.webp")
 
 // name, and the colour of its juice and its floating win.
 $names = [
-    'A' => ['Peach', '#ff7a45'], 'B' => ['Pineapple', '#ffc531'], 'C' => ['Dragon fruit', '#ff2d9a'],
-    'D' => ['Pomegranate', '#e0193f'], 'E' => ['Mango', '#ff9a1f'], 'F' => ['Lime', '#8fe03a'],
-    'G' => ['Blueberries', '#3f6bff'], 'H' => ['Fig', '#9b3cff'], 'I' => ['Lychee', '#fff1f4'],
-    'S' => ['Cocktail', '#ffb3d9'],
+    'A' => [__('Peach'), '#ff7a45'], 'B' => [__('Pineapple'), '#ffc531'], 'C' => [__('Dragon fruit'), '#ff2d9a'],
+    'D' => [__('Pomegranate'), '#e0193f'], 'E' => [__('Mango'), '#ff9a1f'], 'F' => [__('Lime'), '#8fe03a'],
+    'G' => [__('Blueberries'), '#3f6bff'], 'H' => [__('Fig'), '#9b3cff'], 'I' => [__('Lychee'), '#fff1f4'],
+    'S' => [__('Cocktail'), '#ffb3d9'],
 ];
 $symbols = [];
 foreach ($names as $letter => [$name, $colour]) {
@@ -111,9 +111,9 @@ return [
     'effects' => ['flames' => false, 'dew' => false],
     'text' => [
         // The game info (slot-game.js linesRules()).
-        'overview' => 'Tutti Frutti is a classic {cols}-reel, {rows}-row video slot with {lines} fixed paylines, set on a sunny Riviera terrace. Glossy tropical fruits pay from the leftmost reel, kisses are wild with multipliers of up to ×{wildMax}, and in free spins every kiss raises the Amore multiplier for all line wins.',
-        'volatility' => 'High volatility: on average this game pays less often, but its wins can be considerably larger.',
-        'freeSpins' => 'Every kiss that lands in free spins adds 1 to Amore, and Amore multiplies every free-spin win.',
+        'overview' => __('Tutti Frutti is a classic {cols}-reel, {rows}-row video slot with {lines} fixed paylines, set on a sunny Riviera terrace. Glossy tropical fruits pay from the leftmost reel, kisses are wild with multipliers of up to ×{wildMax}, and in free spins every kiss raises the Amore multiplier for all line wins.'),
+        'volatility' => __('High volatility: on average this game pays less often, but its wins can be considerably larger.'),
+        'freeSpins' => __('Every kiss that lands in free spins adds 1 to Amore, and Amore multiplies every free-spin win.'),
     ],
     'fx' => [
         'frostBurst' => $one('heart-burst'),

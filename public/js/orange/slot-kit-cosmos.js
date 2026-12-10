@@ -16,6 +16,8 @@
  *
  * Quick-stop (state.quick) and reduced motion skip the show; turbo speeds it up (api.dur).
  */
+import { __ } from './i18n.js';
+
 export function createKit(api) {
     const {
         state, theme, $, board, reducedMotion, rand, dur, wait, animate, sfx, emit, sprite, cellBox, cellOnScreen,
@@ -441,7 +443,7 @@ export function createKit(api) {
         eclipseEl = document.createElement('div');
         eclipseEl.className = 'eclipse empty';
         eclipseEl.setAttribute('aria-live', 'polite');
-        eclipseEl.innerHTML = `<img class="corona" src="${art.corona ?? ''}" alt=""><i class="sun"></i><img class="ring" src="${art.eclipseRing}" alt=""><b>—</b><small>ECLIPSE</small>`;
+        eclipseEl.innerHTML = `<img class="corona" src="${art.corona ?? ''}" alt=""><i class="sun"></i><img class="ring" src="${art.eclipseRing}" alt=""><b>—</b><small>${__('ECLIPSE')}</small>`;
         wrap.append(eclipseEl);
         return eclipseEl;
     }
@@ -452,7 +454,7 @@ export function createKit(api) {
         el.classList.toggle('empty', !value);
         el.querySelector('b').textContent = value ? `×${value}` : '—';
         el.dataset.level = value >= 200 ? '3' : value >= 50 ? '2' : value > 0 ? '1' : '0';
-        el.setAttribute('aria-label', value ? `Eclipse ×${value}` : 'Eclipse');
+        el.setAttribute('aria-label', value ? __('Eclipse ×:x', { x: value }) : __('Eclipse'));
         if (bump) {
             el.classList.remove('bump');
             void el.offsetWidth;

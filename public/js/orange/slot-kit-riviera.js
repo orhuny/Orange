@@ -17,6 +17,8 @@
  *
  * Quick-stop (state.quick) and reduced motion skip the show; turbo speeds it up (api.dur).
  */
+import { __ } from './i18n.js';
+
 export function createKit(api) {
     const {
         state, theme, cfg, $, board, reducedMotion, rand, dur, wait, animate, sfx, emit, sprite, cellBox, cellOnScreen, shake, floatText, WILD, SCATTER,
@@ -192,13 +194,13 @@ export function createKit(api) {
         const w = frame.window ?? { x0: 0, y0: 0, x1: 1, y1: 1 };
         const dlg = document.createElement('dialog');
         dlg.className = 'girls-dialog';
-        dlg.setAttribute('aria-label', 'Choose your girls');
+        dlg.setAttribute('aria-label', __('Choose your girls'));
         dlg.style.cssText = `--frame: url('${frame.src ?? ''}'); --wx0: ${w.x0 * 100}%; --wy0: ${w.y0 * 100}%; --wx1: ${(1 - w.x1) * 100}%; --wy1: ${(1 - w.y1) * 100}%`;
-        dlg.innerHTML = `<h2>CHOOSE YOUR GIRLS</h2>
-            <p class="girl-lead">Your girl blows the kisses, her friend cheers you on.</p>
+        dlg.innerHTML = `<h2>${__('CHOOSE YOUR GIRLS')}</h2>
+            <p class="girl-lead">${__('Your girl blows the kisses, her friend cheers you on.')}</p>
             <div class="girl-slots" role="tablist">
-                <button type="button" class="girl-slot" role="tab" data-slot="right"><small>YOUR GIRL</small><b></b></button>
-                <button type="button" class="girl-slot" role="tab" data-slot="left"><small>HER FRIEND</small><b></b></button>
+                <button type="button" class="girl-slot" role="tab" data-slot="right"><small>${__('YOUR GIRL')}</small><b></b></button>
+                <button type="button" class="girl-slot" role="tab" data-slot="left"><small>${__('HER FRIEND')}</small><b></b></button>
             </div>
             <div class="girl-grid">${NAMES.map((n) => {
                 const g = GIRLS[n];
@@ -206,8 +208,8 @@ export function createKit(api) {
                     <span class="girl-photo"><img src="${g.card}" alt="" loading="lazy" decoding="async"></span>
                     <span class="girl-name">${g.name}</span><em class="girl-badge"></em></button>`;
             }).join('')}</div>
-            <p class="girl-note">Just for fun: your choice never changes the odds.</p>
-            <button type="button" class="girl-done">Let's play</button>`;
+            <p class="girl-note">${__('Just for fun: your choice never changes the odds.')}</p>
+            <button type="button" class="girl-done">${__("Let's play")}</button>`;
         document.body.append(dlg);
 
         const refresh = () => {
@@ -222,7 +224,7 @@ export function createKit(api) {
                 const as = n === pair.right ? 'right' : n === pair.left ? 'left' : '';
                 card.classList.toggle('picked', as !== '');
                 card.classList.toggle('active', as === slot);
-                card.querySelector('.girl-badge').textContent = as === 'right' ? '♥ YOUR GIRL' : as === 'left' ? 'HER FRIEND' : '';
+                card.querySelector('.girl-badge').textContent = as === 'right' ? __('♥ YOUR GIRL') : as === 'left' ? __('HER FRIEND') : '';
             }
         };
         const pick = (n) => {

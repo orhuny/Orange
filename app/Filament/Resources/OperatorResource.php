@@ -10,6 +10,7 @@ use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\OperatorResource\Pages;
 use App\Support\AccessControl;
+use App\Support\PlayerLanguage;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -101,7 +102,8 @@ class OperatorResource extends Resource
                 ->required()
                 ->default(OperatorStatus::Active->value),
             TextInput::make('callback_base_url')->url()->maxLength(500),
-            KeyValue::make('config')->keyLabel('Key')->valueLabel('Value'),
+            KeyValue::make('config')->keyLabel('Key')->valueLabel('Value')
+                ->helperText('language: the language players get when a launch names none ('.implode(', ', array_keys(PlayerLanguage::supported())).'; English if unset). Also embed_origins, session_idle_minutes, wallet_balance and the lobby_* look.'),
             KeyValue::make('ip_whitelist')->keyLabel('Label')->valueLabel('CIDR'),
         ]);
     }

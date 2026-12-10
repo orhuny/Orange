@@ -120,7 +120,8 @@
             text-shadow: 0 1px 2px #000, 0 0 6px #000;
         }
         .depth-meter::before {
-            content: "DEPTH"; position: absolute; left: -4px; bottom: calc(100% + 8px);
+            /* Above the depth chip, which sits on the tube's top at the surface. */
+            content: "{{ __('DEPTH') }}"; position: absolute; left: -4px; bottom: calc(100% + 26px);
             font-size: 9px; font-weight: 800; letter-spacing: 0.24em;
             color: var(--text-muted); text-shadow: 0 1px 2px #000;
         }

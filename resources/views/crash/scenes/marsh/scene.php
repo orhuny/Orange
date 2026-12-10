@@ -17,20 +17,21 @@ return (static function (): array {
         // Its recorded sound: public/audio/lucky-duck/ (built by scripts/audio/build.mjs). The pack
         // plays a recording once it is decoded, its synthesised sound until then.
         'audio' => ['luckyduck' => 'lucky-duck'],
-        // The page's words for a round: the status line, the crash banner and the rules.
+        // The page's words for a round: the status line, the crash banner and the rules, in the
+        // player's language (lang/ui/crash-scenes; the forms each piece takes there: dive/scene.php).
         'text' => [
-            'round' => 'flight',
-            'rise' => 'Lucky takes off',
-            'lose' => 'the fox shoots Lucky down',
-            'bettingIn' => 'Take-off in',
-            'liftOff' => 'Ready for take-off…',
-            'running' => 'FLYING',
-            'crashed' => 'SHOT DOWN',
-            'nextIn' => 'Next flight in',
-            'awaiting' => 'Awaiting next flight…',
-            'banner' => 'Bang!',
+            'round' => __('flight'),
+            'rise' => __('Lucky takes off'),
+            'lose' => __('the fox shoots Lucky down'),
+            'bettingIn' => __('Take-off in'),
+            'liftOff' => __('Ready for take-off…'),
+            'running' => __('FLYING'),
+            'crashed' => __('SHOT DOWN'),
+            'nextIn' => __('Next flight in'),
+            'awaiting' => __('Awaiting next flight…'),
+            'banner' => __('Bang!'),
             // The rules' opening paragraph ("Game overview").
-            'overview' => 'A multiplayer crash game. In every flight Lucky the mallard climbs over the marsh and the multiplier rises from 1.00× until the fox shoots him down, at a crash point fixed before the round began. Cash out before the shot to win your stake multiplied by the multiplier at that moment.',
+            'overview' => __('A multiplayer crash game. In every flight Lucky the mallard climbs over the marsh and the multiplier rises from 1.00× until the fox shoots him down, at a crash point fixed before the round began. Cash out before the shot to win your stake multiplied by the multiplier at that moment.'),
         ],
         // The token keys every scene fills (see the page's token block): the sky runs from
         // `shallow` at the horizon to `abyss` at dusk; hud* are the gold accents, panel the

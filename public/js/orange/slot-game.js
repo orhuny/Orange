@@ -6,11 +6,13 @@
  * the outcome it is given (slot-timeline.js turns it into steps). A plain ES module.
  */
 import { createGameBridge } from './bridge.js';
+import { __, locale, upper } from './i18n.js';
 import {
     COLS, ROWS, MULTIPLIER, SCATTER, WILD, affordable, costsFrom, money, plan, playableSteps, setGrid, stake, starTier, toUnits, winAmount, winTier,
 } from './slot-timeline.js';
 
-const TIERS = { big: 'BIG WIN', mega: 'MEGA WIN', epic: 'EPIC WIN', max: 'MAX WIN' };
+// The big-win words, in the player's language (bigWin).
+const tierWords = (tier) => ({ big: __('BIG WIN'), mega: __('MEGA WIN'), epic: __('EPIC WIN'), max: __('MAX WIN') })[tier];
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const linear = (t) => t;
@@ -154,10 +156,10 @@ export function startSlot(cfg) {
         el.dataset.s = cell.s;
         if (cell.s === WILD) {
             const art = theme.wilds?.[cell.v] ?? theme.wilds?.[1] ?? '';
-            el.innerHTML = `<div class="kiss" role="img" aria-label="Wild${cell.v > 1 ? `, ${cell.v}× multiplier` : ''}"><img src="${art}" alt="" draggable="false">`
+            el.innerHTML = `<div class="kiss" role="img" aria-label="${cell.v > 1 ? __('Wild, :x× multiplier', { x: cell.v }) : 'Wild'}"><img src="${art}" alt="" draggable="false">`
                 + `${cell.v > 1 ? `<i>×${cell.v}</i>` : ''}<b data-word="WILD">WILD</b></div>`;
         } else if (cell.s === MULTIPLIER) {
-            el.innerHTML = `<div class="star" aria-label="${cell.v}× multiplier"><img src="${theme.stars?.[starTier(cell.v, theme.tiers ?? undefined)] ?? ''}" alt="" draggable="false"><b>${cell.v}×</b></div>`;
+            el.innerHTML = `<div class="star" aria-label="${__(':x× multiplier', { x: cell.v })}"><img src="${theme.stars?.[starTier(cell.v, theme.tiers ?? undefined)] ?? ''}" alt="" draggable="false"><b>${cell.v}×</b></div>`;
         } else if (cell.s === SCATTER) {
             // The basket says what it is, like the stars show their value; the word is text, so it stays crisp at any size.
             const box = document.createElement('div');
@@ -983,11 +985,11 @@ export function startSlot(cfg) {
         clearInterval(tumbleIdle);
         tumble.closest('.tumble')?.classList.toggle('lit', units > 0n);
         if (units <= 0n) {
-            tumbleLabel.textContent = 'TUMBLE WIN';
+            tumbleLabel.textContent = __('TUMBLE WIN');
             tumble.textContent = '';
             return;
         }
-        tumbleLabel.textContent = 'TUMBLE WIN';
+        tumbleLabel.textContent = __('TUMBLE WIN');
         if (state.quick) tumble.textContent = shown(units);
         else rollTo(tumble, toUnits(tumble.textContent.replace(/,/g, '')) ?? 0n, units, false);
     }
@@ -997,10 +999,10 @@ export function startSlot(cfg) {
         clearInterval(tumbleIdle);
         const r = cfg.rules ?? {};
         const lines = [
-            r.max_win ? ['WIN UP TO', `${Number(r.max_win).toLocaleString('en')}×`] : null,
-            r.free_spins ? [`${r.free_spins.trigger_scatters} SCATTERS PAY`, `${r.free_spins.awarded} FREE SPINS`] : null,
+            r.max_win ? [__('WIN UP TO'), `${Number(r.max_win).toLocaleString('en')}×`] : null,
+            r.free_spins ? [__(':count SCATTERS PAY', { count: r.free_spins.trigger_scatters }), __(':count FREE SPINS', { count: r.free_spins.awarded })] : null,
             ...(theme.text?.headlines ?? []),
-            canSuper ? [(theme.text?.superBuy ?? 'Super buy').toUpperCase(), `STARTS AT ×${r.free_spins?.super_buy_tide}`] : null,
+            canSuper ? [upper(theme.text?.superBuy ?? __('Super buy')), __('STARTS AT ×:x', { x: r.free_spins?.super_buy_tide })] : null,
         ].filter(Boolean);
         let i = 0;
         const show = () => {
@@ -1048,10 +1050,10 @@ export function startSlot(cfg) {
             sfx('fsStart');
             hostReact('free');
             // A super buy says what its multiplier starts at.
-            const head = p.tideStart ? `<p class="note"><strong>${theme.text?.tideName ?? 'The multiplier'} starts at ×${p.tideStart}</strong></p>` : '';
+            const head = p.tideStart ? `<p class="note"><strong>${__(':name starts at ×:x', { name: theme.text?.tideName ?? __('The multiplier'), x: p.tideStart })}</strong></p>` : '';
             await dialog(plaque('free-spins', `<div class="huge">${base.awarded}</div>${head}
-                <p class="note">${theme.text?.freeSpins ?? 'Sugar stars land in free spins and multiply every winning spin.'}</p>`), {
-                button: 'Start', cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo || REPLAY ? 2500 : 0,
+                <p class="note">${theme.text?.freeSpins ?? __('Sugar stars land in free spins and multiply every winning spin.')}</p>`), {
+                button: __('Start'), cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo || REPLAY ? 2500 : 0,
             });
             document.body.classList.add('free');
             sound.music?.intensity?.(1);
@@ -1074,8 +1076,8 @@ export function startSlot(cfg) {
             // A theme may close the free spins with its own moment (Tutti Frutti: a kiss to the player).
             await kit?.freeSpinsEnd?.(p);
             sfx('fsEnd');
-            await dialog(plaque('total-win', `<div class="huge">${shown(fsWin)}</div><p class="note">${free.length} free spins</p>`),
-                { button: 'Collect', cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo || REPLAY ? 2500 : 0 });
+            await dialog(plaque('total-win', `<div class="huge">${shown(fsWin)}</div><p class="note">${__(':count free spins', { count: free.length })}</p>`),
+                { button: __('Collect'), cls: 'plaque', rays: true, autoMs: state.auto > 0 || state.turbo || REPLAY ? 2500 : 0 });
             document.body.classList.remove('free');
             sound.music?.intensity?.(0);
             $('fs-hud').hidden = true;
@@ -1091,7 +1093,33 @@ export function startSlot(cfg) {
         $('fs-hud').hidden = false;
         $('fs-count').textContent = `${Math.min(n, of)} / ${of}`;
         $("fs-win").textContent = shown(win);
+        fitHud();
     }
+
+    /**
+     * The free-spins counter is one line across the top: wider than the screen (a longer word in
+     * the player's language, on a narrow phone), its text shrinks until it fits. Not in a layout's
+     * dock, where its parts are stacked.
+     */
+    function fitHud() {
+        const el = $('fs-hud');
+        el.style.fontSize = '';
+        if (el.hidden || el.closest('.fs-dock')) return;
+        const room = document.documentElement.clientWidth;
+        const full = parseFloat(getComputedStyle(el).fontSize);
+        // Centred, it loses width at both ends; held at one side, at the other: measure again.
+        for (let pass = 0; pass < 3 && room; pass++) {
+            const r = el.getBoundingClientRect();
+            const over = Math.max(0, -r.left) + Math.max(0, r.right - room);
+            if (over <= 0.5) return;
+            const s = getComputedStyle(el);
+            const frame = parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderRightWidth);
+            const text = Math.max(1, r.width - frame);
+            const size = Math.max(full * 0.6, parseFloat(s.fontSize) * ((text - over - 1) / text));
+            el.style.fontSize = `${size.toFixed(2)}px`;
+        }
+    }
+    window.addEventListener('resize', fitHud);
 
     /** A dialog on the chocolate plaque, under a banner (theme.banners). */
     function plaque(banner, inner) {
@@ -1103,7 +1131,7 @@ export function startSlot(cfg) {
         sfx('big', tier);
         hostReact('big');
         const banner = theme.banners?.[`${tier}-win`];
-        await dialog(`${banner ? `<img class="banner" src="${banner}" alt="${TIERS[tier]}">` : `<p class="kicker">${TIERS[tier]}</p>`}<div class="huge count">0.00</div>`, {
+        await dialog(`${banner ? `<img class="banner" src="${banner}" alt="${tierWords(tier)}">` : `<p class="kicker">${tierWords(tier)}</p>`}<div class="huge count">0.00</div>`, {
             autoMs: 4200,
             cls: 'celebrate',
             rays: true,
@@ -1275,12 +1303,12 @@ export function startSlot(cfg) {
         }
         const amount = stake(state.bet, mode, COSTS);
         if (!REPLAY && state.balance !== null && toUnits(state.balance) < toUnits(amount)) {
-            toast('Not enough balance for this bet.');
+            toast(__('Not enough balance for this bet.'));
             stopAuto();
             return;
         }
         if (!REPLAY && !affordable(state.bet, mode, state.limits, COSTS)) {
-            toast('This bet is over the maximum stake.');
+            toast(__('This bet is over the maximum stake.'));
             stopAuto();
             return;
         }
@@ -1360,11 +1388,11 @@ export function startSlot(cfg) {
 
     function errorText(code) {
         return ({
-            insufficient_funds: 'Not enough balance for this bet.',
-            timeout: 'The casino did not answer. Your balance is unchanged unless the bet appears in your history.',
-            not_connected: 'Not connected to the casino yet.',
-            unknown: 'Something went wrong. Please check your balance and bet history.',
-        })[code] ?? `The bet was not placed (${code || 'unknown error'}).`;
+            insufficient_funds: __('Not enough balance for this bet.'),
+            timeout: __('The casino did not answer. Your balance is unchanged unless the bet appears in your history.'),
+            not_connected: __('Not connected to the casino yet.'),
+            unknown: __('Something went wrong. Please check your balance and bet history.'),
+        })[code] ?? __('The bet was not placed (:code).', { code: code || __('unknown error') });
     }
 
     /** The player hurries the spin along: the rest plays fast, and her bees go at once. */
@@ -1397,7 +1425,7 @@ export function startSlot(cfg) {
         if (state.busy) closeBets();
         $('spin-btn').disabled = !connected || (state.busy && state.quick);
         $('spin-btn').classList.toggle('busy', state.busy);
-        $('spin-btn').setAttribute('aria-label', state.busy ? 'Skip' : 'Spin');
+        $('spin-btn').setAttribute('aria-label', state.busy ? __('Skip') : __('Spin'));
         $('auto-count').textContent = state.auto > 0 ? String(state.auto) : '';
         $('auto-btn').setAttribute('aria-pressed', String(state.auto > 0));
         $('auto-btn').disabled = !connected || cfg.config.autoplay === false || (state.busy && state.auto === 0);
@@ -1415,7 +1443,7 @@ export function startSlot(cfg) {
             $(`${mode}-cost`).textContent = shown(stake(state.bet, mode, COSTS));
             const fits = affordable(state.bet, mode, state.limits, COSTS);
             $(`${mode}-btn`).disabled = !connected || state.busy || state.ante || !fits;
-            const reason = state.ante ? 'Switch the ante bet off to buy.' : (!fits ? 'Above your maximum stake: lower the bet to buy.' : '');
+            const reason = state.ante ? __('Switch the ante bet off to buy.') : (!fits ? __('Above your maximum stake: lower the bet to buy.') : '');
             $(`${mode}-btn`).title = reason;
             $(`${mode}-note`).textContent = reason;
             $(`${mode}-note`).hidden = !reason;
@@ -1510,9 +1538,11 @@ export function startSlot(cfg) {
         const cost = stake(state.bet, mode, COSTS);
         const price = (Number(COSTS[mode]) / 100).toLocaleString('en');
         const start = mode === 'super' && cfg.rules?.free_spins?.super_buy_tide
-            ? `<p class="note"><strong>${theme.text?.tideName ?? 'The multiplier'} starts at ×${cfg.rules.free_spins.super_buy_tide}</strong></p>` : '';
+            ? `<p class="note"><strong>${__(':name starts at ×:x', { name: theme.text?.tideName ?? __('The multiplier'), x: cfg.rules.free_spins.super_buy_tide })}</strong></p>` : '';
         const ok = await dialog(plaque('free-spins', `<div class="huge">${cfg.rules?.free_spins?.awarded ?? 10}</div>${start}
-            <p class="note">for <strong>${shown(cost)} ${state.currency}</strong> (${price}× your bet of ${shown(state.bet)})</p>`), { button: 'Buy', cancel: 'Cancel', cls: 'plaque' });
+            <p class="note">${__('for <strong>:cost :currency</strong> (:x× your bet of :bet)', { cost: shown(cost), currency: state.currency, x: price, bet: shown(state.bet) })}</p>`), {
+            button: __('Buy'), cancel: __('Cancel'), cls: 'plaque',
+        });
         if (ok === '1') spin(mode);
     }
 
@@ -1522,9 +1552,9 @@ export function startSlot(cfg) {
             return;
         }
         let stopOnFeature = state.autoStopOnFeature;
-        const pick = await dialog(`<p class="kicker">Autoplay</p><div class="choices">${[10, 25, 50, 100].map((n) => `<button class="choice" data-v="${n}">${n}</button>`).join('')}</div>
-            <label class="check"><input type="checkbox" id="auto-stop" ${stopOnFeature ? 'checked' : ''}> Stop when free spins start</label>`, {
-            cancel: 'Cancel',
+        const pick = await dialog(`<p class="kicker">${__('Autoplay')}</p><div class="choices">${[10, 25, 50, 100].map((n) => `<button class="choice" data-v="${n}">${n}</button>`).join('')}</div>
+            <label class="check"><input type="checkbox" id="auto-stop" ${stopOnFeature ? 'checked' : ''}> ${__('Stop when free spins start')}</label>`, {
+            cancel: __('Cancel'),
             onOpen(el) {
                 el.querySelector('#auto-stop').addEventListener('change', (e) => { stopOnFeature = e.target.checked; });
             },
@@ -1564,34 +1594,34 @@ export function startSlot(cfg) {
 
     /** "How to play": the controls every slot has, around the game's own line on what wins. */
     function playSteps(win) {
-        return `<section><h3>${infoIcon('🎯')} How to play</h3>
+        return `<section><h3>${infoIcon('🎯')} ${__('How to play')}</h3>
             <ol class="steps">
-                <li><strong>Set your bet</strong> with − and +, or tap <strong>BET</strong> to choose it from the list.</li>
-                <li><strong>Spin</strong> with the spin button or the space bar.</li>
+                <li>${__('<strong>Set your bet</strong> with − and +, or tap <strong>BET</strong> to choose it from the list.')}</li>
+                <li>${__('<strong>Spin</strong> with the spin button or the space bar.')}</li>
                 <li>${win}</li>
-                <li><strong>Turbo</strong> (⚡) plays faster. <strong>Autoplay</strong> plays 10, 25, 50 or 100 spins in a row and can stop when free spins are triggered; press it again to stop at any time. Tap the ${LINES ? 'reels' : 'grid'} during a spin to show its result at once.</li>
-                <li>Where your casino offers it, the <strong>history</strong> button lists your recent bets and their results.</li>
+                <li>${__('<strong>Turbo</strong> (⚡) plays faster.')} ${__('<strong>Autoplay</strong> plays 10, 25, 50 or 100 spins in a row and can stop when free spins are triggered; press it again to stop at any time.')} ${LINES ? __('Tap the reels during a spin to show its result at once.') : __('Tap the grid during a spin to show its result at once.')}</li>
+                <li>${__('Where your casino offers it, the <strong>history</strong> button lists your recent bets and their results.')}</li>
             </ol></section>`;
     }
 
     /** "Game rules" (max win, RTP, settlement, malfunction) and "Provably fair": the same in every slot. */
     function infoClosing(r, cur) {
         const f = state.fairness;
-        return `<section><h3>${infoIcon('ℹ️')} Game rules</h3>
+        return `<section><h3>${infoIcon('ℹ️')} ${__('Game rules')}</h3>
             <ul class="rules-list">
-                <li>Maximum win: <strong>${Number(r.max_win).toLocaleString('en')}× your bet</strong> per round, free spins included. When it is reached, the round ends at once and any remaining free spins are forfeited.</li>
-                ${state.limits?.max_win ? `<li>Your casino pays at most <strong>${shown(state.limits.max_win)}${cur}</strong> per bet.</li>` : ''}
-                <li>The theoretical return to player (RTP) of this game is <strong>${(Number(r.rtp) * 100).toFixed(2)}%</strong>. RTP is a long-term average over many millions of spins; the result of any single session can be well above or below it.</li>
+                <li>${__('Maximum win: <strong>:x× your bet</strong> per round, free spins included. When it is reached, the round ends at once and any remaining free spins are forfeited.', { x: Number(r.max_win).toLocaleString('en') })}</li>
+                ${state.limits?.max_win ? `<li>${__('Your casino pays at most <strong>:amount:cur</strong> per bet.', { amount: shown(state.limits.max_win), cur })}</li>` : ''}
+                <li>${__('The theoretical return to player (RTP) of this game is <strong>:rtp%</strong>. RTP is a long-term average over many millions of spins; the result of any single session can be well above or below it.', { rtp: (Number(r.rtp) * 100).toFixed(2) })}</li>
                 ${theme.text?.volatility ? `<li>${theme.text.volatility}</li>` : ''}
-                <li>Every bet is settled on the game server the moment you spin; the animation only shows the result.</li>
-                <li>A bet is played only once your casino has accepted its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.</li>
-                <li>If a win cannot be paid to your casino account at once, it is sent again automatically.</li>
-                <li>If the screen ever differs from the server’s record, the server’s record applies.</li>
+                <li>${__('Every bet is settled on the game server the moment you spin; the animation only shows the result.')}</li>
+                <li>${__('A bet is played only once your casino has accepted its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.')}</li>
+                <li>${__('If a win cannot be paid to your casino account at once, it is sent again automatically.')}</li>
+                <li>${__('If the screen ever differs from the server’s record, the server’s record applies.')}</li>
             </ul></section>
 
-            <section><h3>${infoIcon('🔒')} Provably fair</h3>
-            <p class="note">${LINES ? 'Every spin and free spin' : 'Every spin, tumble and free spin'} is drawn from your seed pair before anything moves. Rotate your seeds to reveal the server seed, then verify any bet at ${cfg.verifyUrl}.</p>
-            ${f ? `<p class="mono">Last bet: server seed hash ${f.server_seed_hash} · client seed ${f.client_seed} · nonce ${f.nonce}</p>` : ''}</section>`;
+            <section><h3>${infoIcon('🔒')} ${__('Provably fair')}</h3>
+            <p class="note">${LINES ? __('Every spin and free spin is drawn from your seed pair before anything moves.') : __('Every spin, tumble and free spin is drawn from your seed pair before anything moves.')} ${__('Rotate your seeds to reveal the server seed, then verify any bet at :url.', { url: cfg.verifyUrl })}</p>
+            ${f ? `<p class="mono">${__('Last bet: server seed hash :hash · client seed :seed · nonce :nonce', { hash: f.server_seed_hash, seed: f.client_seed, nonce: f.nonce })}</p>` : ''}</section>`;
     }
 
     /**
@@ -1608,75 +1638,75 @@ export function startSlot(cfg) {
         const tiers = Object.keys(r.paytable?.[0]?.pays ?? {});
         const fewest = parseInt(tiers[0], 10) || 8;
         const rank = (i) => (i === 0 ? 'rank-top' : i < 4 ? 'rank-high' : 'rank-low');
-        const payRows = (r.paytable ?? []).map((p, i) => `<tr class="${rank(i)}"><td class="sym-cell"><img src="${theme.symbols[p.symbol]?.img}" alt=""><span>${p.name}</span></td>
+        const payRows = (r.paytable ?? []).map((p, i) => `<tr class="${rank(i)}"><td class="sym-cell"><img src="${theme.symbols[p.symbol]?.img}" alt=""><span>${theme.symbols[p.symbol]?.name ?? p.name}</span></td>
             ${tiers.map((t) => `<td>${amount(p.pays[t])}</td>`).join('')}</tr>`).join('');
 
         // Scatters: the pay from each count (the highest is "or more"), and the free spins they award.
         const fs = r.free_spins ?? {};
         const counts = Object.keys(r.scatter_pays ?? {}).map(Number).sort((x, y) => x - y);
         const most = counts[counts.length - 1];
-        const scatterRows = counts.map((c) => `<tr><td>${c === most ? `${c} or more` : c} scatters</td><td>${amount(r.scatter_pays[c])}${cur}</td>
-            <td>${c >= fs.trigger_scatters ? `${fs.awarded} free spins` : '—'}</td></tr>`).join('');
+        const scatterRows = counts.map((c) => `<tr><td>${c === most ? __(':count or more scatters', { count: c }) : __(':count scatters', { count: c })}</td><td>${amount(r.scatter_pays[c])}${cur}</td>
+            <td>${c >= fs.trigger_scatters ? __(':count free spins', { count: fs.awarded }) : '—'}</td></tr>`).join('');
 
         const multipliers = (theme.text?.multipliers ?? [
-            'Multiplier symbols land in free spins with a value from {multMin}× to {multMax}×.',
-            'When a free spin’s tumbling sequence ends with a win, the values of all multipliers on the grid are added together and multiply that spin’s win.',
+            __('Multiplier symbols land in free spins with a value from {multMin}× to {multMax}×.'),
+            __('When a free spin’s tumbling sequence ends with a win, the values of all multipliers on the grid are added together and multiply that spin’s win.'),
         ]).map(fill);
         // A bought spin's scatters: from the game's own table (its fewest and most).
         const bought = r.ranges?.buy_scatters ?? [fs.trigger_scatters, most];
         const anteX = Number(COSTS.ante ?? 125n) / 100;
         // "The Eclipse" mid-sentence: "with the Eclipse already at ×10".
-        const tide = (theme.text?.tideName ?? 'The multiplier').replace(/^The /, 'the ');
+        const tide = (theme.text?.tideName ?? __('The multiplier')).replace(/^The /, 'the ');
         const buyX = Number(COSTS.buy) / 100;
         const superX = canSuper ? Number(COSTS.super) / 100 : 0;
 
         dialog(`<div class="info">
             <h2>${cfg.gameName}</h2>
-            <p class="lead">${r.grid?.columns}×${r.grid?.rows} grid · pays anywhere · tumble · wins up to ${Number(r.max_win).toLocaleString('en')}× your bet</p>
+            <p class="lead">${__(':cols×:rows grid · pays anywhere · tumble · wins up to :max× your bet', { cols: r.grid?.columns, rows: r.grid?.rows, max: Number(r.max_win).toLocaleString('en') })}</p>
 
-            ${theme.text?.overview ? `<section><h3>${infoIcon('📜')} Game overview</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
+            ${theme.text?.overview ? `<section><h3>${infoIcon('📜')} ${__('Game overview')}</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
 
-            ${playSteps(`<strong>Win</strong> with ${fewest} or more identical symbols anywhere on the grid. They don’t need to be next to each other or on a line.`)}
+            ${playSteps(__('<strong>Win</strong> with :count or more identical symbols anywhere on the grid. They don’t need to be next to each other or on a line.', { count: fewest }))}
 
-            <section><h3>${infoIcon('💰')} Paytable</h3>
-            <p class="note">Wins at your bet of ${shown(state.bet)}${cur}, by how many identical symbols are on the grid when a spin or tumble stops.</p>
-            <table class="pays lines-pays"><thead><tr><th>Symbol</th>${tiers.map((t) => `<th>${t.replace('-', '–')}</th>`).join('')}</tr></thead><tbody>${payRows}</tbody></table></section>
+            <section><h3>${infoIcon('💰')} ${__('Paytable')}</h3>
+            <p class="note">${__('Wins at your bet of :bet:cur, by how many identical symbols are on the grid when a spin or tumble stops.', { bet: shown(state.bet), cur })}</p>
+            <table class="pays lines-pays"><thead><tr><th>${__('Symbol')}</th>${tiers.map((t) => `<th>${t.replace('-', '–')}</th>`).join('')}</tr></thead><tbody>${payRows}</tbody></table></section>
 
-            <section><h3>${infoIcon('🌀')} Tumble feature</h3>
+            <section><h3>${infoIcon('🌀')} ${__('Tumble feature')}</h3>
             <ul class="rules-list">
-                <li>After every spin, winning symbols are paid and removed from the grid.</li>
-                <li>The remaining symbols fall to the bottom and new symbols drop in from above to fill the gaps.</li>
-                <li>Tumbling continues for as long as new wins appear, with no limit on the number of tumbles. The wins of all tumbles are added together and paid when the sequence ends.</li>
+                <li>${__('After every spin, winning symbols are paid and removed from the grid.')}</li>
+                <li>${__('The remaining symbols fall to the bottom and new symbols drop in from above to fill the gaps.')}</li>
+                <li>${__('Tumbling continues for as long as new wins appear, with no limit on the number of tumbles. The wins of all tumbles are added together and paid when the sequence ends.')}</li>
             </ul></section>
 
-            <section><h3>${infoIcon('✖️')} ${theme.text?.multiplierTitle ?? 'Multipliers'}</h3>
+            <section><h3>${infoIcon('✖️')} ${theme.text?.multiplierTitle ?? __('Multipliers')}</h3>
             <ul class="rules-list">${multipliers.map((line) => `<li>${line}</li>`).join('')}</ul></section>
 
-            <section><h3>${infoIcon('🎁')} Free spins</h3>
+            <section><h3>${infoIcon('🎁')} ${__('Free spins')}</h3>
             <div class="scatter-row"><img src="${theme.symbols.S?.img ?? ''}" alt="">
-            <table class="pays"><thead><tr><th>Anywhere on the grid</th><th>Pays</th><th>Awards</th></tr></thead><tbody>${scatterRows}</tbody></table></div>
+            <table class="pays"><thead><tr><th>${__('Anywhere on the grid')}</th><th>${__('Pays')}</th><th>${__('Awards')}</th></tr></thead><tbody>${scatterRows}</tbody></table></div>
             <ul class="rules-list">
-                <li>Scatters are counted when a spin’s tumbling sequence ends. <strong>${fs.trigger_scatters} or more</strong> award <strong>${fs.awarded} free spins</strong> and pay the amount in the table. Scatter pays are never multiplied.</li>
-                <li>${fs.retrigger_scatters} or more scatters during free spins award <strong>${fs.retrigger_awarded} more spins</strong>, up to ${fs.max} free spins in total.</li>
-                <li>Free spins are played at the bet of the spin that triggered them, at no cost.</li>
+                <li>${__('Scatters are counted when a spin’s tumbling sequence ends. <strong>:count or more</strong> award <strong>:awarded free spins</strong> and pay the amount in the table. Scatter pays are never multiplied.', { count: fs.trigger_scatters, awarded: fs.awarded })}</li>
+                <li>${__(':count or more scatters during free spins award <strong>:more more spins</strong>, up to :max free spins in total.', { count: fs.retrigger_scatters, more: fs.retrigger_awarded, max: fs.max })}</li>
+                <li>${__('Free spins are played at the bet of the spin that triggered them, at no cost.')}</li>
             </ul></section>
 
-            ${features.ante ? `<section><h3>${infoIcon('➕')} Ante bet</h3>
+            ${features.ante ? `<section><h3>${infoIcon('➕')} ${__('Ante bet')}</h3>
             <ul class="rules-list">
-                <li>Switch the <strong>ante bet</strong> on to stake ${anteX.toLocaleString('en')}× your bet on every spin. Free spins are then triggered ${theme.text?.anteOften ?? 'about 1.75× as often'}.</li>
-                <li>Wins are still paid on your bet, as shown in the paytable.</li>
-                ${features.buy ? '<li>Free spins can’t be bought while the ante bet is on.</li>' : ''}
+                <li>${__('Switch the <strong>ante bet</strong> on to stake :x× your bet on every spin. Free spins are then triggered :often.', { x: anteX.toLocaleString('en'), often: theme.text?.anteOften ?? __('about 1.75× as often') })}</li>
+                <li>${__('Wins are still paid on your bet, as shown in the paytable.')}</li>
+                ${features.buy ? `<li>${__('Free spins can’t be bought while the ante bet is on.')}</li>` : ''}
             </ul></section>` : ''}
 
-            ${features.buy ? `<section><h3>${infoIcon('🛒')} Buy free spins</h3>
+            ${features.buy ? `<section><h3>${infoIcon('🛒')} ${__('Buy free spins')}</h3>
             <ul class="rules-list">
-                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${amount(buyX)}${cur}</strong> (${buyX.toLocaleString('en')}× your bet). The bought spin always lands ${bought[0]} to ${bought[1]} scatters, so it awards ${fs.awarded} free spins and pays the scatter win.</li>
-                ${canSuper ? `<li><strong>${theme.text?.superBuy ?? 'Super buy'}</strong> costs <strong>${amount(superX)}${cur}</strong> (${superX.toLocaleString('en')}× your bet) and starts the free spins with ${tide} already at <strong>×${fs.super_buy_tide}</strong>.</li>` : ''}
-                <li>A feature can be bought only while its price is within your maximum stake.</li>
+                <li>${__('<strong>Buy free spins</strong> starts the feature at once for <strong>:amount:cur</strong> (:x× your bet). The bought spin always lands :min to :max scatters, so it awards :count free spins and pays the scatter win.', { amount: amount(buyX), cur, x: buyX.toLocaleString('en'), min: bought[0], max: bought[1], count: fs.awarded })}</li>
+                ${canSuper ? `<li>${__('<strong>:name</strong> costs <strong>:amount:cur</strong> (:x× your bet) and starts the free spins with :tide already at <strong>×:start</strong>.', { name: theme.text?.superBuy ?? __('Super buy'), amount: amount(superX), cur, x: superX.toLocaleString('en'), tide, start: fs.super_buy_tide })}</li>` : ''}
+                <li>${__('A feature can be bought only while its price is within your maximum stake.')}</li>
             </ul></section>` : ''}
 
             ${infoClosing(r, cur)}
-        </div>`, { button: 'Close', cls: 'wide info' });
+        </div>`, { button: __('Close'), cls: 'wide info' });
     }
 
     /**
@@ -1694,17 +1724,20 @@ export function startSlot(cfg) {
         const nameOf = (symbol) => theme.symbols[symbol]?.name ?? symbol;
         const counts = [...new Set((r.paytable ?? []).flatMap((p) => Object.keys(p.pays)))].sort((a, b) => b - a);
         const rank = (i) => (i === 0 ? 'rank-top' : i < 4 ? 'rank-high' : 'rank-low');
-        const rows = (r.paytable ?? []).map((p, i) => `<tr class="${rank(i)}"><td class="sym-cell"><img src="${theme.symbols[p.symbol]?.img}" alt=""><span>${p.name}</span></td>
+        const rows = (r.paytable ?? []).map((p, i) => `<tr class="${rank(i)}"><td class="sym-cell"><img src="${theme.symbols[p.symbol]?.img}" alt=""><span>${nameOf(p.symbol)}</span></td>
             ${counts.map((c) => `<td>${p.pays[c] ? money(p.pays[c]) : '<span class="dash">—</span>'}</td>`).join('')}</tr>`).join('');
         // From the game's own tables, not written into the words: which fruit pays from fewer in
         // a row (the peach, from 2), and how many cocktails a bought spin lands and so awards.
         const shortest = Math.min(...counts.map(Number));
         const early = (r.paytable ?? []).filter((p) => p.pays[shortest]);
         const usual = Math.min(...(r.paytable ?? []).filter((p) => !p.pays[shortest]).flatMap((p) => Object.keys(p.pays).map(Number)));
-        const earlyNames = early.map((p) => `the ${p.name.toLowerCase()}`).join(' and ');
+        const earlyNames = early.map((p) => __('the :fruit', { fruit: nameOf(p.symbol).toLocaleLowerCase(locale()) })).join(__(' and '));
+        const fruits = `${upper(earlyNames.charAt(0))}${earlyNames.slice(1)}`;
         const fromNote = early.length && Number.isFinite(usual)
-            ? `${earlyNames.charAt(0).toUpperCase()}${earlyNames.slice(1)} ${early.length === 1 ? 'pays' : 'pay'} from ${shortest} in a row; every other fruit pays from ${usual}.`
-            : `Every fruit pays from ${shortest} in a row.`;
+            ? (early.length === 1
+                ? __(':fruits pays from :count in a row; every other fruit pays from :usual.', { fruits, count: shortest, usual })
+                : __(':fruits pay from :count in a row; every other fruit pays from :usual.', { fruits, count: shortest, usual }))
+            : __('Every fruit pays from :count in a row.', { count: shortest });
         const bought = r.ranges?.buy_scatters ?? [r.free_spins?.trigger_scatters, r.free_spins?.trigger_scatters];
         const awardedFor = (count) => r.free_spins?.awarded_by_count?.[count] ?? r.free_spins?.awarded;
 
@@ -1720,7 +1753,7 @@ export function startSlot(cfg) {
             }
             const points = rows.map((row, col) => `${col * 10 + 5},${row * 10 + 5}`).join(' ');
             return `<figure class="line-card"><span class="line-no" style="background: ${colour}">${i + 1}</span>
-                <svg viewBox="0 0 ${COLS * 10} ${ROWS * 10}" aria-label="Line ${i + 1}">${cells.join('')}
+                <svg viewBox="0 0 ${COLS * 10} ${ROWS * 10}" aria-label="${__('Line :n', { n: i + 1 })}">${cells.join('')}
                 <polyline points="${points}" style="stroke: ${colour}"/></svg></figure>`;
         };
 
@@ -1752,70 +1785,70 @@ export function startSlot(cfg) {
 
         const multis = (r.wilds?.base_game ?? []).filter((v) => v > 1);
         const kissCards = [1, ...multis].map((v) => `<figure class="kiss-card"><img src="${theme.wilds?.[v] ?? ''}" alt=""><figcaption>${v > 1 ? `Wild ×${v}` : 'Wild'}</figcaption></figure>`).join('');
-        const scatterRows = Object.entries(r.scatter_pays ?? {}).map(([c, x]) => `<tr><td>${c} cocktails</td><td>${money(x)}${cur}</td><td>${r.free_spins?.awarded_by_count?.[c] ?? '—'} free spins</td></tr>`).join('');
+        const scatterRows = Object.entries(r.scatter_pays ?? {}).map(([c, x]) => `<tr><td>${__(':count cocktails', { count: c })}</td><td>${money(x)}${cur}</td><td>${__(':count free spins', { count: r.free_spins?.awarded_by_count?.[c] ?? '—' })}</td></tr>`).join('');
         const icon = infoIcon;
 
         dialog(`<div class="info">
             <h2>${cfg.gameName}</h2>
-            <p class="lead">${n} lines · ${r.grid?.columns} reels · ${r.grid?.rows} rows · wins up to ${Number(r.max_win).toLocaleString('en')}× your bet</p>
+            <p class="lead">${__(':lines lines · :cols reels · :rows rows · wins up to :max× your bet', { lines: n, cols: r.grid?.columns, rows: r.grid?.rows, max: Number(r.max_win).toLocaleString('en') })}</p>
 
-            ${theme.text?.overview ? `<section><h3>${icon('📜')} Game overview</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
+            ${theme.text?.overview ? `<section><h3>${icon('📜')} ${__('Game overview')}</h3><p>${fill(theme.text.overview)}</p></section>` : ''}
 
-            ${playSteps(`<strong>Win</strong> with identical fruits on a line, starting on the leftmost reel. Your bet covers all ${n} lines, and each line plays 1/${n} of it. Every winning line lights up in its colour, with its number lit on both sides of the frame.`)}
+            ${playSteps(__('<strong>Win</strong> with identical fruits on a line, starting on the leftmost reel. Your bet covers all :count lines, and each line plays 1/:count of it. Every winning line lights up in its colour, with its number lit on both sides of the frame.', { count: n }))}
 
-            <section><h3>${icon('🍑')} Paytable</h3>
-            <p class="note">Line wins at your bet of ${shown(state.bet)}${cur}, for identical fruits side by side from the leftmost reel. ${fromNote}</p>
-            <table class="pays lines-pays"><thead><tr><th>Fruit</th>${counts.map((c) => `<th>${c} in a row</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></section>
+            <section><h3>${icon('🍑')} ${__('Paytable')}</h3>
+            <p class="note">${__('Line wins at your bet of :bet:cur, for identical fruits side by side from the leftmost reel.', { bet: shown(state.bet), cur })} ${fromNote}</p>
+            <table class="pays lines-pays"><thead><tr><th>${__('Fruit')}</th>${counts.map((c) => `<th>${__(':count in a row', { count: c })}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></section>
 
-            <section><h3>${icon('〰️')} The ${n} paylines</h3>
-            <p class="note">All ${n} lines are played on every spin. Each line runs from the leftmost reel to the rightmost through the positions shown; its number and colour match those on the frame.</p>
+            <section><h3>${icon('〰️')} ${__('The :count paylines', { count: n })}</h3>
+            <p class="note">${__('All :count lines are played on every spin. Each line runs from the leftmost reel to the rightmost through the positions shown; its number and colour match those on the frame.', { count: n })}</p>
             <div class="line-cards">${LINES.map(lineCard).join('')}</div></section>
 
-            <section><h3>${icon('✨')} Line wins</h3>
+            <section><h3>${icon('✨')} ${__('Line wins')}</h3>
             <ul class="rules-list">
-                <li>Fruits must be on adjacent reels of a line, <strong>starting on the leftmost reel</strong>. A run that starts on the second reel does not pay.</li>
-                <li>Only the highest win on each line is paid: <strong>4 in a row pays the 4</strong>, not the 3 as well.</li>
-                <li>Wins on different lines are <strong>added together</strong>, and a cocktail win is added to them.</li>
+                <li>${__('Fruits must be on adjacent reels of a line, <strong>starting on the leftmost reel</strong>. A run that starts on the second reel does not pay.')}</li>
+                <li>${__('Only the highest win on each line is paid: <strong>4 in a row pays the 4</strong>, not the 3 as well.')}</li>
+                <li>${__('Wins on different lines are <strong>added together</strong>, and a cocktail win is added to them.')}</li>
             </ul>
             <div class="examples">
-                <figure>${ex1}<figcaption>Example: 3 peaches on line 1 pay <strong>${a3 ? money(a3) : '—'}${cur}</strong>.</figcaption></figure>
-                <figure>${ex2}<figcaption>Example: a kiss substitutes for a pineapple, so line 1 holds 4 pineapples. Its kisses carry ×2 and ×3, which add up to ×5: ${b4 ? `${money(b4)} × 5 = <strong>${money(Number(b4) * 5)}${cur}</strong>` : '×5'}.</figcaption></figure>
+                <figure>${ex1}<figcaption>${__('Example: 3 peaches on line 1 pay <strong>:amount:cur</strong>.', { amount: a3 ? money(a3) : '—', cur })}</figcaption></figure>
+                <figure>${ex2}<figcaption>${__('Example: a kiss substitutes for a pineapple, so line 1 holds 4 pineapples. Its kisses carry ×2 and ×3, which add up to ×5: :sum.', { sum: b4 ? `${money(b4)} × 5 = <strong>${money(Number(b4) * 5)}${cur}</strong>` : '×5' })}</figcaption></figure>
             </div></section>
 
-            <section><h3>${icon('💋')} Wild: the kiss</h3>
+            <section><h3>${icon('💋')} ${__('Wild: the kiss')}</h3>
             <div class="kiss-cards">${kissCards}</div>
             <ul class="rules-list">
-                <li>The kiss appears on reels 2 to 5 only and <strong>substitutes for every fruit</strong> on every line through it.</li>
-                <li>A kiss may carry a <strong>multiplier</strong> (${multis.map((v) => `×${v}`).join(', ')}). The multipliers of all kisses on a winning line are <strong>added together</strong> and multiply that line’s win.</li>
-                <li>The kiss does not substitute for the cocktail.</li>
+                <li>${__('The kiss appears on reels 2 to 5 only and <strong>substitutes for every fruit</strong> on every line through it.')}</li>
+                <li>${__('A kiss may carry a <strong>multiplier</strong> (:list). The multipliers of all kisses on a winning line are <strong>added together</strong> and multiply that line’s win.', { list: multis.map((v) => `×${v}`).join(', ') })}</li>
+                <li>${__('The kiss does not substitute for the cocktail.')}</li>
             </ul></section>
 
-            <section><h3>${icon('🍹')} Scatter: the cocktail and free spins</h3>
+            <section><h3>${icon('🍹')} ${__('Scatter: the cocktail and free spins')}</h3>
             <div class="scatter-row"><img src="${theme.symbols.S?.img ?? ''}" alt="">
-            <table class="pays"><thead><tr><th>Anywhere on the reels</th><th>Pays</th><th>Awards</th></tr></thead><tbody>${scatterRows}</tbody></table></div>
+            <table class="pays"><thead><tr><th>${__('Anywhere on the reels')}</th><th>${__('Pays')}</th><th>${__('Awards')}</th></tr></thead><tbody>${scatterRows}</tbody></table></div>
             <ul class="rules-list">
-                <li>Cocktails pay <strong>anywhere</strong> on the reels, not on lines, and their pay is never multiplied.</li>
-                <li>${r.free_spins?.retrigger_scatters} or more cocktails during free spins award <strong>${r.free_spins?.retrigger_awarded} more spins</strong>, up to ${r.free_spins?.max} free spins in total.</li>
-                <li>Free spins are played at the bet of the spin that triggered them, at no cost.</li>
+                <li>${__('Cocktails pay <strong>anywhere</strong> on the reels, not on lines, and their pay is never multiplied.')}</li>
+                <li>${__(':count or more cocktails during free spins award <strong>:more more spins</strong>, up to :max free spins in total.', { count: r.free_spins?.retrigger_scatters, more: r.free_spins?.retrigger_awarded, max: r.free_spins?.max })}</li>
+                <li>${__('Free spins are played at the bet of the spin that triggered them, at no cost.')}</li>
             </ul></section>
 
-            <section><h3>${icon('💗')} Amore multiplier</h3>
+            <section><h3>${icon('💗')} ${__('Amore multiplier')}</h3>
             <ul class="rules-list">
-                <li>During free spins the <strong>Amore</strong> multiplier starts at <strong>×1</strong>. Every kiss that lands adds <strong>1</strong> to it, before that spin is paid.</li>
-                <li>Amore multiplies <strong>every line win</strong> until the free spins end. Cocktail pays are not multiplied.</li>
-                <li>Example: three kisses in the first free spins raise Amore to ×4, so a line paying 2.00 pays 8.00. A kiss’s own multiplier also applies to its line.</li>
+                <li>${__('During free spins the <strong>Amore</strong> multiplier starts at <strong>×1</strong>. Every kiss that lands adds <strong>1</strong> to it, before that spin is paid.')}</li>
+                <li>${__('Amore multiplies <strong>every line win</strong> until the free spins end. Cocktail pays are not multiplied.')}</li>
+                <li>${__('Example: three kisses in the first free spins raise Amore to ×4, so a line paying 2.00 pays 8.00. A kiss’s own multiplier also applies to its line.')}</li>
             </ul></section>
 
-            ${features.buy ? `<section><h3>${icon('🛒')} Buy free spins</h3>
+            ${features.buy ? `<section><h3>${icon('🛒')} ${__('Buy free spins')}</h3>
             <ul class="rules-list">
-                <li><strong>Buy free spins</strong> starts the feature at once for <strong>${money(Number(COSTS.buy) / 100)}${cur}</strong> (${(Number(COSTS.buy) / 100).toLocaleString('en')}× your bet). The bought spin always lands ${bought[0]} to ${bought[1]} cocktails, so it awards ${awardedFor(bought[0])} to ${awardedFor(bought[1])} free spins.</li>
-                <li>A feature can be bought only while its price is within your maximum stake.</li>
+                <li>${__('<strong>Buy free spins</strong> starts the feature at once for <strong>:amount:cur</strong> (:x× your bet). The bought spin always lands :min to :max cocktails, so it awards :from to :to free spins.', { amount: money(Number(COSTS.buy) / 100), cur, x: (Number(COSTS.buy) / 100).toLocaleString('en'), min: bought[0], max: bought[1], from: awardedFor(bought[0]), to: awardedFor(bought[1]) })}</li>
+                <li>${__('A feature can be bought only while its price is within your maximum stake.')}</li>
             </ul></section>` : ''}
 
-            ${theme.girls ? `<section><h3>${icon('💃')} Your girls</h3><p>Before you play, choose your leading lady and her friend; change them between spins with the <strong>GIRLS</strong> button or by tapping either of them. Your leading lady blows the kisses and her friend celebrates your wins. <strong>The choice is cosmetic only and never affects the results.</strong></p></section>` : ''}
+            ${theme.girls ? `<section><h3>${icon('💃')} ${__('Your girls')}</h3><p>${__('Before you play, choose your leading lady and her friend; change them between spins with the <strong>GIRLS</strong> button or by tapping either of them. Your leading lady blows the kisses and her friend celebrates your wins. <strong>The choice is cosmetic only and never affects the results.</strong>')}</p></section>` : ''}
 
             ${infoClosing(r, cur)}
-        </div>`, { button: 'Close', cls: 'wide info' });
+        </div>`, { button: __('Close'), cls: 'wide info' });
     }
 
     // ---- Game history -----------------------------------------------------------------------------
@@ -1851,15 +1884,16 @@ export function startSlot(cfg) {
         const won = payout > 0n;
         const when = new Date(b.placed_at);
         const today = !Number.isNaN(when.getTime()) && when.toDateString() === new Date().toDateString();
-        const time = Number.isNaN(when.getTime()) ? '' : when.toLocaleString([], today
+        // Dates in the player's language; English keeps the browser's own format (en-GB, en-US…).
+        const time = Number.isNaN(when.getTime()) ? '' : when.toLocaleString(locale() === 'en' ? [] : locale(), today
             ? { hour: '2-digit', minute: '2-digit', second: '2-digit' }
             : { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         const tags = [
-            d.mode === 'ante' ? '<span class="tag">Ante</span>' : '',
-            d.mode === 'buy' ? '<span class="tag">Bought</span>' : d.mode === 'super' ? '<span class="tag">Super</span>' : '',
-            d.free_spins > 0 ? `<span class="tag fs">${Number(d.free_spins)} free spins</span>` : '',
-            d.max_win ? '<span class="tag max">Max win</span>' : '',
-            b.status === 'refunded' ? '<span class="tag">Refunded</span>' : '',
+            d.mode === 'ante' ? `<span class="tag">${__('Ante')}</span>` : '',
+            d.mode === 'buy' ? `<span class="tag">${__('Bought')}</span>` : d.mode === 'super' ? `<span class="tag">${__('Super')}</span>` : '',
+            d.free_spins > 0 ? `<span class="tag fs">${__(':count free spins', { count: Number(d.free_spins) })}</span>` : '',
+            d.max_win ? `<span class="tag max">${__('Max win')}</span>` : '',
+            b.status === 'refunded' ? `<span class="tag">${__('Refunded')}</span>` : '',
         ].join('');
         const times = d.win_x ?? b.multiplier;
         const f = b.fairness;
@@ -1869,27 +1903,27 @@ export function startSlot(cfg) {
                 <span class="h-win">${won ? shown(b.payout_amount) : '—'}${won && times ? `<small>×${esc(times)}</small>` : ''}</span>
             </summary>
             <dl>
-                <dt>Bet ID</dt><dd>${esc(b.bet_id)}</dd>
-                ${d.bet ? `<dt>Bet</dt><dd>${shown(d.bet)} ${esc(b.currency)}${d.mode && d.mode !== 'base' ? ` (${{ buy: 'bought free spins', super: 'super buy' }[d.mode] ?? 'ante'}: stake ${shown(b.amount)})` : ''}</dd>` : ''}
-                <dt>Win</dt><dd>${won ? `${shown(b.payout_amount)} ${esc(b.currency)}` : 'No win'}</dd>
-                ${f ? `<dt>Nonce</dt><dd>${esc(f.nonce)}</dd><dt>Client seed</dt><dd class="mono">${esc(f.client_seed)}</dd><dt>Server seed hash</dt><dd class="mono">${esc(f.server_seed_hash)}</dd>` : ''}
+                <dt>${__('Bet ID')}</dt><dd>${esc(b.bet_id)}</dd>
+                ${d.bet ? `<dt>${__('Bet')}</dt><dd>${shown(d.bet)} ${esc(b.currency)}${d.mode && d.mode !== 'base' ? ` (${__(':mode: stake :amount', { mode: { buy: __('bought free spins'), super: __('super buy') }[d.mode] ?? __('ante'), amount: shown(b.amount) })})` : ''}</dd>` : ''}
+                <dt>${__('Win')}</dt><dd>${won ? `${shown(b.payout_amount)} ${esc(b.currency)}` : __('No win')}</dd>
+                ${f ? `<dt>${__('Nonce')}</dt><dd>${esc(f.nonce)}</dd><dt>${__('Client seed')}</dt><dd class="mono">${esc(f.client_seed)}</dd><dt>${__('Server seed hash')}</dt><dd class="mono">${esc(f.server_seed_hash)}</dd>` : ''}
             </dl></details>`;
     }
 
     async function history() {
         sfx('click');
-        dialog(`<h2>Game history</h2>
-            <div class="hist-head"><span>Time</span><span>Bet</span><span>Win</span><span></span></div>
-            <div id="hist" class="hist"><p class="note">Loading your bets…</p></div>
-            <p class="hist-note">Your latest bets, newest first. Open a bet for its seeds: rotate your seeds to reveal the server seed and verify it at ${esc(cfg.verifyUrl)}.</p>`,
-        { button: 'Close', cls: 'wide history' });
+        dialog(`<h2>${__('Game history')}</h2>
+            <div class="hist-head"><span>${__('Time')}</span><span>${__('Bet')}</span><span>${__('Win')}</span><span></span></div>
+            <div id="hist" class="hist"><p class="note">${__('Loading your bets…')}</p></div>
+            <p class="hist-note">${__('Your latest bets, newest first. Open a bet for its seeds: rotate your seeds to reveal the server seed and verify it at :url.', { url: esc(cfg.verifyUrl) })}</p>`,
+        { button: __('Close'), cls: 'wide history' });
         const r = await fetchHistory();
         const box = document.getElementById('hist');
         if (!box) return; // closed meanwhile
         if (!r.success) {
-            box.innerHTML = '<p class="note">Your history is not available right now. Please try again in a moment.</p>';
+            box.innerHTML = `<p class="note">${__('Your history is not available right now. Please try again in a moment.')}</p>`;
         } else if (!r.bets?.length) {
-            box.innerHTML = '<p class="note">No bets on this game yet.</p>';
+            box.innerHTML = `<p class="note">${__('No bets on this game yet.')}</p>`;
         } else {
             box.innerHTML = r.bets.map(historyRow).join('');
         }
@@ -1956,7 +1990,10 @@ export function startSlot(cfg) {
     const fsDock = document.querySelector('.fs-dock');
     const landscape = window.matchMedia?.('(orientation: landscape)');
     if (fsDock && landscape) {
-        const dockHud = () => (landscape.matches ? fsDock : document.querySelector('.top'))?.append($('fs-hud'));
+        const dockHud = () => {
+            (landscape.matches ? fsDock : document.querySelector('.top'))?.append($('fs-hud'));
+            fitHud();
+        };
         landscape.addEventListener?.('change', dockHud);
         dockHud();
     }
@@ -1975,13 +2012,27 @@ export function startSlot(cfg) {
         for (const el of parts) el.style.fontSize = '';
         const style = getComputedStyle(meter);
         const room = meter.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const row = style.display.includes('flex') && !style.flexDirection.startsWith('column');
+        // A label over its figure wider than the meter (a longer word in the player's language,
+        // in the narrowest bars) shrinks to the meter's width rather than run into − or +.
+        const label = row ? null : meter.querySelector(':scope > small');
+        if (label) {
+            label.style.fontSize = '';
+            const words = document.createRange();
+            words.selectNodeContents(label);
+            const wide = words.getBoundingClientRect().width;
+            if (wide > meter.clientWidth + 0.5) {
+                const k = Math.max(0.6, (meter.clientWidth - 1) / wide);
+                label.style.fontSize = `${(parseFloat(getComputedStyle(label).fontSize) * k).toFixed(2)}px`;
+            }
+        }
         const range = document.createRange();
         range.selectNodeContents(figure);
         const width = range.getBoundingClientRect().width;
         if (!width || !room) return;
         // A meter in a row (the label beside the figure) also holds the label and the gap.
         let used = width;
-        if (style.display.includes('flex') && !style.flexDirection.startsWith('column')) {
+        if (row) {
             const others = [...meter.children].filter((el) => el !== figure && el.offsetParent !== null && getComputedStyle(el).position !== 'absolute');
             used += others.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0) + (parseFloat(style.columnGap) || 0) * others.length;
         }
@@ -2650,7 +2701,7 @@ export function startSlot(cfg) {
             else window.addEventListener('load', go, { once: true });
         }
     } else if (!cfg.embedded) {
-        $('status').textContent = `Open ${cfg.gameName} from your casino to play.`;
+        $('status').textContent = __('Open :game from your casino to play.', { game: cfg.gameName });
     } else {
         if (!reducedMotion) {
             // The lobby reveals its frame at load, so the animation starts when it is visible.

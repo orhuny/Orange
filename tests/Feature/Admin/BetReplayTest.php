@@ -13,6 +13,7 @@ use App\Domain\Game\Models\Cashout;
 use App\Domain\Game\Models\Game;
 use App\Domain\Game\Models\GameRound;
 use App\Domain\Game\Services\BetReplay;
+use App\Domain\Launch\Models\PlaySession;
 use App\Domain\Operator\Models\Operator;
 use App\Domain\Operator\Models\Player;
 use App\Domain\ProvablyFair\Models\PlayerSeed;
@@ -202,4 +203,30 @@ it('replays a crash bet through the game page, and never a round still in play',
     get(BetResource::getUrl('view', ['record' => $live]))->assertOk()
         ->assertSee('Nothing to replay yet')
         ->assertDontSee('87.65');
+});
+
+it('replays a bet in the language the player played in, or the one asked for', function (): void {
+    $bet = replaySlotBet();
+    actingAs(replayViewer());
+    $url = route('filament.admin.replay.bet', ['bet' => $bet->id]);
+
+    // No play session (relay play): English.
+    expect(app(BetReplay::class)->language($bet))->toBe('en');
+    get($url)->assertOk()->assertSee('<html lang="en">', false)->assertHeader('Content-Language', 'en');
+
+    // The player had opened the game in Turkish before the bet: the replay starts in Turkish.
+    PlaySession::create([
+        'token_hash' => hash('sha256', 'ps_x'), 'operator_id' => $bet->operator_id, 'player_id' => $bet->player_id,
+        'game_id' => $bet->game_id, 'lobby' => false, 'currency' => 'EUR', 'language' => 'tr', 'expires_at' => now()->addHour(),
+        'created_at' => now()->subYear(),
+    ]);
+    expect(app(BetReplay::class)->language($bet))->toBe('tr');
+    get($url)->assertOk()->assertSee('<html lang="tr">', false)->assertHeader('Content-Language', 'tr');
+    get($url.'?lang=en')->assertOk()->assertSee('<html lang="en">', false);
+
+    // The bet page offers the switch, starting on the player's language.
+    get(BetResource::getUrl('view', ['record' => $bet]))->assertOk()
+        ->assertSee('aria-label="Replay language"', false)
+        ->assertSee("done: false, lang: 'tr'", false)
+        ->assertSee("(the player's language)");
 });

@@ -23,7 +23,7 @@ function decimal(value) {
 
 /**
  * @param {{ gameCode: string|null, frameUrl: string|null, bearer: string|null, storageKey: string,
- *           outerOrigins: string[], playApi: string, frame: HTMLIFrameElement,
+ *           outerOrigins: string[], playApi: string, frame: HTMLIFrameElement, language?: string,
  *           onExpired: (reason?: 'idle' | 'expired') => void, onBackToLobby?: () => void,
  *           onFullscreen?: (active: boolean) => void,
  *           onBalance?: (balance: string) => void,
@@ -35,6 +35,7 @@ function decimal(value) {
  *        balancePollMs: the waits between GET /balance calls while a win is still pending.
  *        onExpired: the session is over, 'idle' when the player was away for the idle time.
  *        gameCode/frameUrl null: a lobby, which opens games with open(code, url).
+ *        language: the session's language ("en", "tr"), kept on the page's URL for a reload.
  */
 export function startPlayHost(config) {
     let gameCode = config.gameCode;
@@ -50,7 +51,8 @@ export function startPlayHost(config) {
         }
     } catch (_) { /* storage blocked: reloads will need a new launch */ }
     if (config.bearer) {
-        history.replaceState(null, '', location.pathname);
+        // The token goes from the address bar; the language stays, so a reload keeps it.
+        history.replaceState(null, '', location.pathname + (config.language ? `?lang=${encodeURIComponent(config.language)}` : ''));
     }
     if (!token) {
         config.onExpired('expired');

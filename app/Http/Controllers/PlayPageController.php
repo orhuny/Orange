@@ -8,6 +8,7 @@ use App\Domain\Game\Models\Game;
 use App\Domain\Launch\Exceptions\InvalidLaunchToken;
 use App\Domain\Launch\Services\PlaySessionService;
 use App\Domain\Operator\Models\Operator;
+use App\Support\PlayerLanguage;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -29,7 +30,6 @@ class PlayPageController
         }
 
         $bearer = null;
-        $language = null;
         $outerOrigins = (array) config('embed.allowed_origins', []);
         $token = (string) $request->query('token', '');
 
@@ -46,16 +46,19 @@ class PlayPageController
                 return $this->expired(404);
             }
 
-            $language = $session->language;
+            // The language the operator's launch chose (or its default) beats the URL's.
+            PlayerLanguage::use((string) $session->language);
             $operator = $session->operator;
             $outerOrigins = array_merge($outerOrigins, $operator instanceof Operator ? $operator->embedOrigins() : []);
         }
+
+        $language = PlayerLanguage::current();
 
         return response()
             ->view('play.host', [
                 'gameCode' => $game->code,
                 'gameName' => $game->name,
-                'frameUrl' => url($frameUrl).'?game='.rawurlencode($game->code),
+                'frameUrl' => url($frameUrl).'?game='.rawurlencode($game->code).'&lang='.$language,
                 'bearer' => $bearer,
                 'language' => $language,
                 'outerOrigins' => array_values(array_unique($outerOrigins)),

@@ -1,4 +1,4 @@
-<div class="gauge gauge-pressure" title="Pressure" data-level="ok">
+<div class="gauge gauge-pressure" title="{{ __('Pressure') }}" data-level="ok">
                     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
                         <circle class="dial-face" cx="22" cy="22" r="21"/>
                         <circle class="dial-track" cx="22" cy="22" r="17" pathLength="100" transform="rotate(135 22 22)"/>
@@ -10,7 +10,7 @@
                         <circle class="dial-hub" cx="22" cy="22" r="2.6"/>
                     </svg>
                     <div class="gauge-text">
-                        <div class="gauge-label">Pressure</div>
+                        <div class="gauge-label">{{ __('Pressure') }}</div>
                         <div class="gauge-value"><span id="pressureValue">0</span><small>bar</small></div>
                     </div>
                 </div>

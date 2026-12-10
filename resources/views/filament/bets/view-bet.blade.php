@@ -69,7 +69,7 @@
         <div class="mg-bet-grid">
             {{-- ---- The replay: the game itself, playing the stored result ---- --}}
             <section class="mg-card mg-replay"
-                     x-data="{ open: @js($autoplay && $replayable), done: false }"
+                     x-data="{ open: @js($autoplay && $replayable), done: false, lang: @js($replayLanguage), url: @js($replayUrl) }"
                      x-on:message.window="if ($event.origin === location.origin && $event.data?.type === 'replay_done') done = true">
                 <header class="mg-card-head">
                     <div>
@@ -77,12 +77,22 @@
                         <p>The bet played back in the game itself, from the record stored with it. Nothing is bet or paid.</p>
                     </div>
                     @if ($replayable)
-                        <div class="mg-replay-tools" x-show="open" x-cloak>
-                            <button type="button" class="mg-btn mg-btn-primary"
+                        <div class="mg-replay-tools">
+                            {{-- The game's words in the player's language (the one they played in, to start), or any other. --}}
+                            @if (count($languages) > 1)
+                                <div class="mg-seg" role="group" aria-label="Replay language">
+                                    @foreach ($languages as $code => $name)
+                                        <button type="button" title="{{ $name }}{{ $code === $replayLanguage ? ' (the player\'s language)' : '' }}"
+                                                x-bind:class="{ 'is-on': lang === @js($code) }" x-bind:aria-pressed="lang === @js($code)"
+                                                x-on:click="if (lang !== @js($code)) { lang = @js($code); done = false; }">{{ strtoupper($code) }}</button>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <button type="button" class="mg-btn mg-btn-primary" x-show="open" x-cloak
                                     x-on:click="done = false; $refs.frame?.contentWindow?.postMessage({ type: 'replay_play' }, location.origin)">
                                 <x-filament::icon icon="heroicon-m-arrow-path" /> <span x-text="done ? 'Replay again' : 'Play'">Play</span>
                             </button>
-                            <button type="button" class="mg-btn" x-on:click="$refs.frame?.requestFullscreen?.()">
+                            <button type="button" class="mg-btn" x-show="open" x-cloak x-on:click="$refs.frame?.requestFullscreen?.()">
                                 <x-filament::icon icon="heroicon-m-arrows-pointing-out" /> Full screen
                             </button>
                         </div>
@@ -92,7 +102,7 @@
                 <div @class(['mg-stage', 'is-dice' => $game?->type === 'dice'])>
                     @if ($replayable)
                         <template x-if="open">
-                            <iframe x-ref="frame" src="{{ $replayUrl }}" title="Replay of bet #{{ $bet->getKey() }}"
+                            <iframe x-ref="frame" x-bind:src="url + '&lang=' + lang" title="Replay of bet #{{ $bet->getKey() }}"
                                     allow="autoplay; fullscreen" allowfullscreen></iframe>
                         </template>
                         <button type="button" class="mg-stage-poster" x-show="!open" x-on:click="open = true"

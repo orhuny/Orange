@@ -56,6 +56,17 @@ return [
         'idle_timeout_seconds' => 15 * 60,
     ],
 
+    // The languages players see the lobby and the games in, by code (lang/ui/{area}/{code}.json
+    // holds each one's words; English is the text itself). A launch's `language` picks one;
+    // without it (or with one not listed) the operator's config.language, else `default`.
+    'languages' => [
+        'default' => 'en',
+        'supported' => [
+            'en' => 'English',
+            'tr' => 'Türkçe',
+        ],
+    ],
+
     // The Majestic Games intro the lobby opens with (resources/views/play/provider-intro): it
     // plays while the lobby loads. Games open with their own intros only. `sound`: its chime,
     // where the browser allows sound before a tap and the player hasn't muted a game's sound.

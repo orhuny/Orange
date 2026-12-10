@@ -28,10 +28,10 @@ $plaqueSize = is_file("{$dir}/plaque.webp") ? getimagesize("{$dir}/plaque.webp")
 $tumbleSize = is_file("{$dir}/tumble.webp") ? getimagesize("{$dir}/tumble.webp") : false;
 
 $names = [
-    'A' => ['Caged star', '#ffd35a'], 'B' => ['Orrery', '#5a8dff'], 'C' => ["Titan's shield", '#ff4a5a'],
-    'D' => ['Sword in the meteorite', '#4ce08a'], 'E' => ['Ammonite', '#ff9a3c'], 'F' => ['Sun geode', '#ffd23f'],
-    'G' => ['Amethyst', '#b77bff'], 'H' => ['Runestone', '#3ff0e0'], 'I' => ['Comet shard', '#e4f6ff'],
-    'S' => ['Scatter', '#ffe9a6'],
+    'A' => [__('Caged star'), '#ffd35a'], 'B' => [__('Orrery'), '#5a8dff'], 'C' => [__("Titan's shield"), '#ff4a5a'],
+    'D' => [__('Sword in the meteorite'), '#4ce08a'], 'E' => [__('Ammonite'), '#ff9a3c'], 'F' => [__('Sun geode'), '#ffd23f'],
+    'G' => [__('Amethyst'), '#b77bff'], 'H' => [__('Runestone'), '#3ff0e0'], 'I' => [__('Comet shard'), '#e4f6ff'],
+    'S' => [__('Scatter'), '#ffe9a6'],
 ];
 $symbols = [];
 foreach ($names as $letter => [$name, $colour]) {
@@ -101,21 +101,21 @@ return [
     'pace' => ['hold' => 720, 'frost' => 360, 'after' => 240],
     'text' => [
         // The same tables as Trident of Poseidon: free spins come 1 in 380 spins, 1 in 184 with the ante.
-        'anteOften' => 'about twice as often',
-        'freeSpins' => 'Meteors that land in a winning free spin join the Eclipse, and the Eclipse multiplies every winning free spin after.',
-        'tideName' => 'The Eclipse',
-        'superBuy' => 'Super Eclipse',
+        'anteOften' => __('about twice as often'),
+        'freeSpins' => __('Meteors that land in a winning free spin join the Eclipse, and the Eclipse multiplies every winning free spin after.'),
+        'tideName' => __('The Eclipse'),
+        'superBuy' => __('Super Eclipse'),
         // The game info (slot-game.js rules()).
-        'overview' => 'Stones of the Titan is a {cols}-reel, {rows}-row video slot set at the edge of the cosmos, before the obsidian Titan. Symbols pay anywhere on the grid, winning symbols tumble away for new ones to fall in, and meteor multipliers can strike on any spin. In free spins every winning meteor feeds the Eclipse, a multiplier that only ever grows.',
-        'multiplierTitle' => 'Meteor multipliers and the Eclipse',
+        'overview' => __('Stones of the Titan is a {cols}-reel, {rows}-row video slot set at the edge of the cosmos, before the obsidian Titan. Symbols pay anywhere on the grid, winning symbols tumble away for new ones to fall in, and meteor multipliers can strike on any spin. In free spins every winning meteor feeds the Eclipse, a multiplier that only ever grows.'),
+        'multiplierTitle' => __('Meteor multipliers and the Eclipse'),
         'multipliers' => [
-            'Meteors are multiplier symbols. In the base game each meteor carries a value from {baseMultMin}× to {baseMultMax}×; in free spins meteors can reach {multMax}×.',
-            'Base game: when a spin’s tumbling sequence ends with a win, the values of all meteors on the grid are added together and multiply the win from symbols. Meteors on a spin without a win have no effect.',
-            'Free spins: the Eclipse starts at 0. When a free spin ends with a win, the values of the meteors on the grid are added to the Eclipse, and that spin’s win is multiplied by the whole Eclipse.',
-            'The Eclipse never decreases: it multiplies every winning free spin until the feature ends. A winning free spin while the Eclipse is still 0 is paid without a multiplier.',
+            __('Meteors are multiplier symbols. In the base game each meteor carries a value from {baseMultMin}× to {baseMultMax}×; in free spins meteors can reach {multMax}×.'),
+            __('Base game: when a spin’s tumbling sequence ends with a win, the values of all meteors on the grid are added together and multiply the win from symbols. Meteors on a spin without a win have no effect.'),
+            __('Free spins: the Eclipse starts at 0. When a free spin ends with a win, the values of the meteors on the grid are added to the Eclipse, and that spin’s win is multiplied by the whole Eclipse.'),
+            __('The Eclipse never decreases: it multiplies every winning free spin until the feature ends. A winning free spin while the Eclipse is still 0 is paid without a multiplier.'),
         ],
-        'volatility' => 'High volatility: on average this game pays less often, but its wins can be considerably larger.',
-        'headlines' => [['THE ECLIPSE', 'MULTIPLIES EVERY WIN']],
+        'volatility' => __('High volatility: on average this game pays less often, but its wins can be considerably larger.'),
+        'headlines' => [[__('THE ECLIPSE'), __('MULTIPLIES EVERY WIN')]],
     ],
     'fx' => [
         'frostBurst' => $one('shatter-burst'),

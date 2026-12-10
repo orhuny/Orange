@@ -14,10 +14,12 @@ use App\Domain\Game\Models\Bet;
 use App\Domain\Game\Models\Cashout;
 use App\Domain\Game\Models\Game;
 use App\Domain\Game\Models\GameRound;
+use App\Domain\Launch\Models\PlaySession;
 use App\Domain\ProvablyFair\Models\PlayerSeed;
 use App\Domain\ProvablyFair\Models\RngSeed;
 use App\Domain\Wallet\Enums\WalletTransactionType;
 use App\Domain\Wallet\Models\WalletTransaction;
+use App\Support\PlayerLanguage;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -49,6 +51,24 @@ final class BetReplay
         }
 
         return in_array($status, [BetStatus::Won, BetStatus::Lost], true) && is_array($bet->getAttribute('outcome'));
+    }
+
+    /**
+     * The language the player played the bet in: that of the newest play session the player had
+     * opened by then (bets don't keep one). A bet placed through the operator's own page (relay
+     * play) has no session: the default language.
+     */
+    public function language(Bet $bet): string
+    {
+        $placedAt = $bet->getAttribute('placed_at') ?? $bet->getAttribute('created_at');
+        $language = $placedAt === null ? null : PlaySession::query()
+            ->where('operator_id', $bet->operator_id)
+            ->where('player_id', $bet->player_id)
+            ->where('created_at', '<=', $placedAt)
+            ->latest('created_at')
+            ->value('language');
+
+        return PlayerLanguage::normalize($language) ?? PlayerLanguage::default();
     }
 
     /**

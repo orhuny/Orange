@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ \App\Support\PlayerLanguage::current() }}">
 <head>
     <meta charset="utf-8">
+    @include('play.i18n', ['areas' => ['lobby']])
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <title>Games</title>
+    <title>{{ __('Games') }}</title>
     @include('play.bridge-importmap')
     <style>
         /* Display type: Sora, served from public/fonts/sora (SIL Open Font License). */
@@ -111,7 +112,7 @@
         .hero { position: relative; border-radius: 24px; overflow: hidden; background: var(--surface); isolation: isolate;
                 box-shadow: 0 0 0 1px var(--line), 0 40px 90px -45px rgba(0,0,0,.9); }
         .slides { display: grid; touch-action: pan-y; }
-        .slide { grid-area: 1 / 1; position: relative; isolation: isolate; display: flex; align-items: center; min-height: 480px;
+        .slide { grid-area: 1 / 1; position: relative; isolation: isolate; display: flex; align-items: center; min-height: 480px; min-width: 0;
                  opacity: 0; visibility: hidden; transition: opacity .8s var(--ease), visibility 0s .8s; }
         .slide.active { opacity: 1; visibility: visible; z-index: 1; transition: opacity .8s var(--ease); }
         .slide-amb { position: absolute; inset: -90px; z-index: -3; background-size: cover; background-position: center;
@@ -470,18 +471,18 @@
                         <span class="wordmark"><b>Majestic</b><span>Games</span></span>
                     @endif
                 </div>
-                <nav class="tabs" id="tabs" aria-label="Categories"></nav>
+                <nav class="tabs" id="tabs" aria-label="{{ __('Categories') }}"></nav>
                 <div class="tools">
                     <label class="search">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                        <input type="search" id="search" placeholder="Search games" aria-label="Search games" autocomplete="off">
+                        <input type="search" id="search" placeholder="{{ __('Search games') }}" aria-label="{{ __('Search games') }}" autocomplete="off">
                         <kbd aria-hidden="true">/</kbd>
-                        <button type="button" class="search-close" id="search-close" aria-label="Close search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                        <button type="button" class="search-close" id="search-close" aria-label="{{ __('Close search') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
                     </label>
-                    <button type="button" class="icon-btn" id="search-toggle" aria-label="Search games"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+                    <button type="button" class="icon-btn" id="search-toggle" aria-label="{{ __('Search games') }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
                     <div class="balance" id="balance" hidden>
                         <span class="balance-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7V5.5A1.5 1.5 0 0 0 15.5 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12.5a2.5 2.5 0 0 0 2.5-2.5v-8A2.5 2.5 0 0 0 18.5 7H6"/><circle cx="16.5" cy="13.5" r="1.2" fill="currentColor"/></svg></span>
-                        <span><small>Balance</small><strong id="balance-amount"></strong></span>
+                        <span><small>{{ __('Balance') }}</small><strong id="balance-amount"></strong></span>
                     </div>
                 </div>
             </div>
@@ -491,42 +492,42 @@
             <div class="trust">
                 <div class="trust-item">
                     <span class="trust-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg></span>
-                    <div><b>Provably fair</b><span>Every result can be verified</span></div>
+                    <div><b>{{ __('Provably fair') }}</b><span>{{ __('Every result can be verified') }}</span></div>
                 </div>
                 <div class="trust-item">
                     <span class="trust-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/></svg></span>
-                    <div><b>Instant play</b><span>Any device, nothing to install</span></div>
+                    <div><b>{{ __('Instant play') }}</b><span>{{ __('Any device, nothing to install') }}</span></div>
                 </div>
                 <div class="trust-item">
                     <span class="trust-icon" aria-hidden="true">18+</span>
-                    <div><b>Play responsibly</b><span>Know your limits. Adults only.</span></div>
+                    <div><b>{{ __('Play responsibly') }}</b><span>{{ __('Know your limits. Adults only.') }}</span></div>
                 </div>
             </div>
             <div class="foot-bottom">
-                <span>Gambling can be addictive. Please play responsibly.</span>
-                <span class="powered">Powered by <svg class="mark" aria-hidden="true"><use href="#mg-mark"/></svg><span class="wordmark"><b>Majestic</b><span>Games</span></span></span>
+                <span>{{ __('Gambling can be addictive. Please play responsibly.') }}</span>
+                <span class="powered">{!! __('Powered by :brand', ['brand' => '<svg class="mark" aria-hidden="true"><use href="#mg-mark"/></svg><span class="wordmark"><b>Majestic</b><span>Games</span></span>']) !!}</span>
             </div>
         </div></footer>
     </div>
 
-    <div id="game" aria-label="Game">
+    <div id="game" aria-label="{{ __('Game') }}">
         <div class="gamebar">
-            <button id="back" class="btn-ghost"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Lobby</button>
+            <button id="back" class="btn-ghost"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>{{ __('Lobby') }}</button>
             <strong id="game-name"></strong>
             <div class="balance" id="game-balance" hidden>
                 <span class="balance-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7V5.5A1.5 1.5 0 0 0 15.5 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12.5a2.5 2.5 0 0 0 2.5-2.5v-8A2.5 2.5 0 0 0 18.5 7H6"/><circle cx="16.5" cy="13.5" r="1.2" fill="currentColor"/></svg></span>
-                <span><small>Balance</small><strong id="game-balance-amount"></strong></span>
+                <span><small>{{ __('Balance') }}</small><strong id="game-balance-amount"></strong></span>
             </div>
         </div>
         <div class="stage">
-            <iframe id="frame" title="Game" allow="fullscreen; autoplay"></iframe>
+            <iframe id="frame" title="{{ __('Game') }}" allow="fullscreen; autoplay"></iframe>
             <div class="loader gone" id="spinner" aria-hidden="true">
                 <div class="loader-bg" id="loader-bg"></div>
                 <div class="loader-card">
                     <div class="loader-art" id="loader-art"></div>
                     <div class="loader-name" id="loader-name"></div>
                     <div class="loader-track"><i></i></div>
-                    <small><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg>Provably fair</small>
+                    <small><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.4-7.5 9.5-4.4-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg>{{ __('Provably fair') }}</small>
                 </div>
             </div>
         </div>
@@ -535,8 +536,8 @@
     <div class="expired" id="expired" role="alert">
         <div class="card">
             <div class="icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-            <h2 id="expired-title">This session has ended</h2>
-            <p>Please open the games again from the casino.</p>
+            <h2 id="expired-title">{{ __('This session has ended') }}</h2>
+            <p>{{ __('Please open the games again from the casino.') }}</p>
         </div>
     </div>
 
@@ -626,6 +627,7 @@
             gameCode: null,
             frameUrl: null,
             bearer: @json($bearer),
+            language: @json($language ?? \App\Support\PlayerLanguage::current()),
             storageKey: 'orange.lobby',
             outerOrigins: @json($outerOrigins),
             playApi: @json(url('/play-api')),
@@ -635,7 +637,7 @@
                 $('game').classList.remove('shown');
                 // Unload the game too (its sounds stop); `host` may not exist yet here.
                 $('frame').src = 'about:blank';
-                if (reason === 'idle') $('expired-title').textContent = 'Your session timed out';
+                if (reason === 'idle') $('expired-title').textContent = __('Your session timed out');
                 $('expired').classList.add('shown');
             },
             onBackToLobby: showLobby,
@@ -675,9 +677,9 @@
             const x = Number(game.max_multiplier);
             return x > 0 ? `${new Intl.NumberFormat('en-US', { maximumFractionDigits: x >= 100 ? 0 : 2 }).format(x)}×` : null;
         };
-        const subtitle = (game) => [categoryName(game.category), maxWin(game) ? `Win up to ${maxWin(game)}` : (game.rtp ? `RTP ${pct(game.rtp)}` : null)]
+        const subtitle = (game) => [categoryName(game.category), maxWin(game) ? __('Win up to :x', { x: maxWin(game) }) : (game.rtp ? `RTP ${pct(game.rtp)}` : null)]
             .filter(Boolean).join(' · ');
-        const plural = (n) => `${n} ${n === 1 ? 'game' : 'games'}`;
+        const plural = (n) => (n === 1 ? __(':count game', { count: n }) : __(':count games', { count: n }));
         /**
          * The lobby's teaser: whole sentences from the start of the description, as many as fit in
          * about three lines (always the first), so it never stops mid-sentence. The game's info has the rest.
@@ -708,7 +710,8 @@
         function cover(game) {
             const node = el('div', { class: 'cover', 'aria-hidden': 'true' },
                 el('div', { class: 'cover-icon', html: icon(TYPE_ICONS[game.type] ?? iconFor(game.category), 48) }),
-                el('div', { class: 'cover-name' }, game.name));
+                // The name is the game's own (English): capitalised as English, so "Dice" never becomes "DİCE".
+                el('div', { class: 'cover-name', lang: 'en' }, game.name));
             node.style.setProperty('--h', hue(game));
             return node;
         }
@@ -724,38 +727,38 @@
         function media(game, { badge = true } = {}) {
             return el('div', { class: 'media' },
                 art(game),
-                !game.playable ? el('span', { class: 'badge badge-maint', html: icon('wrench', 12) }, 'Maintenance')
-                    : badge && hot.has(game.code) ? el('span', { class: 'badge badge-hot', html: icon('flame', 12) }, 'Hot') : null,
+                !game.playable ? el('span', { class: 'badge badge-maint', html: icon('wrench', 12) }, __('Maintenance'))
+                    : badge && hot.has(game.code) ? el('span', { class: 'badge badge-hot', html: icon('flame', 12) }, __('Hot')) : null,
                 game.rtp ? el('span', { class: 'rtp-chip' }, `RTP ${pct(game.rtp)}`) : null,
                 el('div', { class: 'play', 'aria-hidden': 'true' }, el('i', { html: PLAY_ICON })),
             );
         }
 
         const caption = (game) => el('div', { class: 'caption' }, el('b', {}, game.name), el('small', {}, subtitle(game) || ' '));
-        const label = (game) => (game.playable ? `Play ${game.name}` : `${game.name} (maintenance)`);
+        const label = (game) => (game.playable ? __('Play :game', { game: game.name }) : __(':game (maintenance)', { game: game.name }));
 
         function tile(game) {
             return el('button', { class: 'tile', disabled: !game.playable, 'aria-label': label(game), onclick: () => open(game) }, media(game), caption(game));
         }
 
         function ranked(game, i) {
-            return el('button', { class: `rank${i >= 9 ? ' wide' : ''}`, disabled: !game.playable, 'aria-label': `Number ${i + 1}: ${label(game)}`, onclick: () => open(game) },
+            return el('button', { class: `rank${i >= 9 ? ' wide' : ''}`, disabled: !game.playable, 'aria-label': __('Number :n: :game', { n: i + 1, game: label(game) }), onclick: () => open(game) },
                 el('span', { class: 'rank-num', 'aria-hidden': 'true' }, String(i + 1)),
                 el('div', { class: 'rank-body' }, media(game, { badge: false }), caption(game)));
         }
 
         function resume(game) {
-            return el('button', { class: 'resume', 'aria-label': `Continue ${game.name}`, onclick: () => open(game) },
+            return el('button', { class: 'resume', 'aria-label': __('Continue :game', { game: game.name }), onclick: () => open(game) },
                 el('div', { class: 'resume-thumb' }, art(game)),
-                el('div', { class: 'resume-text' }, el('b', {}, game.name), el('small', {}, categoryName(game.category) ?? 'Continue playing')),
+                el('div', { class: 'resume-text' }, el('b', {}, game.name), el('small', {}, categoryName(game.category) ?? __('Continue playing'))),
                 el('i', { class: 'resume-go', html: PLAY_SMALL }));
         }
 
         /** A horizontally scrolling row, with arrows in its section's head (wide screens). */
         function row(className, items) {
             const node = el('div', { class: `row ${className}` }, ...items);
-            const prev = el('button', { class: 'arrow', 'aria-label': 'Scroll left', html: icon('left', 18), onclick: () => node.scrollBy({ left: -node.clientWidth * 0.85, behavior: 'smooth' }) });
-            const next = el('button', { class: 'arrow', 'aria-label': 'Scroll right', html: icon('right', 18), onclick: () => node.scrollBy({ left: node.clientWidth * 0.85, behavior: 'smooth' }) });
+            const prev = el('button', { class: 'arrow', 'aria-label': __('Scroll left'), html: icon('left', 18), onclick: () => node.scrollBy({ left: -node.clientWidth * 0.85, behavior: 'smooth' }) });
+            const next = el('button', { class: 'arrow', 'aria-label': __('Scroll right'), html: icon('right', 18), onclick: () => node.scrollBy({ left: node.clientWidth * 0.85, behavior: 'smooth' }) });
             node.sync = () => {
                 const max = node.scrollWidth - node.clientWidth - 2;
                 prev.hidden = next.hidden = max <= 0;
@@ -778,7 +781,7 @@
                 body);
         }
 
-        const viewAll = (slug) => el('button', { class: 'link', onclick: () => selectTab(slug), html: `View all${icon('right', 16)}` });
+        const viewAll = (slug) => el('button', { class: 'link', onclick: () => selectTab(slug), html: `${__('View all')}${icon('right', 16)}` });
 
         function empty(title, text, ic = 'game') {
             return el('div', { class: 'empty' }, el('div', { class: 'empty-icon', html: icon(ic, 30) }), el('strong', {}, title), el('span', {}, text));
@@ -791,41 +794,41 @@
             const n = games.length;
             const slides = games.map((game, i) => {
                 const stats = [
-                    maxWin(game) ? ['Max win', maxWin(game), true] : null,
+                    maxWin(game) ? [__('Max win'), maxWin(game), true] : null,
                     game.rtp ? ['RTP', pct(game.rtp)] : null,
-                    categoryName(game.category) ? ['Game type', categoryName(game.category)] : null,
+                    categoryName(game.category) ? [__('Game type'), categoryName(game.category)] : null,
                 ].filter(Boolean);
                 const sameKind = lobby.games.filter((g) => g.category === game.category).length;
-                const slide = el('article', { class: 'slide', 'aria-roledescription': 'slide', 'aria-label': `${i + 1} of ${n}: ${game.name}` },
+                const slide = el('article', { class: 'slide', 'aria-roledescription': __('slide'), 'aria-label': __(':index of :count: :game', { index: i + 1, count: n, game: game.name }) },
                     game.thumbnail_url ? el('div', { class: 'slide-amb' }) : null,
                     el('div', { class: 'slide-art' }, art(game, { eager: i === 0 })),
                     el('div', { class: 'slide-shade' }),
                     el('div', { class: 'slide-body' },
                         el('div', { class: 'eyebrow' },
-                            el('span', { class: 'tag' }, lobby.popular[0] === game.code ? 'Most played' : 'Featured'),
-                            el('span', { class: 'with-icon', html: icon('shield', 15) }, 'Provably fair')),
+                            el('span', { class: 'tag' }, lobby.popular[0] === game.code ? __('Most played') : __('Featured')),
+                            el('span', { class: 'with-icon', html: icon('shield', 15) }, __('Provably fair'))),
                         el('h2', { class: 'slide-title' }, game.name),
                         teaser(game) ? el('p', { class: 'slide-desc' }, teaser(game)) : null,
                         stats.length ? el('dl', { class: 'stats' }, ...stats.map(([k, v, hi]) => el('div', { class: `stat${hi ? ' hi' : ''}` }, el('dt', {}, k), el('dd', {}, v)))) : el('div', { class: 'stats' }),
                         el('div', { class: 'cta' },
-                            el('button', { class: 'btn-primary', disabled: !game.playable, onclick: () => open(game), html: PLAY_ICON + (game.playable ? 'Play now' : 'In maintenance') }),
+                            el('button', { class: 'btn-primary', disabled: !game.playable, onclick: () => open(game), html: PLAY_ICON + (game.playable ? __('Play now') : __('In maintenance')) }),
                             game.category && sameKind > 1 && lobby.categories.length > 1
-                                ? el('button', { class: 'btn-glass', onclick: () => selectTab(game.category) }, `More ${categoryName(game.category)}`) : null)),
+                                ? el('button', { class: 'btn-glass', onclick: () => selectTab(game.category) }, __('More :category', { category: categoryName(game.category) })) : null)),
                 );
                 if (game.thumbnail_url) slide.querySelector('.slide-amb').style.backgroundImage = `url(${JSON.stringify(game.thumbnail_url)})`;
                 return slide;
             });
 
             let index = 0;
-            const tabs = games.map((game, i) => el('button', { class: 'hero-tab', 'aria-label': `Show ${game.name}`, onclick: () => go(i) },
+            const tabs = games.map((game, i) => el('button', { class: 'hero-tab', 'aria-label': __('Show :game', { game: game.name }), onclick: () => go(i) },
                 el('span', { class: 'hero-tab-name' }, game.name), el('span', { class: 'hero-bar' }, el('i'))));
-            const root = el('section', { class: 'hero', 'aria-roledescription': 'carousel', 'aria-label': 'Featured games' },
+            const root = el('section', { class: 'hero', 'aria-roledescription': __('carousel'), 'aria-label': __('Featured games') },
                 el('div', { class: 'slides' }, ...slides),
                 n > 1 ? el('div', { class: 'hero-nav' },
                     el('div', { class: 'hero-tabs' }, ...tabs),
                     el('div', { class: 'hero-arrows' },
-                        el('button', { class: 'glass-btn', 'aria-label': 'Previous game', html: icon('left', 20), onclick: () => go(index - 1) }),
-                        el('button', { class: 'glass-btn', 'aria-label': 'Next game', html: icon('right', 20), onclick: () => go(index + 1) }))) : null);
+                        el('button', { class: 'glass-btn', 'aria-label': __('Previous game'), html: icon('left', 20), onclick: () => go(index - 1) }),
+                        el('button', { class: 'glass-btn', 'aria-label': __('Next game'), html: icon('right', 20), onclick: () => go(index + 1) }))) : null);
 
             function go(i) {
                 index = (i + n) % n;
@@ -869,7 +872,7 @@
 
         // ---------- Views ----------
         function renderTabs() {
-            const tabs = [['all', 'Home', 'home'], ...lobby.categories.map((c) => [c.slug, c.name, iconFor(c.slug)])];
+            const tabs = [['all', __('Home'), 'home'], ...lobby.categories.map((c) => [c.slug, c.name, iconFor(c.slug)])];
             $('tabs').replaceChildren(...tabs.map(([id, name, ic]) => el('button', {
                 class: 'tab', 'aria-pressed': String(id === tab), onclick: () => selectTab(id), html: icon(ic, 18),
             }, name)));
@@ -905,8 +908,8 @@
             if (query) {
                 const found = lobby.games.filter((g) => g.name.toLowerCase().includes(query) || g.code.includes(query));
                 content.push(found.length
-                    ? section(`Results for “${$('search').value.trim()}”`, { icon: 'search', note: plural(found.length), body: el('div', { class: 'grid' }, ...found.map(tile)) })
-                    : empty('No games found', 'Try another name, or browse the categories above.', 'search'));
+                    ? section(__('Results for “:query”', { query: $('search').value.trim() }), { icon: 'search', note: plural(found.length), body: el('div', { class: 'grid' }, ...found.map(tile)) })
+                    : empty(__('No games found'), __('Try another name, or browse the categories above.'), 'search'));
             } else if (tab !== 'all') {
                 const games = lobby.games.filter((g) => g.category === tab);
                 const shelf = games.filter((g) => g.thumbnail_url).slice(0, 3);
@@ -914,20 +917,20 @@
                     shelf.length ? el('div', { class: 'page-art', 'aria-hidden': 'true' },
                         ...shelf.map((g) => el('img', { src: g.thumbnail_url, alt: '', decoding: 'async' }))) : null,
                     el('span', { class: 'page-icon', html: icon(iconFor(tab), 28) }),
-                    el('div', {}, el('h1', {}, categoryName(tab) ?? 'Games'), el('p', {}, plural(games.length)))));
+                    el('div', {}, el('h1', {}, categoryName(tab) ?? __('Games')), el('p', {}, plural(games.length)))));
                 content.push(games.length
                     ? el('div', { class: 'grid' }, ...games.map(tile))
-                    : empty('Nothing here yet', 'New games are on their way.', iconFor(tab)));
+                    : empty(__('Nothing here yet'), __('New games are on their way.'), iconFor(tab)));
             } else if (lobby.games.length === 0) {
-                content.push(empty('No games available', 'Please check back soon.'));
+                content.push(empty(__('No games available'), __('Please check back soon.')));
             } else {
                 content.push(hero(featuredGames(byCode)));
                 if (lobby.games.length > 4) {
                     // Small catalogues stay uncluttered: the rows appear once they are useful.
                     const recent = pick(lobby.recent).filter((g) => g.playable);
                     const popular = pick(lobby.popular);
-                    if (recent.length) content.push(section('Continue playing', { icon: 'history', body: row('row-resume', recent.map(resume)) }));
-                    if (popular.length >= 3) content.push(section('Top games this week', { icon: 'fire', note: 'Most played', body: row('row-rank', popular.map(ranked)) }));
+                    if (recent.length) content.push(section(__('Continue playing'), { icon: 'history', body: row('row-resume', recent.map(resume)) }));
+                    if (popular.length >= 3) content.push(section(__('Top games this week'), { icon: 'fire', note: __('Most played'), body: row('row-rank', popular.map(ranked)) }));
                     // A row per category once the catalogue fills them (sparse rows look empty);
                     // the rest, and every smaller catalogue, in one grid.
                     const kinds = lobby.categories.map((c) => [c, lobby.games.filter((g) => g.category === c.slug)]).filter(([, games]) => games.length >= 4);
@@ -936,12 +939,12 @@
                             content.push(section(c.name, { icon: iconFor(c.slug), note: plural(games.length), action: viewAll(c.slug), body: row('', games.map(tile)) }));
                         }
                         const loose = lobby.games.filter((g) => !kinds.some(([c]) => c.slug === g.category));
-                        if (loose.length) content.push(section('More games', { icon: 'grid', note: plural(loose.length), body: el('div', { class: 'grid' }, ...loose.map(tile)) }));
+                        if (loose.length) content.push(section(__('More games'), { icon: 'grid', note: plural(loose.length), body: el('div', { class: 'grid' }, ...loose.map(tile)) }));
                     } else {
-                        content.push(section('All games', { icon: 'grid', note: plural(lobby.games.length), body: el('div', { class: 'grid' }, ...lobby.games.map(tile)) }));
+                        content.push(section(__('All games'), { icon: 'grid', note: plural(lobby.games.length), body: el('div', { class: 'grid' }, ...lobby.games.map(tile)) }));
                     }
                 } else if (lobby.games.length > 1) {
-                    content.push(section('All games', { icon: 'grid', note: plural(lobby.games.length), body: el('div', { class: 'grid' }, ...lobby.games.map(tile)) }));
+                    content.push(section(__('All games'), { icon: 'grid', note: plural(lobby.games.length), body: el('div', { class: 'grid' }, ...lobby.games.map(tile)) }));
                 }
             }
 

@@ -272,6 +272,11 @@ Send Orange the origin(s) you'll iframe from (`https://operator.example.com`, pl
 
 `allowfullscreen` is required so the in-iframe fullscreen toggle works.
 
+**Language.** Add `?lang=` to any game page you embed (`/crash?lang=tr`,
+`/games/slot?game=sugar-orchard&lang=tr`, `/games/dice?lang=tr`) to show it, rules included,
+in your player's language. Supported: `en` (English, the default) and `tr` (Turkish).
+`tr-TR`, `TR` and `tur` also work. A language Orange doesn't offer yet shows English.
+
 ### Step 3 — postMessage bridge
 
 The iframe carries a slim **operator HUD** at the bottom (stake input, Place Bet / Cash Out buttons, +/− steppers). Those buttons do **not** call Orange directly — they postMessage their intent to your parent page, which signs and forwards via REST.
@@ -510,6 +515,8 @@ Lists the games enabled for your operator, ordered for display, with your effect
 - `description`: the game's catalogue text in English, for your game page or lobby, or `null`
   when there is none. Paragraphs are separated by a blank line (`\n\n`), and the first one stands
   on its own as a teaser. Plain text: escape it before you put it in HTML.
+- `descriptions`: the same text in every language it is written in, by language code
+  (`{ "en": "…", "tr": "…" }`). Use your player's language and fall back to `en`.
 - `family`: `round` (shared rounds: crash), `instant` (resolved in one call: dice), or `session`
   (several steps: mines).
 - `currencies: "any"` with empty `limits`: the game takes any currency without limits. With
@@ -532,6 +539,13 @@ play mode, Orange then debits and credits your wallet through the wallet callbac
 the player places in the page. Those bets were not started by your backend, so your credit and
 rollback handlers must accept them. Errors: `404 unknown_game`, `403 game_not_enabled`,
 `409 game_unavailable`, `422 currency_not_supported`, `422` validation.
+
+`language` (optional) is your player's language: the lobby, the games and their rules are shown
+in it. Orange offers `en` (English) and `tr` (Turkish). Region forms and ISO 639-2 codes work too
+(`tr-TR`, `tr_TR`, `TR`, `tur`). Without it, or with a language Orange doesn't offer yet, the
+player gets your operator default (`config.language`, which Orange sets for you), else English.
+Send it from the player's account settings on every launch: a player who changes language gets it
+at the next launch.
 
 `username` (optional) is the name your site shows the player. The game shows it in place of
 `player_external_id`. Each launch updates it, and one without it keeps the last. Names over 64

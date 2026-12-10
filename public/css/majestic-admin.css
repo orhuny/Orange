@@ -358,7 +358,12 @@
 .mg-btn:hover { background: color-mix(in oklab, var(--gray-500) 8%, var(--mg-surface)); }
 .mg-btn-primary { color: #fff; background: var(--primary-600); box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--primary-600) 70%, transparent); }
 .mg-btn-primary:hover { background: var(--primary-500); }
-.mg-replay-tools { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.mg-replay-tools { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+/* The replay's language: a small segmented switch. */
+.mg-seg { display: inline-flex; padding: 0.2rem; gap: 0.2rem; border-radius: 0.6rem; background: color-mix(in oklab, var(--gray-500) 10%, var(--mg-surface)); box-shadow: inset 0 0 0 1px var(--mg-line); }
+.mg-seg button { height: 1.85rem; min-width: 2.4rem; padding: 0 0.6rem; border: 0; border-radius: 0.45rem; font-size: 0.75rem; font-weight: 650; letter-spacing: 0.04em; color: var(--mg-muted); background: transparent; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.mg-seg button:hover { color: inherit; }
+.mg-seg button.is-on { color: inherit; background: var(--mg-surface); box-shadow: 0 1px 2px color-mix(in oklab, var(--gray-950) 12%, transparent), 0 0 0 1px var(--mg-line); }
 
 .mg-stage {
     position: relative;

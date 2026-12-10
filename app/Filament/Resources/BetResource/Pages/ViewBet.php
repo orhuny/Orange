@@ -9,6 +9,7 @@ use App\Domain\Game\Models\Bet;
 use App\Domain\Game\Models\Cashout;
 use App\Domain\Game\Services\BetReplay;
 use App\Filament\Resources\BetResource;
+use App\Support\PlayerLanguage;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\Width;
@@ -91,6 +92,9 @@ class ViewBet extends ViewRecord
             ],
             'replayable' => $replayable,
             'replayUrl' => $replayable ? $this->replayUrl(autoplay: true) : null,
+            // The replay starts in the language the player played in; the page switches it.
+            'replayLanguage' => $replay->language($bet),
+            'languages' => PlayerLanguage::supported(),
             'payload' => $replayable ? $replay->payload($bet) : null,
             'verify' => $replay->verify($bet),
             'roundRecord' => $replay->record($bet),

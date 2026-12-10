@@ -68,7 +68,7 @@ components:
       properties:
         player_external_id: { type: string }
         currency: { type: string, minLength: 3, maxLength: 3 }
-        language: { type: string, example: tr }
+        language: { type: string, example: tr, description: "The player's language: en or tr (also tr-TR, TR, tur). Without it, or with one not offered: the operator's default, else en." }
         return_url: { type: string, format: uri }
         username: { type: string, maxLength: 255, description: 'The name the game shows the player; cut to 64 characters', example: orhuntest }
     CatalogueGame:
@@ -76,6 +76,12 @@ components:
       properties:
         code: { type: string }
         name: { type: string }
+        description: { type: [string, 'null'], description: 'Catalogue text in English; paragraphs separated by a blank line' }
+        descriptions:
+          type: object
+          description: 'The catalogue text in every language it is written in, by language code'
+          additionalProperties: { type: string }
+          example: { en: 'Take the controls of a deep-sea submarine…', tr: 'Bir derin deniz denizaltısının kumandasına geçin…' }
         type: { type: string }
         family: { type: string, enum: [round, instant, session] }
         category: { type: [string, 'null'] }

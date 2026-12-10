@@ -1,3 +1,3 @@
 <div class="warnings">
-                <div><i>!</i>The fox takes aim</div>
+                <div><i>!</i>{{ __('The fox takes aim') }}</div>
             </div>

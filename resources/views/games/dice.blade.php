@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ \App\Support\PlayerLanguage::current() }}">
 <head>
     <meta charset="utf-8">
+    @include('play.i18n', ['areas' => ['dice']])
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dice</title>
     <style>
@@ -65,72 +66,72 @@
 </head>
 <body>
 <main>
-    <header><strong>Dice @if (! empty($replay))<span class="replay-tag" role="note"><i aria-hidden="true"></i><b>Replay</b>Bet #{{ $replay['id'] }}</span>@endif</strong><span class="head-tools"><button type="button" class="rules-btn" id="rules-btn" aria-haspopup="dialog">Rules</button><span id="balance">—</span></span></header>
+    <header><strong>Dice @if (! empty($replay))<span class="replay-tag" role="note"><i aria-hidden="true"></i><b>{{ __('Replay') }}</b>{{ __('Bet #:id', ['id' => $replay['id']]) }}</span>@endif</strong><span class="head-tools"><button type="button" class="rules-btn" id="rules-btn" aria-haspopup="dialog">{{ __('Rules') }}</button><span id="balance">—</span></span></header>
 
     <section class="panel" aria-live="polite">
         <div class="roll" id="roll">00.00</div>
-        <div class="verdict" id="verdict">Pick a target and roll.</div>
+        <div class="verdict" id="verdict">{{ __('Pick a target and roll.') }}</div>
         <div class="track" aria-hidden="true"><div class="win-zone" id="zone"></div></div>
-        <input type="range" id="target" min="0.01" max="99.99" step="0.01" value="50.00" aria-label="Target">
+        <input type="range" id="target" min="0.01" max="99.99" step="0.01" value="50.00" aria-label="{{ __('Target') }}">
         <div class="row">
-            <div><small>Target</small><span id="targetOut">50.00</span></div>
-            <div><small>Win chance</small><span id="chanceOut">50.00%</span></div>
-            <div><small>Multiplier</small><span id="multOut">—</span></div>
+            <div><small>{{ __('Target') }}</small><span id="targetOut">50.00</span></div>
+            <div><small>{{ __('Win chance') }}</small><span id="chanceOut">50.00%</span></div>
+            <div><small>{{ __('Multiplier') }}</small><span id="multOut">—</span></div>
         </div>
     </section>
 
     <section class="panel controls">
-        <input type="text" id="amount" inputmode="decimal" value="1.00" aria-label="Stake">
-        <button class="toggle" id="under" aria-pressed="true">Under</button>
-        <button class="toggle" id="over" aria-pressed="false">Over</button>
-        <button class="primary" id="roll-btn" style="grid-column: 1 / -1" disabled>Roll</button>
-        <div class="status" id="status" style="grid-column: 1 / -1">Waiting for the casino…</div>
+        <input type="text" id="amount" inputmode="decimal" value="1.00" aria-label="{{ __('Stake') }}">
+        <button class="toggle" id="under" aria-pressed="true">{{ __('Under') }}</button>
+        <button class="toggle" id="over" aria-pressed="false">{{ __('Over') }}</button>
+        <button class="primary" id="roll-btn" style="grid-column: 1 / -1" disabled>{{ __('Roll') }}</button>
+        <div class="status" id="status" style="grid-column: 1 / -1">{{ __('Waiting for the casino…') }}</div>
     </section>
 
     <section class="panel">
         <div class="history" id="history"></div>
-        <p class="fair" id="fair">Each roll is provably fair: verify it with the revealed server seed at {{ url('/v1/fairness/dice') }}.</p>
+        <p class="fair" id="fair">{{ __('Each roll is provably fair: verify it with the revealed server seed at :url.', ['url' => url('/v1/fairness/dice')]) }}</p>
     </section>
 </main>
 
 {{-- The game rules. The figures (RTP, win chance range, multipliers, limits) are filled in by the script. --}}
 <dialog class="rules" id="rules" aria-labelledby="rules-title">
-    <div class="rules-head"><h2 id="rules-title">Game rules</h2><button type="button" id="rules-close">Close</button></div>
+    <div class="rules-head"><h2 id="rules-title">{{ __('Game rules') }}</h2><button type="button" id="rules-close">{{ __('Close') }}</button></div>
     <div class="rules-body">
-        <h3>Game overview</h3>
-        <p>Dice is an instant game of chance. You choose a target number and whether the roll must land under or over it. Every roll is a number from 0.00 to 99.99, and you win when it lands on your side of the target.</p>
+        <h3>{{ __('Game overview') }}</h3>
+        <p>{{ __('Dice is an instant game of chance. You choose a target number and whether the roll must land under or over it. Every roll is a number from 0.00 to 99.99, and you win when it lands on your side of the target.') }}</p>
 
-        <h3>How to play</h3>
+        <h3>{{ __('How to play') }}</h3>
         <ol>
-            <li>Enter your stake.</li>
-            <li>Move the slider to set the target, and choose <strong>Under</strong> or <strong>Over</strong>.</li>
-            <li>The win chance and the multiplier update as you go. Press <strong>Roll</strong>.</li>
-            <li>The result is shown at once. A winning roll pays your stake multiplied by the multiplier shown.</li>
+            <li>{{ __('Enter your stake.') }}</li>
+            <li>{!! __('Move the slider to set the target, and choose <strong>Under</strong> or <strong>Over</strong>.') !!}</li>
+            <li>{!! __('The win chance and the multiplier update as you go. Press <strong>Roll</strong>.') !!}</li>
+            <li>{{ __('The result is shown at once. A winning roll pays your stake multiplied by the multiplier shown.') }}</li>
         </ol>
 
-        <h3>Win chance and payout</h3>
+        <h3>{{ __('Win chance and payout') }}</h3>
         <ul>
-            <li><strong>Under</strong> wins when the roll is lower than the target: the win chance is the target, in percent.</li>
-            <li><strong>Over</strong> wins when the roll is equal to or higher than the target: the win chance is 100 minus the target.</li>
-            <li>The win chance can be set from <span data-rule="min-chance"></span> to <span data-rule="max-chance"></span>.</li>
-            <li>The multiplier is <span data-rule="rtp-points"></span> divided by the win chance, rounded down to four decimals. At a 50% chance it is <span data-rule="mult-50"></span>; at the lowest chance it reaches <span data-rule="mult-max"></span>.</li>
-            <li>The win includes your stake. A losing roll loses the stake.</li>
+            <li>{!! __('<strong>Under</strong> wins when the roll is lower than the target: the win chance is the target, in percent.') !!}</li>
+            <li>{!! __('<strong>Over</strong> wins when the roll is equal to or higher than the target: the win chance is 100 minus the target.') !!}</li>
+            <li>{!! __('The win chance can be set from :min to :max.', ['min' => '<span data-rule="min-chance"></span>', 'max' => '<span data-rule="max-chance"></span>']) !!}</li>
+            <li>{!! __('The multiplier is :points divided by the win chance, rounded down to four decimals. At a 50% chance it is :half; at the lowest chance it reaches :top.', ['points' => '<span data-rule="rtp-points"></span>', 'half' => '<span data-rule="mult-50"></span>', 'top' => '<span data-rule="mult-max"></span>']) !!}</li>
+            <li>{{ __('The win includes your stake. A losing roll loses the stake.') }}</li>
         </ul>
 
-        <h3>Return to player</h3>
-        <p>The theoretical return to player (RTP) is <span data-rule="rtp"></span> for every target and direction. RTP is a long-term average over a very large number of rolls; the result of a single session can be well above or below it.</p>
+        <h3>{{ __('Return to player') }}</h3>
+        <p>{!! __('The theoretical return to player (RTP) is :rtp for every target and direction. RTP is a long-term average over a very large number of rolls; the result of a single session can be well above or below it.', ['rtp' => '<span data-rule="rtp"></span>']) !!}</p>
 
-        <h3>Bet limits</h3>
-        <p data-rule="limits">Your casino sets the minimum and maximum bet and the maximum win. A bet outside them is declined, with the reason.</p>
+        <h3>{{ __('Bet limits') }}</h3>
+        <p data-rule="limits">{{ __('Your casino sets the minimum and maximum bet and the maximum win. A bet outside them is declined, with the reason.') }}</p>
 
-        <h3>Provably fair</h3>
-        <p>Every roll is generated from the server seed, your client seed and the bet's number (nonce). The server seed's SHA-256 hash is fixed before you bet, and the details of your last roll are shown under the history. Once the seed is revealed, any roll can be verified independently at <span class="muted">{{ url('/v1/fairness/dice') }}</span>.</p>
+        <h3>{{ __('Provably fair') }}</h3>
+        <p>{!! __('Every roll is generated from the server seed, your client seed and the bet\'s number (nonce). The server seed\'s SHA-256 hash is fixed before you bet, and the details of your last roll are shown under the history. Once the seed is revealed, any roll can be verified independently at :url.', ['url' => '<span class="muted">'.e(url('/v1/fairness/dice')).'</span>']) !!}</p>
 
-        <h3>Malfunction</h3>
+        <h3>{{ __('Malfunction') }}</h3>
         <ul>
-            <li>A bet is accepted only once your casino has confirmed its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.</li>
-            <li>If a win cannot be paid to your casino account at once, it is sent again automatically.</li>
-            <li>Every bet is settled on the game server. If the screen ever differs from the server's record, the server's record applies.</li>
+            <li>{{ __('A bet is accepted only once your casino has confirmed its stake. If the stake cannot be confirmed, the bet is cancelled and any amount taken for it is returned.') }}</li>
+            <li>{{ __('If a win cannot be paid to your casino account at once, it is sent again automatically.') }}</li>
+            <li>{!! __('Every bet is settled on the game server. If the screen ever differs from the server\'s record, the server\'s record applies.') !!}</li>
         </ul>
     </div>
 </dialog>
@@ -200,25 +201,25 @@
                 currency = payload.currency || '';
                 limits = payload.limits ?? null;
                 $('balance').textContent = payload.balance ? `${money(payload.balance)} ${currency}` : currency;
-                setStatus('Ready.');
+                setStatus(__('Ready.'));
             } else if (type === 'balance_update') {
                 $('balance').textContent = `${money(payload.balance)} ${currency}`.trim();
             } else if (type === 'bet_placed_result') {
                 rolling = false;
                 if (!payload.success) {
-                    setStatus(`Bet not placed: ${payload.error || 'unknown error'}`, true);
+                    setStatus(__('Bet not placed: :error', { error: payload.error || __('unknown error') }), true);
                 } else if (payload.outcome) {
                     const won = payload.outcome.win === true;
                     $('roll').textContent = payload.outcome.roll;
                     $('roll').className = 'roll ' + (won ? 'win' : 'loss');
-                    $('verdict').textContent = won ? `Won ${money(payload.payout_amount)} ${currency}` : 'No win this time';
+                    $('verdict').textContent = won ? __('Won :amount :currency', { amount: money(payload.payout_amount), currency }) : __('No win this time');
                     const chip = document.createElement('span');
                     chip.className = won ? 'win' : 'loss';
                     chip.textContent = payload.outcome.roll;
                     $('history').prepend(chip);
                     while ($('history').children.length > 12) $('history').lastChild.remove();
                     if (payload.fairness) {
-                        $('fair').textContent = `Server seed hash ${payload.fairness.server_seed_hash} · client seed ${payload.fairness.client_seed} · nonce ${payload.fairness.nonce}`;
+                        $('fair').textContent = __('Server seed hash :hash · client seed :seed · nonce :nonce', { hash: payload.fairness.server_seed_hash, seed: payload.fairness.client_seed, nonce: payload.fairness.nonce });
                     }
                     // Only the casino wallet's own figure, with any win paid in. Without one, ask
                     // for it (balance_update) rather than show a stale or worked-out balance.
@@ -249,8 +250,8 @@
         // "100000.00" → "100,000.00": a limit reads at a glance.
         const grouped = (v) => money(v).replace(/^(-?\d+)/, (n) => n.replace(/\B(?=(\d{3})+$)/g, ','));
         const part = (label, v) => (v ? `${label} ${grouped(v)} ${currency}`.trim() : null);
-        const parts = limits ? [part('minimum bet', limits.min_bet), part('maximum bet', limits.max_bet), part('maximum win', limits.max_win)].filter(Boolean) : [];
-        if (parts.length) set('limits', `Your limits: ${parts.join(' · ')}. A bet outside them is declined, with the reason.`);
+        const parts = limits ? [part(__('minimum bet'), limits.min_bet), part(__('maximum bet'), limits.max_bet), part(__('maximum win'), limits.max_win)].filter(Boolean) : [];
+        if (parts.length) set('limits', __('Your limits: :limits. A bet outside them is declined, with the reason.', { limits: parts.join(' · ') }));
     }
     $('rules-btn').addEventListener('click', () => { fillRules(); $('rules').showModal(); });
     $('rules-close').addEventListener('click', () => $('rules').close());
@@ -274,7 +275,7 @@
         if (!render()) return;
         rolling = true;
         render();
-        setStatus('Rolling…');
+        setStatus(__('Rolling…'));
         bridge.send('place_bet', { amount: money($('amount').value), params: { target: fmt(hundredths($('target').value)), direction } });
     });
 
@@ -287,7 +288,7 @@
         const o = REPLAY.outcome ?? {};
         const won = o.win === true;
         $('balance').textContent = REPLAY.balance_before ? `${money(REPLAY.balance_before)} ${currency}` : `— ${currency}`.trim();
-        $('verdict').textContent = 'Rolling…';
+        $('verdict').textContent = __('Rolling…');
         $('roll').className = 'roll spinning';
         const started = performance.now();
         const spin = (now) => {
@@ -298,7 +299,7 @@
             }
             $('roll').textContent = o.roll ?? '—';
             $('roll').className = 'roll ' + (won ? 'win' : 'loss');
-            $('verdict').textContent = won ? `Won ${money(REPLAY.payout_amount)} ${currency}` : 'No win this time';
+            $('verdict').textContent = won ? __('Won :amount :currency', { amount: money(REPLAY.payout_amount), currency }) : __('No win this time');
             const chip = document.createElement('span');
             chip.className = won ? 'win' : 'loss';
             chip.textContent = o.roll ?? '—';
@@ -319,14 +320,14 @@
         $('target').value = p.target ?? '50.00';
         $('amount').value = money(REPLAY.amount);
         for (const id of ['target', 'amount', 'under', 'over']) $(id).disabled = true;
-        $('roll-btn').textContent = 'Replay the roll';
+        $('roll-btn').textContent = __('Replay the roll');
         $('balance').textContent = REPLAY.balance_before ? `${money(REPLAY.balance_before)} ${currency}` : currency;
         const f = REPLAY.fairness ?? {};
-        if (f.server_seed_hash) $('fair').textContent = `Server seed hash ${f.server_seed_hash} · client seed ${f.client_seed} · nonce ${f.nonce}`;
+        if (f.server_seed_hash) $('fair').textContent = __('Server seed hash :hash · client seed :seed · nonce :nonce', { hash: f.server_seed_hash, seed: f.client_seed, nonce: f.nonce });
         render();
         // The multiplier the bet was paid at (the game's RTP may have changed since).
         if (REPLAY.outcome?.payout_multiplier) $('multOut').textContent = `${REPLAY.outcome.payout_multiplier}×`;
-        setStatus(`Replay of bet #${REPLAY.id}.`);
+        setStatus(__('Replay of bet #:id.', { id: REPLAY.id }));
         window.addEventListener('message', (e) => {
             if (e.origin === location.origin && e.source === window.parent && e.data?.type === 'replay_play') replayRoll();
         });
@@ -334,7 +335,7 @@
     } else {
         render();
         if (window.parent === window) {
-            setStatus('Open Dice from your casino to play.', true);
+            setStatus(__('Open Dice from your casino to play.'), true);
         } else {
             bridge.ready();
         }

@@ -33,6 +33,7 @@ class Game extends Model
         'category_id',
         'name',
         'description',
+        'description_translations',
         'thumbnail',
         'version',
         'rtp_target',
@@ -56,10 +57,33 @@ class Game extends Model
             'rtp_target' => 'float',
             'house_edge' => 'float',
             'config' => 'array',
+            'description_translations' => 'array',
             'version' => 'integer',
             'sort_order' => 'integer',
             'access' => GameAccess::class,
         ];
+    }
+
+    /**
+     * The catalogue description in every language it is written in: English (`description`)
+     * and the others (`description_translations`, e.g. {"tr": "…"}). Empty ones are left out.
+     *
+     * @return array<string, string>
+     */
+    public function descriptions(): array
+    {
+        $translations = $this->getAttribute('description_translations');
+        $all = ['en' => $this->getAttribute('description')] + (is_array($translations) ? $translations : []);
+
+        return array_filter($all, fn (mixed $text, mixed $language): bool => is_string($language) && is_string($text) && trim($text) !== '', ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** The description in a player's language, else in English (null: none written). */
+    public function descriptionIn(string $language): ?string
+    {
+        $descriptions = $this->descriptions();
+
+        return $descriptions[$language] ?? $descriptions['en'] ?? null;
     }
 
     protected static function booted(): void

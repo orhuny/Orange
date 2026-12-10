@@ -18,12 +18,14 @@ use App\Domain\Game\Services\MultiplierCalculator;
 use App\Domain\Wallet\Listeners\WebhookOnGameEvents;
 use App\Models\User;
 use App\Support\AccessControl;
+use App\Support\PlayerLanguage;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -60,6 +62,14 @@ class AppServiceProvider extends ServiceProvider
             $shortName = class_basename($modelName);
 
             return "Database\\Factories\\{$shortName}Factory";
+        });
+
+        // The players' languages: each area of words (lang/ui/{area}/{code}.json, keyed by the
+        // English text) answers __() in Blade and in the game themes. See PlayerLanguage.
+        $this->callAfterResolving('translator', function (Translator $translator): void {
+            foreach (PlayerLanguage::areas() as $area) {
+                $translator->addJsonPath(lang_path("ui/{$area}"));
+            }
         });
 
         Event::listen(MultiplierTick::class, AutoCashoutOnTick::class);
