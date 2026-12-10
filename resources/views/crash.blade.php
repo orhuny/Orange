@@ -1043,6 +1043,9 @@
         body.embedded .op-stepper .op-input {
             border: 0; border-radius: 0;
             background: rgba(var(--panel-rgb),0.6);
+            /* A caption wider than its − value + (AUTO CASH OUT ON) widens the box: the value
+               takes the room, so + stays at the box's right end. */
+            flex: 1 1 auto; min-width: 0;
         }
         body.embedded .op-stepper .op-input:focus { box-shadow: none; }
         body.embedded .op-step {
