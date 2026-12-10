@@ -66,7 +66,7 @@
         /* Painted gothic backdrops: landscape art on wide screens, portrait art
            on phones. Both already carry light rays and a seabed, so the CSS
            rays and hills step aside; the portrait art also has its own moon.
-           Depth darkening still comes from the .scene filter. */
+           Depth darkening still comes from the .depth-dim layers. */
         :root[data-theme="burton"] .backdrop {
             background-image: url("{{ asset('images/deep-dive/bg-gothic-landscape.jpg') }}?v=2");
         }

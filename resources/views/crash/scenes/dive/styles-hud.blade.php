@@ -11,7 +11,6 @@
             border: 1px solid rgba(var(--gc-rgb),0.45);
             border-radius: 14px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 18px rgba(var(--gc-rgb),0.15);
-            backdrop-filter: blur(8px);
             transition: border-color 0.3s ease, box-shadow 0.3s ease;
         }
         .gauge[data-level="warn"] { --gc: var(--gold); --gc-rgb: 251,191,36; }

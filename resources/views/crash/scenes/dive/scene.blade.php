@@ -271,6 +271,7 @@
             <div class="jelly" style="left:25%; top:70%; animation-delay:-7s;"><img class="skin-art art-burton" src="{{ asset('images/deep-dive/jelly-gothic.png') }}" width="60" height="86" alt="" aria-hidden="true" loading="lazy"><img class="skin-art art-jackpot" src="{{ asset('images/deep-dive/jelly-jackpot.webp') }}" width="55" height="95" alt="" aria-hidden="true" loading="lazy"></div>
             @endif
 
+            <i class="depth-dim far" aria-hidden="true"></i>
             <div class="sub-wrap">
                 <svg class="sub-svg" viewBox="0 0 240 130" xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -493,5 +494,7 @@
                 <div class="sub-svg sub-boom" aria-hidden="true"><span></span></div>
             </div>
             <div id="bubbles-near" class="bubbles bubbles-near"></div>
+            {{-- The water darkens over all of it as the sub goes deeper (see .depth-dim). --}}
+            <i class="depth-dim near" aria-hidden="true"></i>
         </div>
 

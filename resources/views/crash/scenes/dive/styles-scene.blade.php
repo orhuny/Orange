@@ -2,7 +2,12 @@
            The descent: the backdrop rises past the sub as it dives, and rock
            walls down both edges carry on looping for as long as the dive lasts.
            Moved only by transforms set from JS each frame (setScenery), so the
-           browser composites them without repainting: smooth at any speed.
+           browser composites them without repainting: smooth at any speed. The
+           painting and the trench's water carry no masks (a masked layer is redrawn
+           through its mask every frame it moves, which slow screens such as kiosks
+           can't keep up with): where the reef meets the trench, the trench's water
+           fades in over the painting's lower edge instead. Only the cliff strips keep
+           their short fade-in mask.
 
            The walls hang from the backdrop's lower edge (they move with it) and
            their strips scroll inside that, so reef and trench stay joined; both
@@ -11,8 +16,6 @@
         .backdrop {
             position: absolute; inset: 0; pointer-events: none;
             background: no-repeat center bottom / cover;
-            -webkit-mask-image: linear-gradient(to bottom, #000 95%, transparent 100%);
-            mask-image: linear-gradient(to bottom, #000 95%, transparent 100%);
             will-change: transform;
         }
         /* The water below the painting continues from its lower edge (--seabed, the
@@ -23,9 +26,7 @@
         }
         .walls::before {
             content: ''; position: absolute; inset: 0;
-            background: linear-gradient(to bottom, var(--seabed, var(--depth-2)) 3%, var(--abyss) 55%);
-            -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.5%);
-            mask-image: linear-gradient(to bottom, transparent, #000 2.5%);
+            background: linear-gradient(to bottom, transparent, var(--seabed, var(--depth-2)) 2.5% 3%, var(--abyss) 55%);
         }
         :root[data-theme="jackpot"] { --seabed: #255c7e; }
         /* The portrait art has no floor: it ends in open water of this colour, between
@@ -38,12 +39,7 @@
         :root[data-theme="burton"] { --seabed: #29272d; }
         :root[data-theme="burton"] .walls { top: 80%; }
         :root[data-theme="burton"] .walls::before {
-            -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%);
-            mask-image: linear-gradient(to bottom, transparent, #000 8%);
-        }
-        :root[data-theme="burton"] .backdrop {
-            -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
-            mask-image: linear-gradient(to bottom, #000 80%, transparent 100%);
+            background: linear-gradient(to bottom, transparent, var(--seabed) 8%, var(--abyss) 55%);
         }
         /* Where reef and trench meet. Diving, the painting's lower third sinks into the
            water's own colour (--seabed, where the trench water starts) as the descent gets
@@ -105,7 +101,6 @@
                 rgba(255,255,255,0.05) 6.2% 8%,
                 transparent 8.2% 12%
               );
-            mix-blend-mode: screen;
             opacity: 0.7;
             transition: opacity 1.5s ease;
         }
@@ -199,13 +194,15 @@
             --peak: 0.8;
         }
 
-        /* ---------- Caustic light shimmer (surface zone) ---------- */
+        /* ---------- Caustic light shimmer (surface zone) ----------
+           Light over the water, plainly blended: pale light at a few percent looks the
+           same as screen-blended, and a blend mode over the whole moving scene is
+           recomposited every frame. */
         .caustics {
             position: absolute; inset: 0;
             background:
               radial-gradient(ellipse 50% 25% at 30% 18%, rgba(186,230,253,0.18), transparent 70%),
               radial-gradient(ellipse 60% 30% at 70% 12%, rgba(186,230,253,0.14), transparent 70%);
-            mix-blend-mode: screen;
             opacity: 0.85;
             transition: opacity 1.5s ease;
             animation: shimmer 11s ease-in-out infinite;
@@ -335,6 +332,25 @@
             100% { transform: translate( -20vw, -30vh) rotate( 0deg); }
         }
 
+        /* ---------- Depth darkening ----------
+           The water darkens over the whole scene as the sub goes deeper; the HUD sits
+           above it and stays bright. Dark layers, not a filter on the scene: a filter
+           over the moving scene is redrawn every frame. Two of them: .near over all of
+           the scene, .far under the sub (over the water, the rock and the sea life), so
+           deep down the water goes nearly black while the sub stays readable, as the old
+           filter's contrast had it. Black at 30% is brightness(0.7) exactly. */
+        .depth-dim {
+            position: absolute; inset: 0; z-index: 20; pointer-events: none;
+            background: #000; opacity: 0;
+            transition: opacity 1s ease;
+        }
+        .depth-dim.far { z-index: 6; } /* above the sea life (4), under the sub (7) */
+        .deep     .depth-dim.near { opacity: 0.3; }
+        .abyss    .depth-dim.near { opacity: 0.5; }
+        .abyss    .depth-dim.far  { opacity: 0.3; }
+        .critical .depth-dim.near { opacity: 0.55; }
+        .critical .depth-dim.far  { opacity: 0.6; }
+
         /* ---------- Jellyfish (mid depth) ---------- */
         .jelly {
             position: absolute;
@@ -369,9 +385,25 @@
             /* Faster, punchier plunge — ease-in so each depth threshold feels
                like gravity pulls the sub down rather than a uniform drift. */
             transition: top 2.5s cubic-bezier(.42, 0, .35, 1), transform 0.15s ease;
-            filter: drop-shadow(0 26px 36px rgba(0,0,0,0.55));
             z-index: 7;  /* always above sea life (creatures z:4, fish z:4, jellyfish, bubbles), below HUD (z:8+) */
         }
+        /* Its shadow in the water below it, tilted with it. A soft shape drawn once, not a
+           drop-shadow filter: the sub's picture changes every frame (the propeller turns),
+           so a filter on it would be blurred anew every frame. */
+        .sub-wrap::before {
+            content: ''; position: absolute; left: 4%; right: 2%; top: 24%; bottom: 2%; z-index: -1;
+            border-radius: 50%;
+            background: radial-gradient(closest-side, rgba(0,0,0,0.5), rgba(0,0,0,0.3) 45%, rgba(0,0,0,0.1) 75%, transparent);
+            transform: translateY(26px) rotate(0deg);
+            transform-origin: 50% 55%;
+            transition: transform 1.2s cubic-bezier(.42, 0, .35, 1), opacity 0.4s ease;
+        }
+        .running  .sub-wrap::before { transform: translateY(26px) rotate(14deg); }
+        .deep     .sub-wrap::before { transform: translateY(26px) rotate(24deg); }
+        .abyss    .sub-wrap::before { transform: translateY(26px) rotate(32deg); }
+        .critical .sub-wrap::before { transform: translateY(26px) rotate(38deg); }
+        /* The hull bursts: its shadow goes with it. */
+        .crashed  .sub-wrap::before { opacity: 0; transition-delay: var(--boom-at, 0s); }
         /* Diving, the sub sinks a little on screen (the scenery carries the real
            descent) but never behind the multiplier: --hud-room is the height the
            multiplier row takes at the bottom of the screen (measured in JS),

@@ -2,12 +2,11 @@
            Layers, back to front: the sky (day, gold, sunset, dusk: .marsh[data-sky], set by
            the script from the multiplier), stars, clouds, far hills, the water, Lucky, the
            near reeds, the fox. The strips and clouds scroll left as Lucky flies (the script
-           translates them); the shared tier filters on .scene don't apply here, the sky does
-           the lighting. */
+           translates them); the sky does the lighting. */
         :root .stage .scene.marsh {
             /* Under the bet bar (when embedded) the marsh's reeds carry on, so no sky shows. */
             background: linear-gradient(to top, #3f7d2c 0, #3f7d2c var(--op-bar-h, 0px), #8fd3ff var(--op-bar-h, 0px));
-            filter: none; overflow: hidden;
+            overflow: hidden;
         }
         .marsh {
             --duck-w: clamp(118px, 14vw, 210px);

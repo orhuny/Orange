@@ -177,8 +177,12 @@
         /* ---------- Stage = container only, never filtered ---------- */
         .stage { position: fixed; inset: 0; background: var(--abyss); }
 
-        /* All depth darkening lives on this layer so the HUD/multiplier
-           stay readable. */
+        /* The scene: everything under the HUD. A scene darkens itself as the round goes
+           deeper (the dive: its .depth-dim layer), never with a filter on this element: a
+           filter over the whole moving scene is redrawn every frame, which slow screens
+           (kiosks) can't keep up with. For the same reason the panels over the scene (the
+           bet bar, the gauges, the history) are plainly translucent: a backdrop-filter blur
+           behind a panel is computed anew every frame the scene under it moves. */
         .scene {
             position: absolute; inset: 0;
             background:
@@ -189,12 +193,9 @@
                   var(--depth-1) 45%,
                   var(--depth-2) 75%,
                   var(--abyss) 100%);
-            transition: filter 1s ease, background 2s ease;
+            transition: background 2s ease;
             z-index: 1;
         }
-        .stage.deep    .scene { filter: brightness(0.7) saturate(1.1); }
-        .stage.abyss   .scene { filter: brightness(0.5) saturate(0.85) contrast(1.1); }
-        .stage.critical .scene { filter: brightness(0.45) saturate(0.75) contrast(1.25) hue-rotate(-15deg); }
 
         @includeIf("crash.scenes.{$scene}.styles-scene")
         /* ---------- HUD ---------- */
@@ -239,10 +240,9 @@
         .history {
             display: flex; gap: 7px;
             padding: 8px 14px;
-            background: rgba(var(--panel-rgb),0.55);
+            background: rgba(var(--panel-rgb),0.7);
             border: 1px solid rgba(var(--hud-rgb),0.25);
             border-radius: 999px;
-            backdrop-filter: blur(6px);
             overflow: hidden;
         }
         .history-chip {
@@ -461,12 +461,11 @@
         .ctl-btn {
             width: 34px; height: 34px;
             display: inline-flex; align-items: center; justify-content: center;
-            background: rgba(var(--panel-rgb),0.7);
+            background: rgba(var(--panel-rgb),0.8);
             border: 1px solid rgba(var(--hud-rgb),0.32);
             border-radius: 6px;
             color: var(--hud);
             cursor: pointer;
-            backdrop-filter: blur(6px);
             box-shadow: 0 0 10px rgba(var(--hud-rgb),0.10);
             transition: box-shadow 0.18s, transform 0.12s, background 0.18s, color 0.18s;
         }
@@ -490,7 +489,6 @@
             background: rgba(var(--panel-rgb),0.92);
             border: 1px solid rgba(var(--hud-rgb),0.32);
             border-radius: 8px;
-            backdrop-filter: blur(8px);
             box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 18px rgba(var(--hud-rgb),0.12);
             transform-origin: 100% 0;
             animation: theme-menu-in 0.16s ease-out;
@@ -578,10 +576,9 @@
             bottom: calc(var(--op-bar-h, 0px) + 14px);
             width: min(300px, calc(100vw - 28px));
             display: flex; flex-direction: column;
-            background: rgba(var(--panel-rgb),0.82);
+            background: rgba(var(--panel-rgb),0.9);
             border: 1px solid rgba(var(--hud-rgb),0.28);
             border-radius: 12px;
-            backdrop-filter: blur(8px);
             box-shadow: 0 10px 30px rgba(0,0,0,0.4);
             font-size: 12px;
             overflow: hidden;
@@ -950,7 +947,6 @@
             background: rgba(var(--panel-rgb),0.88);
             border-top: 1px solid rgba(var(--hud-rgb),0.28);
             box-shadow: 0 -1px 14px rgba(var(--hud-rgb),0.06);
-            backdrop-filter: blur(8px);
             color: var(--text);
             font-family: ui-monospace, "SF Mono", Menlo, monospace;
             font-size: 12px;
@@ -1377,7 +1373,7 @@
         /* ---- Replay mode (the admin panel): the replay bar instead of the casino's ---- */
         body.replay .cashout-wrap { display: none; }
         .replay-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 16px;
-                      background: rgba(var(--panel-rgb), .9); border-top: 1px solid rgba(var(--hud-rgb), .28); backdrop-filter: blur(8px); color: var(--text);
+                      background: rgba(var(--panel-rgb), .9); border-top: 1px solid rgba(var(--hud-rgb), .28); color: var(--text);
                       font: 600 13px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; }
         .replay-bar .rb-tag { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
         .replay-bar .rb-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff4d5e; box-shadow: 0 0 0 3px rgba(255, 77, 94, .25); animation: rb-dot 1.4s ease-in-out infinite; }
@@ -1680,9 +1676,7 @@
             font-variant-numeric: tabular-nums;
             background:
                 linear-gradient(180deg, rgba(255,255,255,0.12), rgba(0,0,0,0.14)),
-                rgba(var(--panel-rgb),0.78);
-            backdrop-filter: blur(16px) saturate(1.5);
-            -webkit-backdrop-filter: blur(16px) saturate(1.5);
+                rgba(var(--panel-rgb),0.9);
             border-top: 1px solid rgba(255,255,255,0.2);
             border-radius: 20px 20px 0 0;
             box-shadow: 0 -12px 30px -14px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.22);
