@@ -1502,19 +1502,22 @@
             body.embedded .op-cap { font-size: 8px; letter-spacing: 0.02em; gap: 3px; }
             /* No room for On/Off here: the switch, the colour and the field's "off" say it. */
             body.embedded .op-cap-state { display: none; }
+            /* The caption is the auto cash-out switch: a taller target for a thumb (upward, into the
+               room above it), its words where they were. */
+            body.embedded button.op-cap { height: 22px; margin-top: -9px; align-items: flex-end; }
             body.embedded .op-switch-track { width: 18px; height: 10px; }
             body.embedded .op-switch-track > i { width: 6px; height: 6px; }
             body.embedded .op-field-auto[data-on="true"] .op-switch-track > i { transform: translateX(8px); }
             /* "Bet placed" in Place Bet's room, so the row doesn't shift. */
             body.embedded .op-slot[data-mode="placed"] .op-bet-btn::after { content: none; }
-            body.embedded .op-input { font-size: 12px; padding: 4px 2px; text-align: center; }
+            body.embedded .op-input { font-size: 12px; padding: 4px 0; text-align: center; }
             body.embedded .op-input::placeholder { font-size: 11px; letter-spacing: 0; }
-            body.embedded .op-step  { padding: 0 6px; font-size: 15px; }
+            body.embedded .op-step  { padding: 0 3px; font-size: 15px; }
 
             /* Tight bet row — stays on one line in place mode. */
-            body.embedded .op-bet-row { gap: 5px; flex-wrap: nowrap; overflow: hidden; }
+            body.embedded .op-bet-row { gap: 4px; flex-wrap: nowrap; overflow: hidden; }
             body.embedded .op-btn { font-size: 11px; padding: 0 8px; height: 36px; min-width: 0; }
-            body.embedded .op-action .op-bet-btn { height: 36px; font-size: 11px; min-width: 0; padding: 0 9px; letter-spacing: 0.12em; }
+            body.embedded .op-action .op-bet-btn { height: 36px; font-size: 11px; min-width: 0; padding: 0 8px; letter-spacing: 0.06em; }
             body.embedded .op-action { flex: 0 0 auto; min-width: 0; }
             body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-action { flex: 1 1 auto; }
             /* Cash Out and the result stretch over this spot in their modes anyway — don't
@@ -1526,8 +1529,8 @@
                 flex: 0 0 auto;
                 padding: 0 8px; height: 36px;
                 font-size: 9px; letter-spacing: 0.1em; gap: 4px;
-                /* Wide enough for AUTO over a count up to 100/100: the bet button beside it stays put. */
-                min-width: calc(7ch + 16px); justify-content: center;
+                /* Wide enough for AUTO over the longest count, 999/1000 (auto bet stops at 1000): the bet button beside it stays put. */
+                min-width: calc(7ch + 20px); justify-content: center;
             }
             body.embedded .op-cashout-btn  {
                 flex: 1 1 auto; min-width: 0; font-size: 14px;
@@ -1556,13 +1559,30 @@
                slot's Cash Out stays 40px high so the bar's height holds. */
             body.embedded .op-slots { order: 1; flex: 1 0 100%; gap: 5px; }
             body.embedded .op-slots > .op-bet-row { flex: 0 0 auto; }
-            body.embedded .op-slot-toggle { width: 32px; height: 36px; border-radius: 6px; }
+            body.embedded .op-slot-toggle { width: 30px; height: 36px; border-radius: 6px; }
             /* Diving or cashed out, the fields are gone and the buttons taller: + sits mid-height. */
             body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-slot-toggle { align-self: center; }
             body.embedded.two-bets { --op-bar-h: 198px; }
             body.embedded.two-bets .op-slot[data-mode="cashout"] .op-cashout-btn,
             body.embedded.two-bets .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn { height: 40px; font-size: 14px; }
             body.embedded.two-bets .op-slot[data-mode="cashed"] .op-cashed { height: 40px; }
+        }
+        /* Small phones: the stake and the auto cash-out in a slightly smaller type, so "10.00" fits. */
+        @media (max-width: 380px) {
+            body.embedded .op-input { font-size: 11px; }
+        }
+        /* The narrowest phones (320px): the bet row a little tighter, so nothing overlaps; the auto
+           cash-out keeps its switch and its field (type the multiplier) but not its − / +. */
+        @media (max-width: 359px) {
+            body.embedded .op-stepper-auto .op-step { display: none; }
+            body.embedded .op-field-auto { flex-grow: 0.8; }
+            body.embedded .op-bet-row { gap: 4px; }
+            body.embedded .op-step { padding: 0 2px; }
+            body.embedded .op-stepper .op-input,
+            body.embedded .op-stepper-auto .op-input { min-width: 28px; }
+            body.embedded .op-action .op-bet-btn { padding: 0 5px; letter-spacing: 0.04em; }
+            body.embedded .op-autobet-btn { padding: 0 4px; }
+            body.embedded .op-slot-toggle { width: 26px; }
         }
 
         /* Desktop — scale the wager controls + cashout CTA ~20% larger. */

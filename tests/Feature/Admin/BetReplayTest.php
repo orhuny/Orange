@@ -215,11 +215,11 @@ it('replays a bet in the language the player played in, or the one asked for', f
     get($url)->assertOk()->assertSee('<html lang="en">', false)->assertHeader('Content-Language', 'en');
 
     // The player had opened the game in Turkish before the bet: the replay starts in Turkish.
+    // Opened a year before (created_at isn't mass-assigned: set it).
     PlaySession::create([
         'token_hash' => hash('sha256', 'ps_x'), 'operator_id' => $bet->operator_id, 'player_id' => $bet->player_id,
         'game_id' => $bet->game_id, 'lobby' => false, 'currency' => 'EUR', 'language' => 'tr', 'expires_at' => now()->addHour(),
-        'created_at' => now()->subYear(),
-    ]);
+    ])->forceFill(['created_at' => now()->subYear()])->save();
     expect(app(BetReplay::class)->language($bet))->toBe('tr');
     get($url)->assertOk()->assertSee('<html lang="tr">', false)->assertHeader('Content-Language', 'tr');
     get($url.'?lang=en')->assertOk()->assertSee('<html lang="en">', false);

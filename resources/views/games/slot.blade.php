@@ -664,7 +664,9 @@
         @keyframes intro-glint { 0% { opacity: 0; scale: .2; rotate: 0deg; } 35% { opacity: 1; scale: 1.15; rotate: 45deg; } 100% { opacity: 0; scale: .3; rotate: 90deg; } }
 
         [hidden] { display: none !important; }
-        @media (orientation: landscape) and (max-width: 760px), (orientation: landscape) and (pointer: coarse) {
+        /* Phones on their side (narrow or short): the bar in one compact row. A touch screen
+           with room (a tablet, a kiosk) keeps the full bar: touch alone doesn't decide it. */
+        @media (orientation: landscape) and (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
             .tools { display: grid; grid-template-columns: repeat(3, max-content); }
             .bar { grid-template-columns: 1fr auto auto auto auto auto auto;
                    grid-template-areas: "win bal minus spin plus betm tools"; }
@@ -676,7 +678,7 @@
             /* Room at both ends: the logo clear of the top, the controls clear of a phone's (or
                its browser's) rounded bottom corners, which in a casino's iframe no safe-area
                inset reports. */
-            .stage { --spin: clamp(64px, 19vw, 88px); --reach: 0; padding-top: max(8px, env(safe-area-inset-top)); }
+            .stage { --spin: clamp(68px, 20.5vw, 96px); --reach: 0; padding-top: max(8px, env(safe-area-inset-top)); }
             .bar .meter { min-height: 0; }
             .winm, .bal, #bet-minus, #bet-plus, .bet .meter { margin: 0; }
             .bg { background-image: var(--day-p); } .bg.night { background-image: var(--night-p); }
@@ -710,9 +712,9 @@
             .ante { gap: 4px; }
             .feature-title { margin-bottom: 2px; font-size: 11px; letter-spacing: .05em; }
             .ante-desc { font-size: 10px; line-height: 1.2; }
-            .toggle { width: 40px; height: 24px; }
-            .toggle i { width: 16px; height: 16px; }
-            .toggle[aria-pressed=true] i { transform: translateX(16px); }
+            .toggle { width: 44px; height: 26px; }
+            .toggle i { width: 18px; height: 18px; }
+            .toggle[aria-pressed=true] i { transform: translateX(18px); }
             /* Size the 6:5 grid from the space left after the logo, features and controls. */
             .frame { container-type: size; display: grid; place-items: center; align-self: stretch; width: 100%; padding: 0; }
             .board-wrap { --bw: min(98cqw, calc(120cqh / (1 + 2 * var(--ky))), 640px);
@@ -723,7 +725,7 @@
                    row-gap: 5px; column-gap: 6px; margin-inline: auto; width: 100%; max-width: 560px; padding: 6px 2px max(16px, env(safe-area-inset-bottom)); }
             .spin { margin-top: 0; justify-self: center; }
             .winm { justify-self: end; text-align: right; }
-            .tools { --tool-size: clamp(30px, 8vw, 36px); justify-self: end; justify-content: center; display: flex; flex-wrap: wrap;
+            .tools { --tool-size: clamp(34px, 9vw, 40px); justify-self: end; justify-content: center; display: flex; flex-wrap: wrap;
                      width: calc(3 * var(--tool-size) + 8px); gap: 4px; }
             .tool { width: var(--tool-size); }
             .tool svg { width: 18px; height: 18px; }
@@ -734,7 +736,7 @@
             .bet .meter > b { white-space: nowrap; }
             .bal, .winm { width: auto; }
             .bal span, .winm #win { white-space: normal; overflow-wrap: anywhere; }
-            .round { width: clamp(26px, 7.5vw, 36px); flex: none; }
+            .round { width: clamp(30px, 9vw, 40px); flex: none; }
             .meter { min-width: 0; padding: 5px 10px 6px; }
             .meter span, .meter > b { font-size: clamp(12px, 3.5vw, 16px); }
             .bal { max-width: 100%; padding-inline: 5px; }
@@ -758,8 +760,8 @@
             .feature-title { margin: 0; }
             .feature-note { margin-top: 5px; font-size: 10px; }
             .tools { gap: 5px; }
-            .tool { width: 32px; }
-            .tool svg { width: 17px; height: 17px; }
+            .tool { width: 36px; }
+            .tool svg { width: 18px; height: 18px; }
             .meter { min-width: 0; }
             .meter { padding: 4px 9px 5px; }
             .meter span, .meter > b { font-size: 14px; }
@@ -768,9 +770,11 @@
             .bar { --g: 6px; }
             .perch { right: -16px; }
             .perch img, .perch img:nth-child(2) { width: 20px; }
-            .round { width: 34px; }
+            .round { width: 38px; }
         }
         @media (orientation: landscape) and (max-width: 650px) {
+            .tool { width: 32px; }
+            .round { width: 34px; }
             .bar { column-gap: 5px; padding-inline: 8px; }
             .winm { min-width: 0; padding-inline: 8px; }
         }

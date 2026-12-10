@@ -41,7 +41,7 @@
             .layout-classic .side > .feature { padding-block: 4px; }
             .layout-classic .buy { min-height: 38px; }
             .layout-classic .bar { row-gap: 2px; padding-top: 2px; }
-            .layout-classic .bar .tools { --tool-size: 28px; gap: 3px; width: calc(3 * var(--tool-size) + 6px); }
+            .layout-classic .bar .tools { --tool-size: 32px; gap: 3px; width: calc(3 * var(--tool-size) + 6px); }
             .layout-classic .tool svg { width: 16px; height: 16px; }
             .layout-classic .winm { padding-block: 3px 4px; }
             .layout-classic .winm #win { font-size: 18px; }

@@ -171,6 +171,12 @@
             .layout-duet .bet .meter { justify-items: start; text-align: left; }
         }
 
+        /* The narrowest phones on their side: the four columns are under 100px, so the tools
+           stand two by two (the same height as three and one). */
+        @media (orientation: landscape) and (max-width: 650px) {
+            .layout-duet .tools { grid-template-columns: repeat(2, max-content); }
+        }
+
         @media (orientation: portrait) {
             .duet, .line-marks { display: none; }
             .layout-duet .play { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: "frame" "side"; }
@@ -199,6 +205,7 @@
             .hostess-peek.right { right: -6%; }
             .hostess-peek .hostess-fig { left: 50%; bottom: calc(100% - 100% / .5); height: calc(100% / .5 * var(--k, 1)); }
             .layout-duet .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools";
+                                column-gap: 6px; /* clear of the spin button, as slot.blade.php's portrait .bar */
                                 padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
             .layout-duet .bar .meter { display: grid; gap: 2px; text-align: center; }
             .layout-duet .bet .meter { width: clamp(58px, 17vw, 86px); max-width: none; margin: 0; }

@@ -39,6 +39,22 @@
         .status { color: var(--muted); font-size: 13px; min-height: 1.2em; }
         .status.err { color: var(--loss); }
         @media (max-width: 480px) { .roll { font-size: 48px; } .row { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } }
+        /* Phones: bigger targets for thumbs. */
+        @media (max-width: 480px), (orientation: landscape) and (max-height: 520px) {
+            .controls button, .controls input[type=text] { min-height: 48px; font-size: 16px; }
+            .controls button.primary { min-height: 52px; font-size: 17px; }
+        }
+        /* Phones on their side: the roll and the controls side by side, so Roll is on the screen. */
+        @media (orientation: landscape) and (max-height: 520px) {
+            main { max-width: 980px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; padding: 10px 14px; align-items: start; }
+            main > header, main > .panel:last-child { grid-column: 1 / -1; }
+            .panel { padding: 12px; }
+            .roll { font-size: 40px; }
+            .track { margin: 8px 0 2px; }
+            .row { gap: 6px; }
+            .row div { padding: 5px; }
+            .controls { align-self: stretch; align-content: center; }
+        }
         .head-tools { display: flex; align-items: center; gap: 12px; }
         .rules-btn { padding: 4px 12px; font-size: 13px; border-radius: 999px; color: var(--muted); }
         .rules-btn:hover { color: var(--text); border-color: var(--accent); }

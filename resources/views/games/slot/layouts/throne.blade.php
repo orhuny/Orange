@@ -153,8 +153,27 @@
             .layout-throne .buy-icon { width: 30px; }
             .layout-throne .tools { grid-template-columns: repeat(3, max-content); }
         }
-        @media (orientation: landscape) and (max-width: 760px), (orientation: landscape) and (pointer: coarse) {
+        @media (orientation: landscape) and (max-width: 760px), (orientation: landscape) and (max-height: 520px) {
             .layout-throne .bar .tools { margin-left: 0; }
+        }
+        /* A short screen (a phone on its side, a small laptop): the logo and the three cards must
+           fit above the bar, or the ante card's switch ends up under the tools. Compact cards,
+           a smaller logo; the ante's details are in the rules. */
+        @media (orientation: landscape) and (max-height: 600px) {
+            .layout-throne .side { gap: clamp(4px, 1.2vh, 10px); }
+            .layout-throne .logo-side { max-height: calc(var(--bh) * .2); margin-bottom: 0; }
+            .layout-throne .side > .feature { padding: 8% 8% 7%; }
+            .layout-throne .buy { row-gap: 3px; }
+            .layout-throne .buy-icon { width: clamp(22px, 5.5vh, 34px); }
+            .layout-throne .buy-title { font-size: 11px; }
+            .layout-throne .buy-price { font-size: 13px; }
+            .layout-throne .feature-title { margin-bottom: 2px; }
+            .layout-throne .ante-desc { display: none; }
+        }
+        /* A phone on its side: no room for the logo over the cards (as in free spins). */
+        @media (orientation: landscape) and (max-height: 430px) {
+            .layout-throne .logo-side { display: none; }
+            .layout-throne .side > .feature { padding: 6% 8% 5%; }
         }
 
         @media (orientation: portrait) {
@@ -163,7 +182,7 @@
             /* The height of a phone goes to the frame and the Titan: the cards are one slim
                row of gold-rimmed obsidian pills (the tall card art would take a third of a
                short screen), and the spin button is a little smaller on a short screen. */
-            .layout-throne.layout-throne .stage { --spin: clamp(58px, min(19vw, 10.5vh), 88px); }
+            .layout-throne.layout-throne .stage { --spin: clamp(62px, min(20.5vw, 11.5vh), 96px); }
             .layout-throne .side { flex-direction: row; align-self: auto; gap: 6px; margin-top: 2px; }
             .layout-throne .side > .feature { flex: 1; min-width: 0; max-width: none; padding: 5px 7px; border: 1.5px solid transparent; border-radius: 12px; filter: none;
                                               background: linear-gradient(180deg, rgba(36, 26, 48, .96), rgba(8, 5, 14, .97)) padding-box,
@@ -180,9 +199,9 @@
             .layout-throne .buy-price { justify-self: stretch; padding: 1px 4px; font-size: 11px; }
             .layout-throne .feature-title { margin: 0 0 1px; font-size: 10px; }
             .layout-throne .ante-desc { font-size: 9px; line-height: 1.15; }
-            .layout-throne .toggle { width: 36px; height: 22px; }
-            .layout-throne .toggle i { width: 14px; height: 14px; }
-            .layout-throne .toggle[aria-pressed=true] i { transform: translateX(14px); }
+            .layout-throne .toggle { width: 40px; height: 24px; }
+            .layout-throne .toggle i { width: 16px; height: 16px; }
+            .layout-throne .toggle[aria-pressed=true] i { transform: translateX(16px); }
             .layout-throne .feature-note { font-size: 9px; }
             body.layout-throne.free .side { visibility: hidden; }
             /* Above the grid, clear of the host over the right corner. */
@@ -215,6 +234,7 @@
                                                    left: auto; right: 0; bottom: calc(100% - var(--fh)); height: calc(var(--fh) * var(--k, 1));
                                                    translate: none; transform-origin: 60% 100%; }
             .layout-throne .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools";
+                                  column-gap: 6px; /* clear of the spin button, as slot.blade.php's portrait .bar */
                                   padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
             .layout-throne .bar .meter { display: grid; gap: 2px; text-align: center; }
             .layout-throne .bet .meter { width: clamp(58px, 17vw, 86px); max-width: none; margin: 0; }
@@ -230,7 +250,7 @@
             .layout-throne .side > .feature { padding-block: 4px; }
             /* A tighter bar: smaller tools, less space between its rows. */
             .layout-throne .bar { row-gap: 2px; padding-top: 2px; }
-            .layout-throne .bar .tools { --tool-size: 28px; gap: 3px; width: calc(3 * var(--tool-size) + 6px); }
+            .layout-throne .bar .tools { --tool-size: 32px; gap: 3px; width: calc(3 * var(--tool-size) + 6px); }
             .layout-throne .tool svg { width: 16px; height: 16px; }
             .layout-throne .winm #win { font-size: 19px; }
             /* His room is low here: he is shown closer (his top 38%), so he stays large. */
