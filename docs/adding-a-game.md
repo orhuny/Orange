@@ -157,7 +157,8 @@ tiers `deep` (≥1.8x), `abyss` (≥3.5x), `critical` (≥8x), then `crashed cri
 Every other partial is optional (the page `@includeIf`s them where they belong):
 `styles-skins`, `styles-scene`, `styles-hud`, `styles-sonar`, `styles-crash`, `styles-intro`
 (CSS, in that order in the page's `<style>`), `scene` (the scenery, inside `#stage`), `hud-meter`,
-`hud-warnings`, `hud-left`, `hud-right`, `hud-extra`, `crash-layers`, `intro-scene`, `sounds`.
+`hud-warnings`, `hud-left`, `hud-right`, `hud-extra` (in the multiplier's column, between the
+multiplier row and the state pill: the dive's sonar line), `crash-layers`, `intro-scene`, `sounds`.
 
 Two Blade details: a rendered partial is left-trimmed, so start each with content, not a
 directive or a Blade comment; and the crash layers (flash, shockwave, debris, banner) are shared,

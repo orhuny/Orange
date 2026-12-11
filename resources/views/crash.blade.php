@@ -1396,7 +1396,6 @@
             .replay-bar .rb-state { order: 5; flex: 1 1 100%; text-align: center; margin-left: 0; }
         }
         body.embedded .sub-wrap { --lift: calc(var(--op-bar-h) * 0.45); }
-        body.embedded .sonar    { bottom: calc(110px + var(--op-bar-h)); }
 
         /* Mobile (<720px) — bar wraps into rows so 360-414px screens can
            still place a bet without horizontal overflow. Layout becomes:
@@ -1990,7 +1989,7 @@
             .gauge-value { font-size: 16px; }
             .hull-bar { width: 80px; }
             .cashout { padding: 16px 40px; font-size: 14px; }
-            .sonar { width: 180px; bottom: 100px; }
+            .sonar { width: 180px; }
         }
         /* ---------- Studio intro (config crash.intro) ----------
            Two modes: "frames" cross-fades the images in public/images/intro/,
@@ -2263,11 +2262,12 @@
 
                 @includeIf("crash.scenes.{$scene}.hud-right")
             </div>
+            {{-- Between the multiplier and the state pill (the dive's sonar line): it moves with them. --}}
+            @includeIf("crash.scenes.{$scene}.hud-extra")
             {{-- The round's state (next round in, diving / flying, crashed at) under the multiplier. --}}
             <div id="state" class="state">{{ $sceneDef['text']['awaiting'] }}</div>
         </div>
 
-        @includeIf("crash.scenes.{$scene}.hud-extra")
         <!-- Cash out (legacy visual demo — hidden when embedded; replaced by .operator-panel) -->
         <div class="cashout-wrap">
             <button id="cashout" class="cashout" disabled>
