@@ -27,7 +27,7 @@ Audience: anyone adding or changing a game's art. How a game uses its art: [addi
 
 | Game | Type and look | Served art | Build script | Prompts |
 |---|---|---|---|---|
-| Deep Dive | crash, scene `dive`; skins Jackpot Reef and Gothic Nightmare | `public/images/deep-dive/` | none: made before the pipeline | none |
+| Deep Dive | crash, scene `dive`; skins Jackpot Reef and Gothic Nightmare | `public/images/deep-dive/` | none: made before the pipeline | [deep-dive-prompts.md](deep-dive-prompts.md): the sea mines only; the older art has none |
 | Lucky Duck | crash, scene `marsh` | `public/images/lucky-duck/` | `process-lucky-duck.py` (Pillow and numpy) | [lucky-duck-prompts.md](lucky-duck-prompts.md) |
 | Sugar Orchard | slot, theme `sugar-orchard` | `public/images/sugar-orchard/` (symbols in `symbols/`) | `process-sugar-orchard.py` (Pillow) | [sugar-orchard-prompts.md](sugar-orchard-prompts.md) |
 | Trident of Poseidon | slot, theme `trident-of-poseidon` | `public/images/trident-of-poseidon/` (symbols in `symbols/`, Poseidon in `host/`) | `process-trident-of-poseidon.py` (Pillow, helpers in `artlib.py`) | [trident-of-poseidon-prompts.md](trident-of-poseidon-prompts.md) |
