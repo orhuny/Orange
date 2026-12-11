@@ -78,6 +78,14 @@ A comedic sad trombone plays four descending notes, wah, wah, wah, waaah, the la
 A cartoon submarine is crushed deep under the sea: the metal hull groans and strains, a rivet pops off with a ping, the metal cracks and crumples, then a big muffled underwater boom with a cymbal crash, gold coins scattering everywhere and a slide whistle falling down. Comic, punchy and satisfying.
 ```
 
+### crash.wav, the sea-mine version · 3 s
+
+From 2026-12-11, a sea mine hits the sub instead of the hull imploding (see [docs/art/deep-dive-prompts.md](../art/deep-dive-prompts.md)). This take replaces the one above. Before delivering it, rename the old raw file to `crash-implode.wav`.
+
+```text
+A cartoon sea mine bumps into a submarine deep under the sea: two quick high warning beeps, a hollow metal clonk, then a big muffled underwater boom with a cymbal crash, a rush of bubbles, gold coins scattering everywhere and a slide whistle falling down. Comic, punchy and satisfying.
+```
+
 ### bed.wav · 20 s · loop
 
 ```text

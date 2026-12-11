@@ -9,7 +9,8 @@ Deep Dive's first art was made before this pipeline and has no prompts. This fil
 - Each prompt is complete: copy it as it is. Attach the file it names as the style reference.
 - Deliver the highest-resolution PNG you can get, named as below, in `storage/app/art/deep-dive/`. I cut out, align, resize and pack them.
 - The two mines in a sheet must match exactly except for the light. If they don't, generate it again or send several takes.
-- Prompts 1 and 2 are for the Jackpot Reef skin; prompts 3 and 4 are for the Gothic Nightmare skin.
+- Prompts 1, 2, 5 and 6 are for the Jackpot Reef skin; prompts 3, 4, 7 and 8 are for the Gothic Nightmare skin.
+- The blast sheets (5 to 8) must keep the same centre point and scale in every frame, and the b sheet must match its a sheet. If frames come out off-centre or a different size, send several takes and I'll pick the frames.
 
 ---
 
@@ -25,9 +26,38 @@ Deep Dive's first art was made before this pipeline and has no prompts. This fil
 **4. Gothic Nightmare mooring chain** → `mine-chain-gothic.png` · 9:16 · attach prompt 3's result
 > Hand-drawn gothic storybook illustration in the same style as the attached sea mine: scratchy hand-inked black linework with cross-hatching. A single anchor chain hanging straight down the centre of the image, from the very top edge to the very bottom edge: about ten hand-forged links of rusty black iron alternating face-on and edge-on, slightly irregular but all about the same size and evenly spaced. The chain runs off both the top and the bottom edge so it can be repeated end to end. Isolated on a perfectly flat solid magenta background (#FF00FF): no gradient, no texture, no shadow, nothing else. No text, no letters, no watermark, no UI, no border.
 
+## The mine's blast
+
+How the hit plays:
+1. The armed mine darts in from a random side in about half a second, its light blinking fast.
+2. Where it touches the hull, its own blast plays (prompts 5 to 8). The blast's flash covers the sub.
+3. Under that flash, the sub's existing explosion sprite jumps to its torn stage. On Jackpot Reef that is the gas bubble round the torn hull with the coins; on Gothic Nightmare it is the hull torn in two. The cracking frames, which told the old implosion story, are skipped.
+4. The screen flash, shake and shockwave are timed to the blast's big flash.
+
+Each blast is 12 frames, delivered as two 3×2 sheets of 6 (a and b). The blast must spread evenly in all directions from the centre of each cell, so it fits a mine coming from any side.
+
+- **Jackpot Reef's blast comes on black.** It is all light, so the build turns the black into transparency. The game then draws it normally: no blending, which keeps kiosks smooth. That is why nothing in it may be dark.
+- **Gothic Nightmare's blast comes on magenta.** Its black ink lines would vanish on black. Its glows are drawn as flat inked shapes instead.
+
+**5. Jackpot Reef blast, part a** → `mine-blast-jackpot-a.png` · 3:2 · attach prompt 1's result
+> Glossy, polished 2D cartoon visual effect for a premium mobile casino game, matching the attached sea mine. A sprite sheet of 6 frames in a 3-column × 2-row grid, read left to right and top to bottom, showing an underwater sea-mine explosion from its very first instant. The blast starts from exactly the same point in every frame, the centre of its cell, and spreads evenly in all directions. In order: 1. a tiny white-hot spark with a few short spark lines; 2. a small star-shaped white and yellow flash; 3. a big round white-hot flash bursting outward with spiky golden rays, filling most of the cell; 4. a golden-orange fireball inside a round, glassy, expanding gas bubble, with a thin bright shockwave ring around it; 5. the gas bubble at its biggest, glowing gold inside, the shockwave ring wider and fainter, hot glowing brass shards and horn caps flying outward in every direction; 6. the bubble starting to wobble and shrink, its glow cooling to orange, the shards further out. Each frame is centred in an equal invisible cell with generous spacing and no grid lines. The biggest frames fill most of the cell but never touch its edges. Everything in the blast is light or bright: no black smoke, no dark debris. On a perfectly flat pure black background (#000000), nothing else. No text, no letters, no watermark, no UI, no border.
+
+**6. Jackpot Reef blast, part b** → `mine-blast-jackpot-b.png` · 3:2 · attach prompt 5's result
+> Glossy, polished 2D cartoon visual effect for a premium mobile casino game: the second half of the attached underwater sea-mine explosion, in the same style, at the same scale and with the same centre point. A sprite sheet of 6 frames in a 3-column × 2-row grid, read left to right and top to bottom. In order: 1. the gas bubble collapsing inward into a small, tight, bright knot with a second, smaller flash; 2. the knot bursting into a big round cloud of white foam and hundreds of small turquoise-white bubbles, with a few glowing gold embers; 3. the foam rising upward from the centre as a column of bubbles, the embers fading; 4. the bubble column thinner and higher, the foam breaking up; 5. a few last bubbles and foam wisps rising; 6. only a handful of tiny bubbles, nearly gone. Each frame is centred in an equal invisible cell with generous spacing and no grid lines. Nothing touches the cell edges. Everything in the blast is light or bright: no black smoke, no dark debris. On a perfectly flat pure black background (#000000), nothing else. No text, no letters, no watermark, no UI, no border.
+
+**7. Gothic Nightmare blast, part a** → `mine-blast-gothic-a.png` · 3:2 · attach prompt 3's result and `public/images/deep-dive/sub-explosion.webp`
+> Hand-drawn gothic storybook visual effect in the same style as the attached sea mine and explosion: scratchy hand-inked black linework with cross-hatching. Every glow is drawn as flat, hard-edged inked shapes in two or three tones, with no soft airbrushed halo. A sprite sheet of 6 frames in a 3-column × 2-row grid, read left to right and top to bottom, showing an underwater sea-mine explosion from its very first instant. The blast starts from exactly the same point in every frame, the centre of its cell, and spreads evenly in all directions. In order: 1. a tiny sickly yellow-green spark with a few jagged spark lines; 2. a small jagged star-shaped yellow-green flash; 3. a big jagged yellow-green flash bursting outward with crooked spiky rays, filling most of the cell; 4. a sickly green and bone-white fireball inside a round, ink-outlined, expanding gas bubble, with a crooked shockwave ring around it; 5. the bubble at its biggest, the ring wider and broken, rusty iron shards, bent horns and stitched patches flying outward in every direction; 6. the bubble wobbling and shrinking, its glow fading to a dull green, the shards further out. Each frame is centred in an equal invisible cell with generous spacing and no grid lines. The biggest frames fill most of the cell but never touch its edges. Spooky but playful, family-friendly. Isolated on a perfectly flat solid magenta background (#FF00FF): no gradient, no texture, no other objects. No text, no letters, no watermark, no UI, no border.
+
+**8. Gothic Nightmare blast, part b** → `mine-blast-gothic-b.png` · 3:2 · attach prompt 7's result
+> Hand-drawn gothic storybook visual effect: the second half of the attached underwater sea-mine explosion, in the same style, at the same scale and with the same centre point. Scratchy hand-inked black linework with cross-hatching; every glow is drawn as flat, hard-edged inked shapes, with no soft airbrushed halo. A sprite sheet of 6 frames in a 3-column × 2-row grid, read left to right and top to bottom. In order: 1. the gas bubble collapsing inward into a small, tight knot with a second, smaller yellow-green flash; 2. the knot bursting into a cloud of ink-black cross-hatched smoke and bone-white bubbles; 3. the smoke and bubbles rising upward from the centre as a crooked column; 4. the column thinner and higher, curling into spiral wisps; 5. a few last bubbles and spiral wisps rising; 6. only a few tiny bubbles, nearly gone. Each frame is centred in an equal invisible cell with generous spacing and no grid lines. Nothing touches the cell edges. Spooky but playful, family-friendly. Isolated on a perfectly flat solid magenta background (#FF00FF): no gradient, no texture, no other objects. No text, no letters, no watermark, no UI, no border.
+
 **Not generated (done in code):**
 - the mine's halo and blinking light;
 - the drifting and swaying;
 - the chain's length;
 - the near misses;
-- the hit, which plays each skin's existing explosion sprite from its flash frame onward. An underwater blast already looks like that sprite: the flash, then a gas bubble round the torn hull.
+- the dart in;
+- the screen flash, shake and shockwave;
+- switching the sub's own explosion sprite to its torn stage under the blast's flash.
+
+The sound of the hit: Jackpot Reef's crash sound needs a new take, because the old one is the hull groaning. See [docs/audio/deep-dive-prompts.md](../audio/deep-dive-prompts.md). Gothic Nightmare's crash sound already opens with a clang and a boom, so it stays.
