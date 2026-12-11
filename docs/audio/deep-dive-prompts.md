@@ -20,7 +20,8 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 - **Delivered:** generated with ElevenLabs, in `storage/app/audio/deep-dive/jackpot-reef/` and `…/gothic-nightmare/`, each with `sources.json` (each file's original name).
 - **Built:** `node scripts/audio/build.mjs deep-dive/jackpot-reef` (and `deep-dive/gothic-nightmare`). Levels and loop points are in `scripts/audio/deep-dive/`.
 - **The scene:** `resources/views/crash/scenes/dive/scene.php` maps each skin to its folder (`audio`).
-- **The crash:** each skin's crash recording is timed so that its loudest moment lands on the picture's flash (`--boom-at`): 0.45 s for Jackpot Reef, 0.17 s for Gothic Nightmare.
+- **The crash:** each skin's crash recording is timed so that its loudest moment lands on the picture's flash, the page's `--boom-at` (`BOOM_AT` in `sound-jackpot.js` and `sound-gothic.js`). Since the sea mines (2026-12-11), that is the mine's blast at 0.6 s in both skins. The mine darts in for the first 0.5 s.
+- **The sea-mine crash take for Jackpot Reef (below):** not delivered yet. Until then, the old implosion take plays, timed to the blast.
 - **Jackpot Reef's band:**
   - The four loops play at 110, 118, 126 and 136 bpm, crossfading as the sub goes deeper.
   - `music-1` loops 12 bars almost exactly.

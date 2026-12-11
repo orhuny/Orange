@@ -1,14 +1,18 @@
-/* (7) Submarine. Gothic skin: a 7-frame sprite (cracks → burst → hull torn
-           in two → sinking halves) plays over the sub, tilted with it via the
-           shared .sub-svg rotation. The screen flash, shockwave, debris and banner
-           wait for the burst frame (--boom-at) so the sub visibly cracks first.
-           `translate` (not transform) so the embed offset on .sub-wrap is kept. */
+/* (7) Submarine. In the illustrated skins a sea mine hits it (styles-mines): the
+           mine darts in until --hit-at, and its blast's big flash comes at --boom-at.
+           Under that flash the skin's explosion sprite takes the sub's place at its torn
+           stage (Gothic: the hull torn in two; Jackpot: the gas bubble round the torn
+           hull), tilted with it via the shared .sub-svg rotation; the sprites' cracking
+           frames are not played. The screen flash, shockwave, debris and banner wait for
+           --boom-at too. `translate` (not transform) so the embed offset on .sub-wrap is
+           kept. */
         :root { --boom-at: 0s; }
-        :root[data-theme="burton"] { --boom-at: 0.17s; }
-        :root[data-theme="jackpot"] { --boom-at: 0.45s; }
+        :root:is([data-theme="burton"], [data-theme="jackpot"]) { --hit-at: 0.5s; --boom-at: 0.6s; }
         .crashed .sub-wrap { animation: sub-collapse 1.7s ease-in forwards; }
-        /* Jackpot's sprite runs longer (the wreck settles): fade the sub out later. */
-        :root[data-theme="jackpot"] .crashed .sub-wrap { animation-duration: 2.6s; }
+        /* The wreck holds while the blast clears, then sinks away; Jackpot's sprite runs
+           longer (the wreck settles). */
+        :root[data-theme="burton"] .crashed .sub-wrap { animation: sub-collapse 1.6s ease-in var(--boom-at) forwards; }
+        :root[data-theme="jackpot"] .crashed .sub-wrap { animation: sub-collapse 2.15s ease-in var(--boom-at) forwards; }
         @keyframes sub-collapse {
             0%, 55% { translate: 0 0; opacity: 1; }
             100%    { translate: 0 6vh; opacity: 0; }
@@ -29,56 +33,43 @@
             background-size: 600% 600%;
         }
         :root:is([data-theme="burton"], [data-theme="jackpot"]) .sub-boom { display: block; }
+        /* The intact sub until the blast's flash, then the sprite's torn stage. */
         :root[data-theme="burton"] .crashed .sub-gothic,
-        :root[data-theme="jackpot"] .crashed .sub-jackpot { opacity: 0; }
-        :root:is([data-theme="burton"], [data-theme="jackpot"]) .crashed .sub-boom span { opacity: 1; animation: sub-boom 1.25s step-end forwards; }
-        @keyframes sub-boom {
-            0%        { background-position-x: 0%; }
-            5%        { background-position-x: 16.667%; }
-            10%       { background-position-x: 33.333%; }
-            14%       { background-position-x: 50%; }      /* burst — matches --boom-at */
-            28%       { background-position-x: 66.667%; }
-            44%       { background-position-x: 83.333%; }
-            62%, 100% { background-position-x: 100%; }
+        :root[data-theme="jackpot"] .crashed .sub-jackpot { animation: sub-gone 0s linear var(--boom-at) forwards; }
+        @keyframes sub-gone { to { opacity: 0; } }
+        /* Gothic frames 4-6: the hull torn in two, burning, the halves sinking. */
+        :root[data-theme="burton"] .crashed .sub-boom span { animation: sub-torn-gothic 0.6s step-end var(--boom-at) forwards; }
+        @keyframes sub-torn-gothic {
+            0%   { opacity: 1; background-position-x: 66.667%; }
+            50%  { opacity: 1; background-position-x: 83.333%; }
+            100% { opacity: 1; background-position-x: 100%; }
         }
-        /* Frame n (0-35) at column n % 6, row n / 6; the full flash (frame 12) at 0.45s = --boom-at. */
-        :root[data-theme="jackpot"] .crashed .sub-boom span { animation: sub-boom-jackpot 2.07s step-end forwards; }
-        @keyframes sub-boom-jackpot {
-            0.00%          { background-position: 0.000% 0.000%; }
-            2.66%          { background-position: 20.000% 0.000%; }
-            4.35%          { background-position: 40.000% 0.000%; }
-            6.04%          { background-position: 60.000% 0.000%; }
-            7.73%          { background-position: 80.000% 0.000%; }
-            9.42%          { background-position: 100.000% 0.000%; }
-            11.11%         { background-position: 0.000% 20.000%; }
-            12.80%         { background-position: 20.000% 20.000%; }
-            14.49%         { background-position: 40.000% 20.000%; }
-            16.18%         { background-position: 60.000% 20.000%; }
-            17.87%         { background-position: 80.000% 20.000%; }
-            19.81%         { background-position: 100.000% 20.000%; }
-            21.74%         { background-position: 0.000% 40.000%; }   /* the flash: 0.45s */
-            25.12%         { background-position: 20.000% 40.000%; }
-            27.54%         { background-position: 40.000% 40.000%; }
-            29.71%         { background-position: 60.000% 40.000%; }
-            31.88%         { background-position: 80.000% 40.000%; }
-            34.06%         { background-position: 100.000% 40.000%; }
-            36.23%         { background-position: 0.000% 60.000%; }
-            38.65%         { background-position: 20.000% 60.000%; }
-            41.06%         { background-position: 40.000% 60.000%; }
-            43.48%         { background-position: 60.000% 60.000%; }
-            45.89%         { background-position: 80.000% 60.000%; }
-            48.55%         { background-position: 100.000% 60.000%; }
-            51.45%         { background-position: 0.000% 80.000%; }
-            54.35%         { background-position: 20.000% 80.000%; }
-            57.25%         { background-position: 40.000% 80.000%; }
-            60.14%         { background-position: 60.000% 80.000%; }
-            63.29%         { background-position: 80.000% 80.000%; }
-            66.43%         { background-position: 100.000% 80.000%; }
-            69.57%         { background-position: 0.000% 100.000%; }
-            72.95%         { background-position: 20.000% 100.000%; }
-            76.33%         { background-position: 40.000% 100.000%; }
-            79.95%         { background-position: 60.000% 100.000%; }
-            83.82%         { background-position: 80.000% 100.000%; }
-            87.92%, 100%   { background-position: 100.000% 100.000%; }
+        /* Jackpot frames 16-35 (frame n at column n % 6, row n / 6), at the pace they always had:
+           the gas bubble round the torn hull, the burst of coins, bubbles and silt, the wreck
+           settling. */
+        :root[data-theme="jackpot"] .crashed .sub-boom span { animation: sub-torn-jackpot 1.25s step-end var(--boom-at) forwards; }
+        @keyframes sub-torn-jackpot {
+            0.00%           { opacity: 1; background-position: 80.000% 40.000%; }
+            3.61%           { background-position: 100.000% 40.000%; }
+            7.20%           { background-position: 0.000% 60.000%; }
+            11.21%          { background-position: 20.000% 60.000%; }
+            15.20%          { background-position: 40.000% 60.000%; }
+            19.21%          { background-position: 60.000% 60.000%; }
+            23.20%          { background-position: 80.000% 60.000%; }
+            27.61%          { background-position: 100.000% 60.000%; }
+            32.41%          { background-position: 0.000% 80.000%; }
+            37.21%          { background-position: 20.000% 80.000%; }
+            42.01%          { background-position: 40.000% 80.000%; }
+            46.80%          { background-position: 60.000% 80.000%; }
+            52.01%          { background-position: 80.000% 80.000%; }
+            57.21%          { background-position: 100.000% 80.000%; }
+            62.41%          { background-position: 0.000% 100.000%; }
+            68.01%          { background-position: 20.000% 100.000%; }
+            73.61%          { background-position: 40.000% 100.000%; }
+            79.60%          { background-position: 60.000% 100.000%; }
+            86.01%          { background-position: 80.000% 100.000%; }
+            92.80%, 100%    { opacity: 1; background-position: 100.000% 100.000%; }
         }
+
+        @include('crash.scenes.dive.styles-mines')
 

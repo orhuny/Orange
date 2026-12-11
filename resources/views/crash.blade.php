@@ -100,15 +100,15 @@
             if (valid.indexOf(t) === -1) t = new URLSearchParams(location.search).get('theme');
             if (valid.indexOf(t) === -1) t = valid[0];
             document.documentElement.setAttribute('data-theme', t);
-            // The skin's implosion sprite must be decoded before the first crash, not fetched during it.
+            // The skin's crash pictures (one, or a list) must be fetched before the first crash, not during it.
             var sprites = @json($sceneDef['sprites']);
-            if (sprites[t]) {
+            [].concat(sprites[t] || []).forEach(function (href) {
                 var preload = document.createElement('link');
                 preload.rel = 'preload';
                 preload.as = 'image';
-                preload.href = sprites[t];
+                preload.href = href;
                 document.head.appendChild(preload);
-            }
+            });
         })();
     </script>
     <style>

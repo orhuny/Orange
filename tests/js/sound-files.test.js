@@ -454,8 +454,8 @@ describe('a crash game with its recorded sound (Deep Dive)', () => {
         ctx.started = [];
         pack.sfx('crash');
         const [boom] = ctx.started;
-        // Its loudest moment (0.2 s into the file) lands at 4.45 s, the implosion's full flash
-        expect(boom.startAt + (0.2 - boom.offset)).toBeCloseTo(4.45);
+        // Its loudest moment (0.2 s into the file) lands at 4.6 s, the sea mine's blast flash
+        expect(boom.startAt + (0.2 - boom.offset)).toBeCloseTo(4.6);
         expect(synthesised()).toBe(0);
 
         const shaper = boom.dest.dest.dest.dest;

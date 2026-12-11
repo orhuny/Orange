@@ -137,7 +137,7 @@ audio engine are shared; a scene brings the art, the motion, the words and the s
 | `titlePrefix` | put before the game's name in the `<title>` |
 | `packs` | skin → sound pack (`window.OrangeSound.<pack>`, from `js/orange/sound-<pack>.js`) |
 | `text` | the round's words: `round`, `rise`, `lose` (the rules), `bettingIn`, `liftOff`, `running`, `crashed`, `nextIn`, `awaiting`, `banner` |
-| `introBg`, `sprites` | per skin: the built-in intro's backdrop, and the crash sprite to preload |
+| `introBg`, `sprites` | per skin: the built-in intro's backdrop, and the crash picture (or a list of them) to preload |
 
 `script.blade.php` (required) runs inside the page's main module and defines `scene`:
 

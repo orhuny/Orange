@@ -104,7 +104,19 @@ return (static function (): array {
                 'portrait' => asset('images/deep-dive/bg-jackpot-portrait.jpg').'?v='.filemtime(public_path('images/deep-dive/bg-jackpot-portrait.jpg')),
             ],
         ],
-        // Each skin's crash sprite, preloaded so it is decoded before the first crash.
-        'sprites' => ['burton' => asset('images/deep-dive/sub-explosion.webp'), 'jackpot' => asset('images/deep-dive/sub-explosion-jackpot.webp').'?v='.filemtime(public_path('images/deep-dive/sub-explosion-jackpot.webp'))],
+        // Each skin's crash pictures (the sub's explosion, the sea mine and its blast), preloaded
+        // so they are fetched before the first crash, not during it.
+        'sprites' => [
+            'burton' => [
+                asset('images/deep-dive/sub-explosion.webp'),
+                asset('images/deep-dive/mine-gothic.webp').'?v='.filemtime(public_path('images/deep-dive/mine-gothic.webp')),
+                asset('images/deep-dive/mine-blast-gothic.webp').'?v='.filemtime(public_path('images/deep-dive/mine-blast-gothic.webp')),
+            ],
+            'jackpot' => [
+                asset('images/deep-dive/sub-explosion-jackpot.webp').'?v='.filemtime(public_path('images/deep-dive/sub-explosion-jackpot.webp')),
+                asset('images/deep-dive/mine-jackpot.webp').'?v='.filemtime(public_path('images/deep-dive/mine-jackpot.webp')),
+                asset('images/deep-dive/mine-blast-jackpot.webp').'?v='.filemtime(public_path('images/deep-dive/mine-blast-jackpot.webp')),
+            ],
+        ],
     ];
 })();

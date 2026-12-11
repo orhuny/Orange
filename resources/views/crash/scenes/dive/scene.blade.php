@@ -272,6 +272,23 @@
             @endif
 
             <i class="depth-dim far" aria-hidden="true"></i>
+            {{-- Sea mines moored in the trench (illustrated skins): at the sub's depth, so they
+                 pass close by it as it dives (setScenery places them; styles-mines.blade.php).
+                 `at`: how many screens down the first one rises into view; `dx`: its lane, from
+                 the middle; `sway`: how long one sway on its chain takes. --}}
+            <div class="mines" aria-hidden="true">
+                @foreach ([
+                    ['at' => 0.9, 'dx' => '-205px', 'sway' => '7s',   'delay' => '-1s',   'blink' => '-0.4s'],
+                    ['at' => 1.9, 'dx' => '215px',  'sway' => '8.5s', 'delay' => '-5s',   'blink' => '-1.3s'],
+                    ['at' => 2.9, 'dx' => '-185px', 'sway' => '6.5s', 'delay' => '-3s',   'blink' => '-2.1s'],
+                    ['at' => 3.9, 'dx' => '195px',  'sway' => '7.5s', 'delay' => '-6.5s', 'blink' => '-0.9s'],
+                ] as $m)
+                <div class="mine-moored" data-at="{{ $m['at'] }}" style="--dx: {{ $m['dx'] }}; --sway: {{ $m['sway'] }}; --sway-delay: {{ $m['delay'] }}; --blink-delay: {{ $m['blink'] }};">
+                    <i class="mine-chain"></i>
+                    <span class="mine"><i class="mine-halo"></i><i class="mine-off"></i><i class="mine-on"></i></span>
+                </div>
+                @endforeach
+            </div>
             <div class="sub-wrap">
                 <svg class="sub-svg" viewBox="0 0 240 130" xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -494,7 +511,13 @@
                 <div class="sub-svg sub-boom" aria-hidden="true"><span></span></div>
             </div>
             <div id="bubbles-near" class="bubbles bubbles-near"></div>
+            {{-- The crash: an armed mine darts in at the hull (aimed by scene.crashed). --}}
+            <div class="mine-strike" aria-hidden="true">
+                <span class="mine"><i class="mine-halo"></i><i class="mine-off"></i><i class="mine-on"></i></span>
+            </div>
             {{-- The water darkens over all of it as the sub goes deeper (see .depth-dim). --}}
             <i class="depth-dim near" aria-hidden="true"></i>
+            {{-- The mine's blast: light, so it stays bright over the dark water. --}}
+            <div class="mine-blast" aria-hidden="true"><span></span></div>
         </div>
 

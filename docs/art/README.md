@@ -27,7 +27,7 @@ Audience: anyone adding or changing a game's art. How a game uses its art: [addi
 
 | Game | Type and look | Served art | Build script | Prompts |
 |---|---|---|---|---|
-| Deep Dive | crash, scene `dive`; skins Jackpot Reef and Gothic Nightmare | `public/images/deep-dive/` | none: made before the pipeline | [deep-dive-prompts.md](deep-dive-prompts.md): the sea mines only; the older art has none |
+| Deep Dive | crash, scene `dive`; skins Jackpot Reef and Gothic Nightmare | `public/images/deep-dive/` | `process-deep-dive.py` (Pillow, helpers in `artlib.py`): the sea mines (`mine-*.webp`) only; the older art was made before the pipeline and is not built | [deep-dive-prompts.md](deep-dive-prompts.md): the sea mines only; the older art has none |
 | Lucky Duck | crash, scene `marsh` | `public/images/lucky-duck/` | `process-lucky-duck.py` (Pillow and numpy) | [lucky-duck-prompts.md](lucky-duck-prompts.md) |
 | Sugar Orchard | slot, theme `sugar-orchard` | `public/images/sugar-orchard/` (symbols in `symbols/`) | `process-sugar-orchard.py` (Pillow) | [sugar-orchard-prompts.md](sugar-orchard-prompts.md) |
 | Trident of Poseidon | slot, theme `trident-of-poseidon` | `public/images/trident-of-poseidon/` (symbols in `symbols/`, Poseidon in `host/`) | `process-trident-of-poseidon.py` (Pillow, helpers in `artlib.py`) | [trident-of-poseidon-prompts.md](trident-of-poseidon-prompts.md) |
@@ -44,7 +44,7 @@ Deep Dive's thumbnail is only in the admin panel. If you have its source, save i
   - WebP for cut-outs and sprites (transparent);
   - JPEG or WebP for full pictures;
   - `thumbnail.jpg` for the lobby tile.
-- **Built, not edited:** a game with a build script owns its folder. To change a file, change the raw delivery or the script and rerun it:
+- **Built, not edited:** a game with a build script owns its folder (Deep Dive's owns only its `mine-*` files). To change a file, change the raw delivery or the script and rerun it:
   ```
   python -I scripts/art/process-sugar-orchard.py
   ```
@@ -52,6 +52,7 @@ Deep Dive's thumbnail is only in the admin panel. If you have its source, save i
 - **Raw deliveries:**
   - Cut-outs come on flat magenta `#FF00FF`.
   - Sugar Orchard's light effects come on black and are blended as light.
+  - Deep Dive's Jackpot Reef mine blast comes on black. Its build turns it into light on transparent, drawn without blending.
   - Trident of Poseidon's cut-outs come as transparent PNGs (water, pearls and foam are partly see-through); only its frame comes on magenta.
   - Name the files as the prompts doc does, in `storage/app/art/{game}/`. Sugar Orchard's round 3 goes in `round3/`; Trident of Poseidon's, Stones of the Titan's and Tutti Frutti's round 1 in `round1/`. Tutti Frutti's girls (the picker) are its `round2/`.
 - **Every served file is used by its game.** Remove what nothing references, unless its build script makes it.

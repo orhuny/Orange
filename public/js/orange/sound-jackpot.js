@@ -55,8 +55,9 @@
     // -30 dBFS RMS, under the effects but clearly there.
     const LEVEL = { sfx: 2.0, ambience: 2.0 };
 
-    // The recorded crash's boom lands on the implosion sprite's full flash (the page's --boom-at)
-    const BOOM_AT = 0.45;
+    // The recorded crash's boom lands on the sea mine's blast, its big flash (the page's --boom-at;
+    // the mine touches the hull at --hit-at, 0.5 s)
+    const BOOM_AT = 0.6;
     const SONGS = ['music-0', 'music-1', 'music-2', 'music-3'];
 
     function jackpot(ctx, master, options = {}) {
@@ -434,16 +435,13 @@
                     [58, 57, 56].forEach((n, i) => trombone(midi(n), { at: t + i * 0.3, bus, gain: 0.1, dur: 0.26 }));
                     trombone(midi(55), { at: t + 0.9, bus, gain: 0.1, dur: 0.95, vibrato: 0.02 });
                     break;
-                case 'crash': { // the hull strains, a rivet pops, cracks, it crumples, then BOOM, cymbal, coins everywhere, a slide whistle down
-                    const b = t + 0.45; // the implosion sprite's full flash (the page's --boom-at)
-                    riser({ at: t, bus, gain: 0.05, dur: 0.45 });
-                    tom(95, { at: t, bus, gain: 0.14 });
-                    coin({ at: t + 0.09, bus, gain: 0.03 }); // a rivet pops
-                    hiss({ at: t + 0.09, bus, gain: 0.07, dur: 0.04, freq: 5000 });
-                    hiss({ at: t + 0.16, bus, gain: 0.09, dur: 0.05, freq: 4200 }); // cracks
-                    hiss({ at: t + 0.23, bus, gain: 0.09, dur: 0.05, freq: 3600 }); // a porthole shatters
-                    tom(70, { at: t + 0.3, bus, gain: 0.14 }); // the hull crumples
-                    for (let i = 0; i < 3; i++) coin({ at: t + 0.32 + i * 0.03, bus, gain: 0.03 });
+                case 'crash': { // a sea mine darts in beeping, clonks on the hull, then BOOM, cymbal, coins everywhere, a slide whistle down
+                    const b = t + BOOM_AT; // the blast's big flash (the page's --boom-at)
+                    riser({ at: t, bus, gain: 0.05, dur: 0.5 }); // the mine rushing in
+                    partial(midi(96), 'square', t + 0.08, 0.035, 0.004, 0.07, voice(bus, 0.1)); // two quick warning beeps
+                    partial(midi(96), 'square', t + 0.22, 0.035, 0.004, 0.07, voice(bus, 0.1));
+                    tom(150, { at: b - 0.1, bus, gain: 0.16 }); // the hollow clonk on the hull (--hit-at)
+                    hiss({ at: b - 0.1, bus, gain: 0.06, dur: 0.04, freq: 4200 });
                     boom({ at: b, bus, gain: 0.32 });
                     kick({ at: b, bus, gain: 0.45 });
                     cymbal({ at: b, bus, gain: 0.1 });

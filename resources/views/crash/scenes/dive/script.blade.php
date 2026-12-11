@@ -107,6 +107,13 @@
         const $jellies = [...document.querySelectorAll('.jelly')];
         const JELLY_PARALLAX = 0.9;
         const JELLY_WRAP_MARGIN = 140; // px beyond each edge, more than a jelly is tall
+        // The moored sea mines (illustrated skins) are at the sub's depth: they rise with the
+        // walls. Each first comes up from below the screen `data-at` screens down, then again
+        // every MINE_EVERY screens; they take turns, one a screen, on alternate sides. So the
+        // faster the dive, the more often one passes. Their chains run down out of sight, so
+        // a mine goes round only once its chain has gone above the screen.
+        const $mines = [...document.querySelectorAll('.mine-moored')];
+        const MINE_EVERY = $mines.length;
         function setScenery(m) {
             const h = $scene?.clientHeight || window.innerHeight;
             const fall = descent(m) / 100 * h;
@@ -129,6 +136,75 @@
                 const y = ((home - fall * JELLY_PARALLAX + JELLY_WRAP_MARGIN) % span + span) % span - JELLY_WRAP_MARGIN;
                 $j.style.translate = `0 ${(y - home).toFixed(2)}px`;
             }
+            // Between rounds (m = 1) the mines stay where they were and fade out.
+            if (m > 1) {
+                for (const $m of $mines) {
+                    const d = fall - parseFloat($m.dataset.at) * h;
+                    const y = d < 0 ? h + 40 : h + 40 - (d % (MINE_EVERY * h));
+                    $m.style.translate = `0 ${y.toFixed(2)}px`;
+                }
+            }
+        }
+
+        // The crash in the illustrated skins: an armed sea mine darts in at the hull from a
+        // random side (styles-mines.blade.php plays it). The sub stays where the mine hits it:
+        // its place and tilt are held (the crash's own classes would carry on moving it), then
+        // the mine is aimed at a point of the hull facing the side it comes from.
+        const $sub = document.querySelector('.sub-wrap');
+        const $tilted = [...$sub.querySelectorAll('.sub-svg')];
+        const $strike = document.querySelector('.mine-strike');
+        const $diveStage = $scene.closest('.stage'); // the page's #stage: the shockwave and debris read the blast's place there too
+        // The hull as an ellipse in the sub's picture (its viewBox, 240 x 130 units; both
+        // illustrated subs fit it to a few units). The picture tilts about 50% 55% of its box.
+        const HULL = { x: 123, y: 65, rx: 95, ry: 35, w: 240, pivotX: 0.5, pivotY: 0.55 };
+        function strike() {
+            if (getComputedStyle($strike).display === 'none') return; // a skin without mines
+            $sub.style.top = getComputedStyle($sub).top;
+            for (const $t of $tilted) $t.style.transform = getComputedStyle($t).transform;
+
+            const sceneBox = $scene.getBoundingClientRect();
+            const zoom = sceneBox.width / ($scene.offsetWidth || sceneBox.width) || 1;
+            const W = $scene.offsetWidth, H = $scene.offsetHeight;
+            const box = $sub.getBoundingClientRect();
+            const bw = box.width / zoom, bh = box.height / zoom;
+            const k = bw / HULL.w; // px per picture unit
+            const px = (box.left - sceneBox.left) / zoom + bw * HULL.pivotX;
+            const py = (box.top - sceneBox.top) / zoom + bh * HULL.pivotY;
+            const shown = getComputedStyle($tilted[0]).transform;
+            const m = shown && shown !== 'none' ? new DOMMatrixReadOnly(shown) : new DOMMatrixReadOnly();
+            const tilt = Math.atan2(m.b, m.a);
+
+            // The side it comes from: any but from below (the bet bar is there).
+            const from = (125 + Math.random() * 290) * Math.PI / 180; // screen angle, y down
+            // The hull's point facing that way (in the untilted picture: the ellipse's normal).
+            const local = from - tilt;
+            const t = Math.atan2(HULL.ry * Math.sin(local), HULL.rx * Math.cos(local));
+            const lx = (HULL.x + HULL.rx * Math.cos(t)) * k - bw * HULL.pivotX;
+            const ly = (HULL.y + HULL.ry * Math.sin(t)) * k - bh * HULL.pivotY;
+            const cos = Math.cos(tilt), sin = Math.sin(tilt);
+            const hit = [px + lx * cos - ly * sin, py + lx * sin + ly * cos];
+            const dir = [Math.cos(from), Math.sin(from)];
+
+            // Its horns touch the hull; it starts out of sight along the same line. The blast is
+            // centred a little inside the hull.
+            const r = ($strike.querySelector('.mine')?.offsetWidth || 84) / 2;
+            const to = [hit[0] + dir[0] * r * 0.8, hit[1] + dir[1] * r * 0.8];
+            const exits = [dir[0] > 0 ? (W - to[0]) / dir[0] : dir[0] < 0 ? -to[0] / dir[0] : Infinity,
+                           dir[1] > 0 ? (H - to[1]) / dir[1] : dir[1] < 0 ? -to[1] / dir[1] : Infinity];
+            const run = Math.max(0, Math.min(...exits)) + r * 2;
+            const start = [to[0] + dir[0] * run, to[1] + dir[1] * run];
+            const inset = HULL.ry * k * 0.25;
+            const blast = [hit[0] - dir[0] * inset, hit[1] - dir[1] * inset];
+            const px2 = (v) => `${v.toFixed(1)}px`;
+            $diveStage.style.setProperty('--dart-from', `${px2(start[0])} ${px2(start[1])}`);
+            $diveStage.style.setProperty('--dart-to', `${px2(to[0])} ${px2(to[1])}`);
+            $diveStage.style.setProperty('--dart-spin', `${(Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 25)}deg`);
+            $diveStage.style.setProperty('--blast-x', px2(blast[0]));
+            $diveStage.style.setProperty('--blast-y', px2(blast[1]));
+        }
+        function unfreezeSub() {
+            $sub.style.top = '';
+            for (const $t of $tilted) $t.style.transform = '';
         }
 
         const depthFmt = new Intl.NumberFormat('en-US');
@@ -161,8 +237,10 @@
             },
             crashed(point) {
                 setDepth(point);
+                strike();
             },
             reset() {
+                unfreezeSub();
                 setScenery(1); // glides back up to the surface
                 setDepth(1);
                 $pressVal.textContent = '0';

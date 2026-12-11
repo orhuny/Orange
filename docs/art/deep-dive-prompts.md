@@ -4,6 +4,20 @@ Audience: whoever generates Deep Dive's art. Where the art goes and how it is bu
 
 Deep Dive's first art was made before this pipeline and has no prompts. This file starts with the sea mines (2026-12-11). A sea mine hits the sub at the crash point, and other mines drift past during the dive as near misses.
 
+## Status (2026-12-11): delivered and in the game, both skins
+
+- **Delivered:** all eight, in `storage/app/art/deep-dive/`. The game uses those takes. The extra takes in `alternates/` are not used: in two of them, blast frames run over their cell edges.
+- **Built:** `python -I scripts/art/process-deep-dive.py` writes `public/images/deep-dive/mine-*.webp` and prints the measurements the scene's CSS uses. It builds only the mine files; the older art in that folder is left as it is.
+  - Each mine sheet becomes two equal frames. Gothic's armed mine came 3 px to the side and is moved back.
+  - Each chain becomes a strip of whole links that repeats seamlessly.
+  - Each blast's 12 frames go into one 6 × 2 sheet, each frame re-centred: the generator's cells were up to 40 px off.
+  - Jackpot Reef's blast is turned from light on black into light on transparent.
+  - Gothic Nightmare's see-through bubble came tinted by the magenta behind it. The build keeps the bubble see-through and takes the tint out.
+- **In the game:** `resources/views/crash/scenes/dive/` (`styles-mines.blade.php`, `scene.blade.php`, `script.blade.php`).
+  - Four moored mines take turns rising past the sub, alternating sides. The first comes about one screen down.
+  - At the crash, the armed mine darts in from a random side, except from below, where the bet bar is. It touches the hull at 0.5 s; the blast's big flash and the boom come at 0.6 s.
+- **To redo a piece:** replace its raw file, rerun the script, and check the numbers it prints against `styles-mines.blade.php`.
+
 ## How to use them
 
 - Each prompt is complete: copy it as it is. Attach the file it names as the style reference.

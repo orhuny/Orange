@@ -33,8 +33,9 @@
     // (crash); the background sits near -31 dBFS RMS, under the effects but clearly there.
     const LEVEL = { sfx: 2.2, ambience: 3 };
 
-    // The recorded crash's peak lands on the burst frame (the page's --boom-at for this skin)
-    const BOOM_AT = 0.17;
+    // The recorded crash's peak lands on the sea mine's blast, its big flash (the page's --boom-at;
+    // the mine touches the hull at --hit-at, 0.5 s)
+    const BOOM_AT = 0.6;
 
     function gothic(ctx, master, options = {}) {
         const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
@@ -301,15 +302,18 @@
                     [81, 80, 79, 78, 77].forEach((n, i) => celesta(midi(n) * (1 - i * 0.006), { at: t + [0, 0.13, 0.29, 0.5, 0.78][i], bus, gain: 0.08 }));
                     organ([midi(50), midi(51)], { at: t + 0.1, bus, gain: 0.06, attack: 0.3, dur: 1.5, cutoff: 700 });
                     break;
-                case 'crash': // the nightmare: a cracked bell, thunder, a dissonant organ stab, groaning timber
-                    crack({ at: t, bus, gain: 0.25 });
-                    bell(midi(38), { at: t, bus, gain: 0.2, dur: 5 });
-                    bell(midi(44), { at: t + 0.02, bus, gain: 0.07, dur: 3 });
-                    organ([midi(38), midi(39), midi(44), midi(50)], { at: t, bus, gain: 0.16, attack: 0.02, dur: 1.4, cutoff: 1200 });
-                    rumble({ at: t, bus, gain: 0.4, dur: 3.2 });
-                    creak({ at: t + 0.3, bus, gain: 0.1 });
-                    theremin(midi(74), midi(50), { at: t + 0.1, bus, gain: 0.05, dur: 1.8 });
+                case 'crash': { // the nightmare: a cracked bell, thunder, a dissonant organ stab, groaning timber,
+                    // opening as the mine touches the hull, a moment before its blast (--boom-at)
+                    const at = t + BOOM_AT - 0.17;
+                    crack({ at, bus, gain: 0.25 });
+                    bell(midi(38), { at, bus, gain: 0.2, dur: 5 });
+                    bell(midi(44), { at: at + 0.02, bus, gain: 0.07, dur: 3 });
+                    organ([midi(38), midi(39), midi(44), midi(50)], { at, bus, gain: 0.16, attack: 0.02, dur: 1.4, cutoff: 1200 });
+                    rumble({ at, bus, gain: 0.4, dur: 3.2 });
+                    creak({ at: at + 0.3, bus, gain: 0.1 });
+                    theremin(midi(74), midi(50), { at: at + 0.1, bus, gain: 0.05, dur: 1.8 });
                     break;
+                }
             }
         }
 
