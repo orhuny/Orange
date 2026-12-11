@@ -14,8 +14,11 @@ Deep Dive's first art was made before this pipeline and has no prompts. This fil
   - Jackpot Reef's blast is turned from light on black into light on transparent.
   - Gothic Nightmare's see-through bubble came tinted by the magenta behind it. The build keeps the bubble see-through and takes the tint out.
 - **In the game:** `resources/views/crash/scenes/dive/` (`styles-mines.blade.php`, `scene.blade.php`, `script.blade.php`).
-  - Four moored mines take turns rising past the sub, alternating sides. The first comes about one screen down.
-  - At the crash, the armed mine darts in from a random side, except from below, where the bet bar is. It touches the hull at 0.5 s; the blast's big flash and the boom come at 0.6 s.
+  - During the dive, one mine after another rises at the sub on a course that nearly hits it, and passes a few pixels from the nose or the tail, in turn.
+    - The first reaches the sub about 2.5 s into the dive. They come more often as the dive speeds up.
+    - They run on the round's clock, so every player sees the same mines.
+    - As one closes in, its lamp blinks faster, its halo grows round all of it, and a warning sounds.
+  - At the crash, the nearest mine snaps its chain and lunges at the hull. With none near, one darts in from a side, never from below, where the bet bar is. It touches the hull at 0.25 s; the blast's big flash and the boom come at 0.35 s.
 - **To redo a piece:** replace its raw file, rerun the script, and check the numbers it prints against `styles-mines.blade.php`.
 
 ## How to use them

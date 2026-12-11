@@ -34,8 +34,8 @@
     const LEVEL = { sfx: 2.2, ambience: 3 };
 
     // The recorded crash's peak lands on the sea mine's blast, its big flash (the page's --boom-at;
-    // the mine touches the hull at --hit-at, 0.5 s)
-    const BOOM_AT = 0.6;
+    // the mine touches the hull at --hit-at, 0.25 s)
+    const BOOM_AT = 0.35;
 
     function gothic(ctx, master, options = {}) {
         const files = options.files && window.OrangeSound?.files ? window.OrangeSound.files(ctx, options.files) : null;
@@ -301,6 +301,10 @@
                 case 'loss': // a music box winding down
                     [81, 80, 79, 78, 77].forEach((n, i) => celesta(midi(n) * (1 - i * 0.006), { at: t + [0, 0.13, 0.29, 0.5, 0.78][i], bus, gain: 0.08 }));
                     organ([midi(50), midi(51)], { at: t + 0.1, bus, gain: 0.06, attack: 0.3, dur: 1.5, cutoff: 700 });
+                    break;
+                case 'mine': // a sea mine closes in on the sub: a cracked music-box warning, a tritone
+                    celesta(midi(84), { at: t, bus, gain: 0.06, dur: 0.9 });
+                    celesta(midi(78), { at: t + 0.16, bus, gain: 0.06, dur: 1.2 });
                     break;
                 case 'crash': { // the nightmare: a cracked bell, thunder, a dissonant organ stab, groaning timber,
                     // opening as the mine touches the hull, a moment before its blast (--boom-at)

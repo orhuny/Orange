@@ -7,7 +7,7 @@
            --boom-at too. `translate` (not transform) so the embed offset on .sub-wrap is
            kept. */
         :root { --boom-at: 0s; }
-        :root:is([data-theme="burton"], [data-theme="jackpot"]) { --hit-at: 0.5s; --boom-at: 0.6s; }
+        :root:is([data-theme="burton"], [data-theme="jackpot"]) { --hit-at: 0.25s; --boom-at: 0.35s; }
         .crashed .sub-wrap { animation: sub-collapse 1.7s ease-in forwards; }
         /* The wreck holds while the blast clears, then sinks away; Jackpot's sprite runs
            longer (the wreck settles). */

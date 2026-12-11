@@ -272,18 +272,12 @@
             @endif
 
             <i class="depth-dim far" aria-hidden="true"></i>
-            {{-- Sea mines moored in the trench (illustrated skins): at the sub's depth, so they
-                 pass close by it as it dives (setScenery places them; styles-mines.blade.php).
-                 `at`: how many screens down the first one rises into view; `dx`: its lane, from
-                 the middle; `sway`: how long one sway on its chain takes. --}}
+            {{-- Sea mines moored in the trench (illustrated skins): at the sub's depth, rising at it
+                 one after another and only just missing it (placeMines in script.blade.php;
+                 styles-mines.blade.php). Four places, taken in turn by the mines in view. --}}
             <div class="mines" aria-hidden="true">
-                @foreach ([
-                    ['at' => 0.9, 'dx' => '-205px', 'sway' => '7s',   'delay' => '-1s',   'blink' => '-0.4s'],
-                    ['at' => 1.9, 'dx' => '215px',  'sway' => '8.5s', 'delay' => '-5s',   'blink' => '-1.3s'],
-                    ['at' => 2.9, 'dx' => '-185px', 'sway' => '6.5s', 'delay' => '-3s',   'blink' => '-2.1s'],
-                    ['at' => 3.9, 'dx' => '195px',  'sway' => '7.5s', 'delay' => '-6.5s', 'blink' => '-0.9s'],
-                ] as $m)
-                <div class="mine-moored" data-at="{{ $m['at'] }}" style="--dx: {{ $m['dx'] }}; --sway: {{ $m['sway'] }}; --sway-delay: {{ $m['delay'] }}; --blink-delay: {{ $m['blink'] }};">
+                @foreach (['-0.4s', '-1.3s', '-2.1s', '-0.9s'] as $bob)
+                <div class="mine-moored" style="--bob-delay: {{ $bob }};">
                     <i class="mine-chain"></i>
                     <span class="mine"><i class="mine-halo"></i><i class="mine-off"></i><i class="mine-on"></i></span>
                 </div>

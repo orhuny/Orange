@@ -13,15 +13,18 @@ Audience: whoever generates the sound. Read the rules in [README.md](README.md) 
 | `start` | the dive begins |
 | `win` | the player cashes out |
 | `loss` | the player's bet is lost |
-| `crash` | the dive ends: the submarine is crushed (everyone hears it) |
+| `mine` | a sea mine closes in on the sub: a warning (it may hit, or pass) |
+| `crash` | the dive ends: a sea mine hits the submarine (everyone hears it) |
 | `bed` | the ambience under the music, always |
 
 **Status (2026-12-05): delivered and in the game, both skins.**
 - **Delivered:** generated with ElevenLabs, in `storage/app/audio/deep-dive/jackpot-reef/` and `…/gothic-nightmare/`, each with `sources.json` (each file's original name).
 - **Built:** `node scripts/audio/build.mjs deep-dive/jackpot-reef` (and `deep-dive/gothic-nightmare`). Levels and loop points are in `scripts/audio/deep-dive/`.
 - **The scene:** `resources/views/crash/scenes/dive/scene.php` maps each skin to its folder (`audio`).
-- **The crash:** each skin's crash recording is timed so that its loudest moment lands on the picture's flash, the page's `--boom-at` (`BOOM_AT` in `sound-jackpot.js` and `sound-gothic.js`). Since the sea mines (2026-12-11), that is the mine's blast at 0.6 s in both skins. The mine darts in for the first 0.5 s.
-- **The sea-mine crash take for Jackpot Reef (below):** not delivered yet. Until then, the old implosion take plays, timed to the blast.
+- **The crash:** each skin's crash recording is timed so that its loudest moment lands on the picture's flash, the page's `--boom-at` (`BOOM_AT` in `sound-jackpot.js` and `sound-gothic.js`). Since the sea mines (2026-12-11), that is the mine's blast at 0.35 s in both skins: the nearest mine lunges at the hull and touches it at 0.25 s. A take's sound before its loudest moment is cut to fit, so the boom must come early in the file.
+- **The sea mines (2026-12-11), not delivered yet:**
+  - `mine` (both skins): until it is delivered, the packs synthesise it.
+  - Jackpot Reef's sea-mine `crash`: until then, the old implosion take plays, timed to the blast.
 - **Jackpot Reef's band:**
   - The four loops play at 110, 118, 126 and 136 bpm, crossfading as the sub goes deeper.
   - `music-1` loops 12 bars almost exactly.
@@ -83,8 +86,18 @@ A cartoon submarine is crushed deep under the sea: the metal hull groans and str
 
 From 2026-12-11, a sea mine hits the sub instead of the hull imploding (see [docs/art/deep-dive-prompts.md](../art/deep-dive-prompts.md)). This take replaces the one above. Before delivering it, rename the old raw file to `crash-implode.wav`.
 
+The warning beeps are `mine.wav` now. The boom must come within the first 0.3 s: the game times it to the blast, 0.35 s after the crash, and cuts what comes before.
+
 ```text
-A cartoon sea mine bumps into a submarine deep under the sea: two quick high warning beeps, a hollow metal clonk, then a big muffled underwater boom with a cymbal crash, a rush of bubbles, gold coins scattering everywhere and a slide whistle falling down. Comic, punchy and satisfying.
+A cartoon sea mine slams into a submarine deep under the sea: a quick hollow metal clonk, then straight away a big muffled underwater boom with a cymbal crash, a rush of bubbles, gold coins scattering everywhere and a slide whistle falling down. Comic, punchy and satisfying.
+```
+
+### mine.wav · 0.6 s
+
+Plays as each sea mine rises at the sub during the dive, a moment before it passes a hair from the hull. Several play in a round, faster as the dive goes deeper. Make it short and tense but light: it must not tire.
+
+```text
+Two quick high electronic warning beeps, like a cartoon submarine's sonar alarm, bright and clean, with a tiny underwater bubble at the end. Tense but playful, short, polished casino game sound.
 ```
 
 ### bed.wav · 20 s · loop
@@ -168,6 +181,14 @@ A music box winding down and slowing to a stop, its last notes stretching and dr
 
 ```text
 A cracked church bell clangs once, thunder rolls, a dissonant pipe organ stab, and old ship timbers groan and splinter underwater, fading into a long cathedral echo. A dark storybook nightmare, dramatic and theatrical.
+```
+
+### mine.wav · 0.8 s
+
+Plays as each sea mine rises at the sub during the dive, a moment before it passes a hair from the hull. Several play in a round, faster as the dive goes deeper: short and eerie, never a scare.
+
+```text
+A cracked music box plays two quick warning notes a tritone apart, high and slightly out of tune, with a soft echo in a vast stone cathedral. Eerie and tense but whimsical, a dark storybook game sound.
 ```
 
 ### bed.wav · 20 s · loop

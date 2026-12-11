@@ -3,14 +3,14 @@
            here. A mine picture is two frames side by side, dormant then armed: the armed one
            lies over the dormant one and blinks; its halo is a soft gradient behind it. No
            filters (they would be redrawn every frame the dive moves them: kiosks).
-           - Moored mines (.mines, under the sub): they rise past the sub as it dives, close
-             by on both sides, swaying on chains that run down out of sight (setScenery places
-             them).
-           - The crash (.mine-strike over the sub, .mine-blast over the dark water): an armed
-             mine darts in at the hull from a random side, aimed by scene.crashed (--dart-from,
-             --dart-to, --blast-x/y on the stage), and touches it at --hit-at; its blast's big
-             flash at --boom-at covers the sub while the sub turns into its torn stage
-             (styles-crash). */
+           - Moored mines (.mines, under the sub): one after another rises at the sub as it
+             dives and passes a hair from its nose or tail, on chains that run down out of
+             sight; their lamps blink faster as they close in (placeMines in script.blade.php).
+           - The crash (.mine-strike over the sub, .mine-blast over the dark water): the nearest
+             mine snaps its chain and lunges at the hull (with none near, one darts in from a
+             side), aimed by scene.crashed (--dart-from, --dart-to, --blast-x/y on the stage).
+             It touches the hull at --hit-at; its blast's big flash at --boom-at covers the sub
+             while the sub turns into its torn stage (styles-crash). */
         .mines, .mine-strike, .mine-blast { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
         :root:is([data-theme="burton"], [data-theme="jackpot"]) :is(.mines, .mine-strike, .mine-blast) { display: block; }
         .scene { --mine-w: 84px; }
@@ -49,32 +49,43 @@
             opacity: 0;
         }
 
-        /* Moored: at the sub's depth (above the far darkening, under the sub). */
+        /* Moored: at the sub's depth (above the far darkening, under the sub). placeMines puts
+           each where its course takes it (`translate`: its top left) and marks it .on while in
+           view; .near as it comes within range, .close when it is right by the hull. */
         .mines { z-index: 6; opacity: 0; transition: opacity 0.5s ease; }
         :is(.running, .crashed) .mines { opacity: 1; }
-        .mine-moored {
-            position: absolute; top: 0; width: var(--mine-w);
-            left: clamp(6px, calc(50% + var(--dx, 200px) - var(--mine-w) / 2), calc(100% - var(--mine-w) - 6px));
-            translate: 0 100vh; /* below the screen until the dive brings it up */
-            /* It sways on its long chain, anchored far below. */
-            transform-origin: 50% 160vh;
-            animation: mine-sway var(--sway, 7s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+        .mine-moored { position: absolute; left: 0; top: 0; width: var(--mine-w); visibility: hidden; }
+        .mine-moored.on { visibility: visible; }
+        /* It rocks a little on its chain (about its ring, so its course isn't moved). */
+        .mine-moored .mine {
+            transform-origin: var(--mine-ring-x) var(--mine-ring-y);
+            animation: mine-bob 2.8s ease-in-out var(--bob-delay, 0s) infinite alternate;
         }
-        @keyframes mine-sway {
-            from { rotate: -1.4deg; }
-            to   { rotate: 1.4deg; }
+        @keyframes mine-bob {
+            from { rotate: -3deg; }
+            to   { rotate: 3deg; }
         }
         .mine-chain {
             position: absolute; top: var(--mine-ring-y); left: calc(var(--mine-ring-x) - var(--chain-w) / 2);
             width: var(--chain-w); height: 115vh;
             background: var(--chain-art) 0 0 / 100% auto repeat-y;
         }
-        /* A slow beacon on the lamp. */
-        .mine-moored :is(.mine-on, .mine-halo) { animation: mine-beacon 2.6s linear var(--blink-delay, 0s) infinite; }
+        /* Its lamp: a slow beacon far off, blinking faster as it closes in, fast with its glow
+           round all of it right by the hull. */
+        .mine-moored :is(.mine-on, .mine-halo) { animation: mine-beacon 2.6s linear var(--bob-delay, 0s) infinite; }
+        .mine-moored.near :is(.mine-on, .mine-halo) { animation: mine-blink 0.42s step-end infinite; }
+        .mine-moored.close :is(.mine-on, .mine-halo) { animation-duration: 0.16s; }
+        .mine-moored .mine-halo { transition: width 0.3s ease, top 0.3s ease, left 0.3s ease; }
+        .mine-moored.close .mine-halo { left: 50%; top: calc(var(--mine-body) * 100%); width: 190%; }
         @keyframes mine-beacon {
             0%, 62%, 100% { opacity: 0; }
             70%, 84%      { opacity: 1; }
         }
+        /* The one that hits: it breaks away (the strike draws it from here on); its snapped
+           chain goes in the blast. */
+        .mine-moored.struck .mine { visibility: hidden; }
+        .crashed .mine-moored.struck .mine-chain { animation: mine-gone 0s linear var(--boom-at) forwards; }
+        .stage:not(.crashed) .mine-moored.struck { visibility: hidden; }
 
         /* The strike: its body's middle travels from --dart-from to --dart-to, armed and blinking
            fast, with a halo round all of it; it goes under the blast's flash. */
