@@ -3,11 +3,9 @@
             <div class="backdrop"><i class="seabed-fog"></i></div>
             <div class="walls" aria-hidden="true"><i class="wall wall-l"><b></b></i><i class="wall wall-r"><b></b></i></div>
             <div class="rays"></div>
-            <div id="particles" class="particles"></div>
-            <div id="bubbles-far" class="bubbles bubbles-far"></div>
+            {{-- The silt and the rising bubbles, drawn by script.blade.php; the near ones pass in front of the sub. --}}
+            <canvas class="water-life back" aria-hidden="true"></canvas>
             <div class="caustics"></div>
-            <div id="bubbles"  class="bubbles"></div>
-            <div id="bubbles-dive" class="bubbles bubbles-dive"></div>
             {{-- Sea life behind the sub, by kind: config('crash.sea_life'). --}}
             @if ($seaLife['fish'])
             <div class="fishes">
@@ -504,7 +502,7 @@
                 {{-- Gothic implosion sprite; shares .sub-svg so it tilts exactly like the sub. --}}
                 <div class="sub-svg sub-boom" aria-hidden="true"><span></span></div>
             </div>
-            <div id="bubbles-near" class="bubbles bubbles-near"></div>
+            <canvas class="water-life near" aria-hidden="true"></canvas>
             {{-- The crash: an armed mine darts in at the hull (aimed by scene.crashed). --}}
             <div class="mine-strike" aria-hidden="true">
                 <span class="mine"><i class="mine-halo"></i><i class="mine-off"></i><i class="mine-on"></i></span>

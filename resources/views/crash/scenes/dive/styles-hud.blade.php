@@ -3,23 +3,43 @@
         .gauge {
             --gc: var(--hud); --gc-rgb: var(--hud-rgb);
             position: relative;
+            isolation: isolate; /* its frame (::before) under its contents */
             display: flex; align-items: center; gap: 12px;
             padding: 10px 16px 10px 12px;
+            border: 1px solid transparent;
+            border-radius: 14px;
+            /* opacity: the gauges fade out between rounds, for the round title (the page's .round-title). */
+            transition: opacity 0.3s ease;
+        }
+        /* The gauge's frame (its glass, rim and glow) and its alarm, each a layer of its own
+           (will-change), drawn once: the needle, the arc and the bar move every frame of a
+           dive, and on the frame's layer each of those frames would redraw the blurred glow
+           and the rim with them, which a kiosk can't keep up with. */
+        .gauge::before, .gauge::after {
+            content: ''; position: absolute; inset: -1px; z-index: -1;
+            border-radius: inherit; pointer-events: none;
+            will-change: transform;
+        }
+        .gauge::before {
             background:
               radial-gradient(120% 140% at 0% 0%, rgba(var(--gc-rgb),0.18), transparent 55%),
               linear-gradient(160deg, rgba(var(--panel-rgb),0.72), rgba(var(--panel-rgb),0.92));
             border: 1px solid rgba(var(--gc-rgb),0.45);
-            border-radius: 14px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 18px rgba(var(--gc-rgb),0.15);
-            /* opacity: the gauges fade out between rounds, for the round title (the page's .round-title). */
-            transition: border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        /* The alarm: a red rim and glow pulsing over the frame (opacity: the compositor runs it). */
+        .gauge::after {
+            border: 1px solid rgba(239,68,68,0.95);
+            box-shadow: 0 0 28px rgba(239,68,68,0.6);
+            opacity: 0;
         }
         .gauge[data-level="warn"] { --gc: var(--gold); --gc-rgb: 251,191,36; }
-        .gauge[data-level="crit"] { --gc: var(--warn); --gc-rgb: 239,68,68; animation: gauge-alarm 0.6s ease-in-out infinite alternate; }
-        @keyframes gauge-alarm {
-            to { border-color: rgba(239,68,68,0.95); box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08), 0 0 28px rgba(239,68,68,0.6); }
-        }
-        .crashed .gauge { filter: saturate(0.5) brightness(0.8); animation: none; }
+        .gauge[data-level="crit"] { --gc: var(--warn); --gc-rgb: 239,68,68; }
+        .gauge[data-level="crit"]::after { animation: gauge-alarm 0.6s ease-in-out infinite alternate; }
+        @keyframes gauge-alarm { to { opacity: 1; } }
+        .crashed .gauge { filter: saturate(0.5) brightness(0.8); }
+        .crashed .gauge::after { animation: none; }
         .gauge svg { display: block; flex: none; overflow: visible; }
         .gauge-text { min-width: 84px; }
         .gauge-hull .gauge-text { text-align: right; }

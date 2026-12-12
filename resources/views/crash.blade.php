@@ -122,23 +122,9 @@
         })();
     </script>
     <style>
-        /* Register dynamic CSS variables so they interpolate smoothly via
-           `transition`. Without @property, custom properties switch
-           instantly when the stage class changes, which makes every bubble,
-           particle, and creature jump to its new trajectory at once. With
-           these declarations the browser can animate the variable values
-           over time and the keyframes are re-evaluated each frame with a
-           smoothly drifting target — no visible frame skip on state shifts. */
-        @property --drift-x {
-            syntax: "<length-percentage>";
-            inherits: true;
-            initial-value: -15px;
-        }
-        @property --p-drift {
-            syntax: "<length-percentage>";
-            inherits: true;
-            initial-value: 40px;
-        }
+        /* Registered so it interpolates via `transition`: without @property a custom
+           property switches instantly when the stage class changes, which makes every
+           fish and creature jump to its new pace at once. */
         @property --speed {
             syntax: "<number>";
             inherits: true;
@@ -1040,16 +1026,23 @@
             font-variant-numeric: tabular-nums;
             white-space: nowrap;
         }
-        /* A light running along the top edge. */
-        body.embedded .operator-panel::before {
-            content: '';
+        /* A light running along the top edge. It moves by transform, in a clip of its own, so
+           the compositor runs it: anything animated that repaints the bar (its position as a
+           background, say) makes the browser redraw the whole bar, glows and all, every frame,
+           which a kiosk's dive can't afford. */
+        body.embedded .op-holo {
             position: absolute;
             left: 24px; right: 24px; top: -1px; height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(var(--hud-rgb),0.95), rgba(var(--op-cyan-rgb),0.95), transparent) 0 0 / 50% 100% no-repeat;
-            animation: op-holo-sweep 3.6s linear infinite;
+            overflow: hidden;
             pointer-events: none;
         }
-        @keyframes op-holo-sweep { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+        body.embedded .op-holo::before {
+            content: '';
+            position: absolute; left: 0; top: 0; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(var(--hud-rgb),0.95), rgba(var(--op-cyan-rgb),0.95), transparent);
+            animation: op-holo-sweep 3.6s linear infinite;
+        }
+        @keyframes op-holo-sweep { from { transform: translateX(-60%); } to { transform: translateX(160%); } }
         body.embedded .operator-panel button { font-family: var(--op-f); }
         body.embedded .operator-panel :disabled { cursor: not-allowed; }
 
@@ -1377,11 +1370,13 @@
             box-shadow: 0 0 26px rgba(34,197,94,0.5), inset 0 1px 0 rgba(255,255,255,0.6);
         }
         body.embedded .op-cashout-btn:hover:not(:disabled) { box-shadow: 0 0 34px rgba(34,197,94,0.75), inset 0 1px 0 rgba(255,255,255,0.6); }
-        body.embedded .op-cashout-btn.pulse { animation: op-cashout-pulse 1.2s ease-in-out infinite; }
-        @keyframes op-cashout-pulse {
-            0%, 100% { box-shadow: 0 0 18px rgba(34,197,94,0.4), inset 0 1px 0 rgba(255,255,255,0.6); }
-            50%      { box-shadow: 0 0 34px rgba(34,197,94,0.85), inset 0 1px 0 rgba(255,255,255,0.6); }
-        }
+        /* While the bet can be cashed out the button pulses: a glow behind it fades in and out.
+           Opacity, so the compositor runs it (an animated box-shadow repaints the bar every
+           frame; see .op-holo). */
+        body.embedded .op-cashout-btn.pulse { box-shadow: 0 0 18px rgba(34,197,94,0.4), inset 0 1px 0 rgba(255,255,255,0.6); }
+        body.embedded .op-glow { border-radius: 16px; box-shadow: 0 0 34px rgba(34,197,94,0.7); opacity: 0; pointer-events: none; }
+        body.embedded .op-slot.op-pulse .op-glow { animation: op-cashout-pulse 1.2s ease-in-out infinite; }
+        @keyframes op-cashout-pulse { 50% { opacity: 1; } }
         body.embedded .op-cashout-btn:disabled { opacity: 0.6; }
         body.embedded .op-cashout-btn .op-act-amount { font-size: clamp(12px, 10cqi, 19px); font-weight: 800; }
         /* Cashed out: the win in the button's place until the next round's betting. */
@@ -1465,11 +1460,11 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            body.embedded .operator-panel::before,
+            body.embedded .op-holo::before,
             body.embedded .op-bet-btn::after,
             body.embedded .op-autobet-dot,
             body.embedded .op-tab-dot,
-            body.embedded .op-cashout-btn.pulse { animation: none !important; }
+            body.embedded .op-slot.op-pulse .op-glow { animation: none !important; }
         }
 
         /* Hide legacy cashout button + nudge the in-game submarine HUD up. */
@@ -2013,6 +2008,7 @@
              they postMessage their intent to the parent operator page, which signs and forwards
              to Orange. -->
         <div class="operator-panel" id="op-panel" aria-hidden="true">
+            <i class="op-holo" aria-hidden="true"></i>
             <div class="op-strip">
                 <div class="op-who">
                     {{-- Back to the lobby, when the game was opened from one (player_info.home). --}}
@@ -2091,6 +2087,7 @@
                         {{-- Place Bet, Cash Out and the cashed-out result share one spot, so the button
                              the player needs is always under the finger when the round flips. --}}
                         <div class="op-action">
+                            <i class="op-glow" aria-hidden="true"></i>
                             <button class="op-act op-bet-btn" type="button" disabled>
                                 <span class="op-act-label">{{ __('Place Bet') }}</span>
                                 <span class="op-act-amount op-bet-amount"></span>
@@ -2949,7 +2946,9 @@
         }
 
         function updateMultiplierUI(m) {
-            $mult.textContent = m.toFixed(2) + 'x';
+            // Every frame of a round: written only when it reads differently.
+            const shown = m.toFixed(2) + 'x';
+            if ($mult.textContent !== shown) $mult.textContent = shown;
             scene.update(m);
 
             const tiers = ['running'];
@@ -4129,6 +4128,7 @@
                     const canCashout = opState.phase === 'running' && held;
                     slot.$co.disabled = !canCashout || slot.cashingOut;
                     slot.$co.classList.toggle('pulse', canCashout && !slot.cashingOut);
+                    slot.$root.classList.toggle('op-pulse', canCashout && !slot.cashingOut);
                     slot.$coAuto.textContent = slot.cashingOut ? __('Cashing out…')
                         : slot.autoCashoutAt ? __('auto at :x', { x: `${Number(slot.autoCashoutAt).toFixed(2)}×` })
                         : '';

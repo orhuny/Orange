@@ -30,12 +30,12 @@
         :root[data-theme="burton"] .fish,
         :root[data-theme="burton"] .jelly,
         :root[data-theme="burton"] .creature { filter: grayscale(0.85) contrast(1.15) brightness(0.9); }
-        :root[data-theme="burton"] .particle { background: rgba(236,230,216,0.55); }
+        :root[data-theme="burton"] .water-life { --silt: rgba(236,230,216,0.55); }
         :root[data-theme="burton"] .gauge {
             border-radius: 4px 14px 6px 12px;
-            outline: 1px dashed rgba(236,230,216,0.22); outline-offset: -6px;
             transform: rotate(-0.6deg);
         }
+        :root[data-theme="burton"] .gauge::before { outline: 1px dashed rgba(236,230,216,0.22); outline-offset: -6px; }
         :root[data-theme="burton"] .gauge-value {
             font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
             font-size: 24px; letter-spacing: 0.01em;
@@ -93,7 +93,7 @@
         }
         :root[data-theme="jackpot"] .scene::after,
         :root[data-theme="jackpot"] .rays { display: none; }
-        :root[data-theme="jackpot"] .particle { background: rgba(255, 244, 200, 0.6); }
+        :root[data-theme="jackpot"] .water-life { --silt: rgba(255, 244, 200, 0.6); }
         :root[data-theme="jackpot"] .multiplier,
         :root[data-theme="jackpot"] .gauge-value,
         :root[data-theme="jackpot"] .depth-chip b {

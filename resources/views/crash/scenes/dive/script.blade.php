@@ -9,59 +9,292 @@
         const $hullLevel = document.getElementById('hullLevel');
         const $pressGauge = $pressArc.closest('.gauge');
         const $hullGauge = $hullFill.closest('.gauge');
+        // The scenery and the readouts change every frame of a dive, so they are written only
+        // where they changed: an unchanged write still costs the browser a style pass. (Only
+        // this file writes these elements' styles and words.)
+        const written = new WeakMap();
+        function put($el, prop, value) {
+            let seen = written.get($el);
+            if (!seen) written.set($el, (seen = {}));
+            if (seen[prop] === value) return;
+            seen[prop] = value;
+            if (prop.startsWith('--')) $el.style.setProperty(prop, value);
+            else $el.style[prop] = value;
+        }
+        function say($el, text) {
+            if ($el.textContent !== text) $el.textContent = text;
+        }
+        function mark($el, level) {
+            if ($el.dataset.level !== level) $el.dataset.level = level;
+        }
         // Pressure dial sweeps 270°; hull colour runs green (120°) → red (0°).
         function setGauges(norm, hull, pressLevel) {
-            $pressArc.style.strokeDasharray = (75 * norm).toFixed(2) + ' 100';
-            $pressNeedle.style.transform = 'rotate(' + (-135 + 270 * norm).toFixed(1) + 'deg)';
-            $pressGauge.dataset.level = pressLevel;
-            $hullGauge.dataset.level = hull <= 30 ? 'crit' : (hull <= 60 ? 'warn' : 'ok');
-            $hullGauge.style.setProperty('--hull-c', 'hsl(' + Math.round(hull * 1.2) + ' 80% 50%)');
-            $hullLevel.style.transform = 'scaleY(' + (hull / 100) + ')';
-            $hullFill.style.width = hull + '%';
+            put($pressArc, 'strokeDasharray', (75 * norm).toFixed(1) + ' 100');
+            put($pressNeedle, 'transform', 'rotate(' + (-135 + 270 * norm).toFixed(1) + 'deg)');
+            mark($pressGauge, pressLevel);
+            mark($hullGauge, hull <= 30 ? 'crit' : (hull <= 60 ? 'warn' : 'ok'));
+            put($hullGauge, '--hull-c', 'hsl(' + Math.round(hull * 1.2) + ' 80% 50%)');
+            put($hullLevel, 'transform', 'scaleY(' + (hull / 100) + ')');
+            put($hullFill, 'width', hull + '%');
         }
 
-        // Rising bubbles in depth layers, for parallax. --base is a bubble's own
-        // speed and --layer its depth (see .bubble): far ones crawl, near ones
-        // rush past. The parent stage class drives --speed / --drift-x, so all
-        // layers speed up together in deeper dive states without resetting a
-        // bubble. Fewer on phones. Every player sees the same dive (a device's
-        // reduced-motion setting doesn't change it: the dive is the game).
-        const fewer = window.matchMedia('(max-width: 600px)').matches ? 0.6 : 1;
-        function spawnBubbles(id, count, { min, max, layer, band }) {
-            const host = document.getElementById(id);
-            for (let i = 0; i < count; i++) {
-                const b = document.createElement('div');
-                b.className = 'bubble';
-                const size = min + Math.random() * (max - min);
-                b.style.width = b.style.height = size + 'px';
-                // Spawn across a band reaching offscreen right (wider for faster
-                // layers) so the leftward dive drift keeps the screen populated;
-                // without this the right side empties as soon as the sub moves.
-                b.style.left = (-10 + Math.random() * band) + 'vw';
-                b.style.setProperty('--layer', layer);
-                b.style.setProperty('--base', (6 + Math.random() * 10) + 's');
-                b.style.animationDelay = (-Math.random() * 12) + 's';
-                host.appendChild(b);
+        // Silt and rising bubbles, drawn on two canvases: one behind the sea life, one in front
+        // of the sub. They used to be ~300 elements, each on its own CSS animation, which made
+        // the browser recompute styles every frame: more than a kiosk could keep up with while
+        // the sub dives. Bubbles rise in depth layers, for parallax: `layer` is a bubble's
+        // depth (far < 1 < near) and scales both its speed and its sideways drift, so far ones
+        // crawl and near ones rush past. The stage (#stage's classes) sets how fast the water
+        // rises and how far it slides left: while diving it streams to the upper left (the sub
+        // moving forward-right), eased over 2 s so no bubble jumps onto a new path. Fewer on
+        // phones. Every player sees the same dive (a device's reduced-motion setting doesn't
+        // change it: the dive is the game).
+        (() => {
+            const $back = document.querySelector('.water-life.back');
+            const $front = document.querySelector('.water-life.near');
+            const $stage = document.getElementById('stage');
+            if (!$back || !$front || !$stage) return;
+            const fewer = window.matchMedia('(max-width: 600px)').matches ? 0.6 : 1;
+            const rand = (min, max) => min + Math.random() * (max - min);
+
+            // Each kind's look: its gradients, inner rim and outer glow (CSS px), and how opaque
+            // it gets at its brightest. Gradients are circles of `R` × the bubble's size about
+            // (x, y) (fractions of it); a stop's transparent end keeps its colour, so it fades
+            // without going grey.
+            const centred = Math.SQRT1_2, corner = (x, y) => Math.hypot(1 - x, 1 - y); // to the furthest corner
+            const LOOKS = {
+                main: {
+                    peak: 0.85,
+                    layers: [{ x: 0.32, y: 0.30, R: corner(0.32, 0.30), stops: [[0, '255,255,255,0.85'], [0.35, '186,230,253,0.45'], [0.70, '14,165,233,0.15'], [1, '14,165,233,0']] }],
+                    rim: [4, 'rgba(255,255,255,0.4)'],
+                },
+                far: {
+                    peak: 0.5,
+                    layers: [{ x: 0.5, y: 0.5, R: centred, stops: [[0, '220,240,255,0.75'], [0.45, '186,230,253,0.25'], [0.72, '186,230,253,0']] }],
+                },
+                near: {
+                    peak: 0.8,
+                    layers: [
+                        { x: 0.5, y: 0.5, R: centred, stops: [[0, '186,230,253,0.06'], [0.58, '186,230,253,0.06'], [0.68, '224,242,254,0.35'], [0.71, '224,242,254,0']] },
+                        { x: 0.32, y: 0.28, R: corner(0.32, 0.28), stops: [[0, '255,255,255,0.85'], [0.07, '255,255,255,0.85'], [0.16, '255,255,255,0']] },
+                    ],
+                    rim: [14, 'rgba(255,255,255,0.3)'],
+                    glow: [10, 'rgba(186,230,253,0.25)'],
+                },
+            };
+            const GROW = 1.15; // a bubble's size at the top, where it is biggest
+
+            // Each bubble is drawn from a picture of it made once per kind and size (whole px),
+            // at the canvas's resolution and its biggest size, so it is only ever shrunk.
+            let res = 1;
+            const sprites = new Map();
+            function sprite(kind, size) {
+                const key = kind + ':' + size;
+                let s = sprites.get(key);
+                if (s) return s;
+                const look = LOOKS[kind];
+                const pad = look.glow ? look.glow[0] * 1.5 : 1;
+                const k = res * GROW;
+                const c = document.createElement('canvas');
+                c.width = c.height = Math.ceil((size + 2 * pad) * k);
+                const ctx = c.getContext('2d');
+                ctx.scale(k, k);
+                ctx.translate(pad, pad);
+                const r = size / 2;
+                const circle = () => { ctx.beginPath(); ctx.arc(r, r, r, 0, Math.PI * 2); };
+                // Shadows aren't scaled with the drawing: their blur is in canvas px. CSS's blur
+                // radius and canvas's shadowBlur are both twice the blur's sigma.
+                if (look.glow) { // outside the bubble only
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(-pad, -pad, size + 2 * pad, size + 2 * pad);
+                    ctx.moveTo(size, r);
+                    ctx.arc(r, r, r, 0, Math.PI * 2);
+                    ctx.clip('evenodd');
+                    ctx.shadowColor = look.glow[1];
+                    ctx.shadowBlur = look.glow[0] * k;
+                    circle();
+                    ctx.fill();
+                    ctx.restore();
+                }
+                for (const layer of look.layers) {
+                    const g = ctx.createRadialGradient(layer.x * size, layer.y * size, 0, layer.x * size, layer.y * size, layer.R * size);
+                    for (const [at, rgba] of layer.stops) g.addColorStop(at, `rgba(${rgba})`);
+                    ctx.fillStyle = g;
+                    circle();
+                    ctx.fill();
+                }
+                if (look.rim) { // inside the bubble only: the shadow of everything around it
+                    const [blur, colour] = look.rim;
+                    const m = size + 3 * blur;
+                    ctx.save();
+                    circle();
+                    ctx.clip();
+                    ctx.beginPath();
+                    ctx.rect(-m, -m, size + 2 * m, size + 2 * m);
+                    ctx.moveTo(size, r);
+                    ctx.arc(r, r, r, 0, Math.PI * 2);
+                    ctx.shadowColor = colour;
+                    ctx.shadowBlur = blur * k;
+                    ctx.fill('evenodd');
+                    ctx.restore();
+                }
+                s = { c, pad };
+                sprites.set(key, s);
+                return s;
             }
-        }
-        spawnBubbles('bubbles', 64, { min: 4, max: 18, layer: 1, band: 150 });
-        spawnBubbles('bubbles-far', Math.round(90 * fewer), { min: 2, max: 6, layer: 0.45, band: 150 });
-        spawnBubbles('bubbles-dive', Math.round(90 * fewer), { min: 3, max: 14, layer: 1.2, band: 230 });
-        spawnBubbles('bubbles-near', Math.round(18 * fewer), { min: 24, max: 56, layer: 2, band: 300 });
+            // Silt: a 3 px speck in the skin's colour (--silt).
+            let silt = null;
+            function siltSprite() {
+                if (silt) return silt;
+                const c = document.createElement('canvas');
+                c.width = c.height = Math.ceil(3 * res) + 2;
+                const ctx = c.getContext('2d');
+                ctx.scale(res, res);
+                ctx.fillStyle = getComputedStyle($back).getPropertyValue('--silt').trim() || 'rgba(255,255,255,0.7)';
+                ctx.beginPath();
+                ctx.arc(1 / res + 1.5, 1 / res + 1.5, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+                silt = c;
+                return silt;
+            }
+            new MutationObserver(() => { silt = null; })
+                .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-        // ambient silt particles. Spawn slightly past the right edge so the
-        // strong leftward drift during dive keeps the visible area populated
-        // instead of emptying out as everything streams toward upper-left.
-        const particleHost = document.getElementById('particles');
-        for (let i = 0; i < 50; i++) {
-            const p = document.createElement('div');
-            p.className = 'particle';
-            p.style.left = (-5 + Math.random() * 130) + 'vw';
-            p.style.animationDuration = (8 + Math.random() * 14) + 's';
-            p.style.animationDelay = (-Math.random() * 16) + 's';
-            p.style.opacity = (0.3 + Math.random() * 0.5);
-            particleHost.appendChild(p);
-        }
+            // A field of bubbles across a band reaching offscreen right (wider for faster
+            // layers), so the leftward drift while diving keeps the screen full; without it
+            // the right side empties as soon as the sub moves. `base` is a bubble's own time
+            // to rise, in seconds; `at` how far up it is (0..1).
+            function field(kind, count, { min, max, layer, band }) {
+                return Array.from({ length: Math.round(count) }, () => {
+                    const size = rand(min, max);
+                    return { kind, size, px: Math.max(1, Math.round(size)), left: rand(-10, band - 10), layer, base: rand(6, 16), at: Math.random() };
+                });
+            }
+            const main = field('main', 64, { min: 4, max: 18, layer: 1, band: 150 });
+            const farOff = field('far', 90 * fewer, { min: 2, max: 6, layer: 0.45, band: 150 });
+            const dive = field('main', 90 * fewer, { min: 3, max: 14, layer: 1.2, band: 230 });
+            const near = field('near', 18 * fewer, { min: 24, max: 56, layer: 2, band: 300 });
+            // Silt drifts up on its own clock (8 to 22 s), sliding left like the bubbles.
+            const specks = Array.from({ length: 50 }, () => ({ left: rand(-5, 125), time: rand(8, 22), at: Math.random() }));
+
+            // Eased values: how fast the bubbles rise (a divisor of their time), how far they
+            // and the silt slide left (px plus vw, as the stage sets them), and how visible the
+            // dive's own bubbles are.
+            const easeOut = (x) => 1 - (1 - x) * (1 - x);
+            const ease = (x) => x * x * (3 - 2 * x);
+            const eased = (value, secs, curve) => ({ from: value, to: value, t0: 0, secs, curve });
+            const now = (e, t) => e.from + (e.to - e.from) * e.curve(Math.min(1, (t - e.t0) / (e.secs * 1000)));
+            const aim = (e, to, t) => { if (e.to !== to) { e.from = now(e, t); e.to = to; e.t0 = t; } };
+            const speed = eased(1, 2, easeOut);
+            const driftPx = eased(-15, 2, easeOut), driftVw = eased(0, 2, easeOut);
+            const siltPx = eased(40, 2, easeOut), siltVw = eased(0, 2, easeOut);
+            const diving = eased(0, 1.2, ease);
+            // Per stage, the deepest it is in: [speed, drift px, drift vw, silt px, silt vw].
+            const STAGES = [
+                ['critical', [0.10, 0, -100, 0, -110]],
+                ['abyss', [0.15, 0, -85, 0, -90]],
+                ['deep', [0.22, 0, -70, 0, -70]],
+                ['running', [0.35, 0, -55, 0, -50]],
+                ['betting', [1.3, -25, 0, 40, 0]],
+                ['waiting', [1.7, -15, 0, 40, 0]],
+            ];
+            let stageSeen = null;
+            function follow(t) {
+                if ($stage.className === stageSeen) return;
+                // The first stage is where the water starts, not something it eases into.
+                const at = stageSeen === null ? -1e9 : t;
+                stageSeen = $stage.className;
+                const [, v] = STAGES.find(([name]) => $stage.classList.contains(name)) ?? [null, [1, -15, 0, 40, 0]];
+                aim(speed, v[0], at); aim(driftPx, v[1], at); aim(driftVw, v[2], at); aim(siltPx, v[3], at); aim(siltVw, v[4], at);
+                aim(diving, v[2] < 0 ? 1 : 0, at);
+            }
+
+            const ctxBack = $back.getContext('2d');
+            const ctxFront = $front.getContext('2d');
+            let W = 0, H = 0;
+            function fit() {
+                // At the screen's own resolution, up to 2×. Not more where the page is drawn
+                // bigger than its CSS px (the kiosk's 540 px game scaled up 2×): the bubbles
+                // are soft, so they look the same, and a canvas 4× the size costs a slow
+                // machine a frame's worth of copying.
+                res = Math.min(2, window.devicePixelRatio || 1);
+                sprites.clear();
+                silt = null;
+                for (const $c of [$back, $front]) {
+                    $c.width = Math.round(($c.clientWidth || window.innerWidth) * res);
+                    $c.height = Math.round(($c.clientHeight || window.innerHeight) * res);
+                }
+                W = window.innerWidth;
+                H = window.innerHeight;
+            }
+            fit();
+            window.addEventListener('resize', fit);
+
+            // Up the screen from 110vh to -10vh; drifting by `drift` px on the way; 0.6× its
+            // size at the bottom, full size halfway, 1.15× at the top; fading in over the first
+            // 8% to its peak and out over the last 8% (from 82% of it).
+            function bubbles(ctx, list, drift, rise, alpha) {
+                for (const b of list) {
+                    b.at = (b.at + rise * b.layer / b.base) % 1;
+                    const p = b.at;
+                    const look = LOOKS[b.kind];
+                    const o = p < 0.08 ? p / 0.08 : p < 0.92 ? 1 - 0.18 * (p - 0.08) / 0.84 : 0.82 * (1 - p) / 0.08;
+                    if (o <= 0) continue;
+                    const scale = p < 0.5 ? 0.6 + 0.8 * p : 1 + 0.3 * (p - 0.5);
+                    const cx = b.left * W / 100 + b.size / 2 + drift * b.layer * p;
+                    const cy = b.size / 2 + H * (1.1 - 1.2 * p);
+                    const d = b.size * scale, half = d / 2;
+                    if (cx + half < -20 || cx - half > W + 20 || cy + half < -20 || cy - half > H + 20) continue;
+                    const s = sprite(b.kind, b.px);
+                    const pad = s.pad * d / b.px;
+                    ctx.globalAlpha = look.peak * o * alpha;
+                    ctx.drawImage(s.c, cx - half - pad, cy - half - pad, d + 2 * pad, d + 2 * pad);
+                }
+            }
+
+            let last = performance.now();
+            let frontDrawn = false;
+            $front.style.visibility = 'hidden';
+            function frame(t) {
+                requestAnimationFrame(frame);
+                const dt = Math.min(0.1, Math.max(0, (t - last) / 1000));
+                last = t;
+                follow(t);
+                const rise = dt / now(speed, t); // seconds of a 1× rise this frame
+                const drift = now(driftPx, t) + now(driftVw, t) * W / 100;
+                const siltDrift = now(siltPx, t) + now(siltVw, t) * W / 100;
+                const shown = now(diving, t);
+
+                ctxBack.setTransform(1, 0, 0, 1, 0, 0);
+                ctxBack.clearRect(0, 0, $back.width, $back.height);
+                ctxBack.setTransform(res, 0, 0, res, 0, 0);
+                const speck = siltSprite(), sp = speck.width / res;
+                for (const s of specks) {
+                    s.at = (s.at + dt / s.time) % 1;
+                    const p = s.at;
+                    ctxBack.globalAlpha = 0.8 * (p < 0.1 ? p / 0.1 : p > 0.9 ? (1 - p) / 0.1 : 1);
+                    ctxBack.drawImage(speck, s.left * W / 100 + siltDrift * p - 1 / res, H * (1.1 - 1.2 * p) - 1 / res, sp, sp);
+                }
+                bubbles(ctxBack, farOff, drift, rise, 1);
+                bubbles(ctxBack, main, drift, rise, 1);
+                if (shown > 0) bubbles(ctxBack, dive, drift, rise, shown);
+                else for (const b of dive) b.at = (b.at + rise * b.layer / b.base) % 1;
+
+                // The near ones, in front of the sub: only while diving. Between dives their
+                // canvas is hidden, so the screen isn't composited with an empty layer.
+                if (shown > 0 || frontDrawn) {
+                    ctxFront.setTransform(1, 0, 0, 1, 0, 0);
+                    ctxFront.clearRect(0, 0, $front.width, $front.height);
+                    if (frontDrawn !== shown > 0) $front.style.visibility = shown > 0 ? '' : 'hidden';
+                    frontDrawn = shown > 0;
+                }
+                if (shown > 0) {
+                    ctxFront.setTransform(res, 0, 0, res, 0, 0);
+                    bubbles(ctxFront, near, drift, rise, shown);
+                } else for (const b of near) b.at = (b.at + rise * b.layer / b.base) % 1;
+            }
+            requestAnimationFrame(frame);
+        })();
 
         // Dive progress 0..1 on a log scale up to config('crash.depth_max_multiplier'),
         // so depth, pressure and hull keep moving on any realistic round instead of
@@ -107,30 +340,36 @@
         const $jellies = [...document.querySelectorAll('.jelly')];
         const JELLY_PARALLAX = 0.9;
         const JELLY_WRAP_MARGIN = 140; // px beyond each edge, more than a jelly is tall
+        let sceneHeight = 0; // kept: reading it after a write would make the browser lay the page out
+        window.addEventListener('resize', () => { sceneHeight = 0; });
         function setScenery(m) {
-            const h = $scene?.clientHeight || window.innerHeight;
+            sceneHeight ||= $scene?.clientHeight || window.innerHeight;
+            const h = sceneHeight;
             const fall = descent(m) / 100 * h;
+            // The sub's place, read before anything is written this frame: read after, it would
+            // make the browser work out the page's styles and layout twice every frame. Between
+            // rounds (m = 1) the mines stay where they were and fade out.
+            const hull = m > 1 && minesShown() ? hullNow() : null;
             const rise = Math.min(1.25 * h, fall * 0.8);
             const lift = `translate3d(0, ${(-rise).toFixed(2)}px, 0)`;
-            if ($backdrop) $backdrop.style.transform = lift;
+            if ($backdrop) put($backdrop, 'transform', lift);
             // The floor sinks into the water as soon as the reef starts rising, all the
             // way by the time it has risen an eighth of the screen.
             const sunk = Math.min(1, rise / (0.125 * h)).toFixed(3);
-            if ($seabedFog) $seabedFog.style.opacity = sunk;
-            if ($walls) $walls.style.setProperty('--walls-in', sunk); // where the cliffs reach into the painting
-            if ($walls) $walls.style.transform = lift;
+            if ($seabedFog) put($seabedFog, 'opacity', sunk);
+            if ($walls) put($walls, '--walls-in', sunk); // where the cliffs reach into the painting
+            if ($walls) put($walls, 'transform', lift);
             tiles().forEach((tile, i) => {
                 const y = tile > 0 ? (fall - rise) % tile : 0;
-                $wallStrips[i].style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`;
+                put($wallStrips[i], 'transform', `translate3d(0, ${(-y).toFixed(2)}px, 0)`);
             });
             const span = h + 2 * JELLY_WRAP_MARGIN;
             for (const $j of $jellies) {
                 const home = parseFloat($j.style.top) / 100 * h; // its place at the surface
                 const y = ((home - fall * JELLY_PARALLAX + JELLY_WRAP_MARGIN) % span + span) % span - JELLY_WRAP_MARGIN;
-                $j.style.translate = `0 ${(y - home).toFixed(2)}px`;
+                put($j, 'translate', `0 ${(y - home).toFixed(2)}px`);
             }
-            // Between rounds (m = 1) the mines stay where they were and fade out.
-            if (m > 1) placeMines(fall, h);
+            if (hull) placeMines(fall, h, hull);
         }
 
         // Sea mines (illustrated skins; styles-mines.blade.php draws them). The sub dives through
@@ -186,12 +425,24 @@
         let mineFirst = 0;  // the first mine not yet gone above the screen, chain and all
         let mineShown = []; // this frame's mines: { k, $el, x, y, dy }
         const mineWarned = new Set();
-        function placeMines(fall, h) {
-            if (getComputedStyle($moored[0]).display === 'none') return; // a skin without mines
-            const g = hullNow();
-            const w = $moored[0].offsetWidth;
-            const mh = $moored[0].querySelector('.mine').offsetHeight;
-            const body = parseFloat(getComputedStyle($moored[0]).getPropertyValue('--mine-body')) || 0.45;
+        // Whether the skin has mines, and their size: kept per skin and screen size, so the
+        // frame reads only what moves.
+        let mineLook = null;
+        const forgetMineLook = () => { mineLook = null; };
+        window.addEventListener('resize', forgetMineLook);
+        new MutationObserver(forgetMineLook).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        function mineSizes() {
+            mineLook ??= {
+                shown: getComputedStyle($moored[0].closest('.mines')).display !== 'none',
+                w: $moored[0].offsetWidth,
+                mh: $moored[0].querySelector('.mine').offsetHeight,
+                body: parseFloat(getComputedStyle($moored[0]).getPropertyValue('--mine-body')) || 0.45,
+            };
+            return mineLook;
+        }
+        const minesShown = () => mineSizes().shown;
+        function placeMines(fall, h, g) {
+            const { w, mh, body } = mineSizes();
             const chain = 1.15 * window.innerHeight;
             const reach = 0.45 * h; // how far above and below the sub a mine's course bends in and out
             const shown = new Map();
@@ -214,15 +465,15 @@
             $moored.forEach(($el, slot) => {
                 const mine = shown.get(slot);
                 if (!mine) {
-                    $el.classList.remove('on');
+                    $el.classList.toggle('on', false);
                     return;
                 }
                 if ($el.dataset.k !== String(mine.k)) {
                     $el.dataset.k = String(mine.k);
                     $el.classList.remove('struck', 'near', 'close');
                 }
-                $el.classList.add('on');
-                $el.style.translate = `${(mine.x - w / 2).toFixed(1)}px ${(mine.y - mh * body).toFixed(1)}px`;
+                $el.classList.toggle('on', true);
+                put($el, 'translate', `${(mine.x - w / 2).toFixed(1)}px ${(mine.y - mh * body).toFixed(1)}px`);
                 const near = Math.abs(mine.dy) < 0.3 * h;
                 $el.classList.toggle('near', near);
                 $el.classList.toggle('close', Math.abs(mine.dy) < Math.max(70, 0.08 * h));
@@ -298,14 +549,14 @@
         function setDepth(m) {
             const p = diveProgress(m);
             const metres = Math.round(p * MAX_DEPTH_M);
-            $depthMeter.style.setProperty('--p', p.toFixed(4));
-            $depthVal.textContent = depthFmt.format(metres) + ' m';
-            $depthZone.textContent = metres === 0 ? __('SURFACE')
+            put($depthMeter, '--p', p.toFixed(3));
+            say($depthVal, depthFmt.format(metres) + ' m');
+            say($depthZone, metres === 0 ? __('SURFACE')
                 : metres < 200 ? __('SUNLIGHT ZONE')
                 : metres < 1000 ? __('TWILIGHT ZONE')
                 : metres < 4000 ? __('MIDNIGHT ZONE')
                 : metres < 6000 ? __('ABYSSAL ZONE')
-                : __('HADAL ZONE');
+                : __('HADAL ZONE'));
         }
 
         const scene = {
@@ -318,8 +569,8 @@
                 const norm = diveProgress(m);
                 const pressure = Math.round(1 + norm * MAX_DEPTH_M / 10);
                 const hull = Math.max(0, Math.round(100 - norm * 100));
-                $pressVal.textContent = pressure;
-                $hullVal.textContent = hull;
+                say($pressVal, String(pressure));
+                say($hullVal, String(hull));
                 setGauges(norm, hull, m >= 8 ? 'crit' : (m >= 3 ? 'warn' : 'ok'));
             },
             crashed(point) {
@@ -330,8 +581,8 @@
                 resetMines();
                 setScenery(1); // glides back up to the surface
                 setDepth(1);
-                $pressVal.textContent = '0';
-                $hullVal.textContent = '100';
+                say($pressVal, '0');
+                say($hullVal, '100');
                 setGauges(0, 100, 'ok');
             },
         };

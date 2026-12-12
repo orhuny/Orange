@@ -107,92 +107,16 @@
         .deep .rays   { opacity: 0.18; }
         .abyss .rays  { opacity: 0; }
 
-        /* ---------- Particles ---------- */
-        .particles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-        .particle {
-            position: absolute;
-            width: 3px; height: 3px; border-radius: 50%;
-            background: rgba(255,255,255,0.7);
-            /* --p-drift mirrors the bubble parallax so silt also streams to
-               the upper-left during the dive (sub-centred camera illusion).
-               Transitioned smoothly to avoid all particles snapping onto a
-               new trajectory at once when the stage class changes. */
-            --p-drift: 40px;
-            transition: --p-drift 2s ease-out;
-            animation: drift linear infinite;
+        /* ---------- Silt and rising bubbles ----------
+           Drawn on two canvases by script.blade.php (as elements, each on its own animation,
+           they cost a style pass every frame): behind the sea life, and the near ones in front
+           of the sub. --silt is the silt's colour, per skin. */
+        .water-life {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 2;
+            --silt: rgba(255,255,255,0.7);
         }
-        .running  .particle { --p-drift: -50vw; }
-        .deep     .particle { --p-drift: -70vw; }
-        .abyss    .particle { --p-drift: -90vw; }
-        .critical .particle { --p-drift: -110vw; }
-        @keyframes drift {
-            from { transform: translateY(110vh) translateX(0); opacity: 0; }
-            10%  { opacity: 0.8; }
-            90%  { opacity: 0.8; }
-            to   { transform: translateY(-10vh) translateX(var(--p-drift)); opacity: 0; }
-        }
-
-        /* ---------- Rising bubbles (always on, speed + drift scale with depth) ---------- */
-        .bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
-        .bubble {
-            position: absolute;
-            border-radius: 50%;
-            background:
-              radial-gradient(circle at 32% 30%, rgba(255,255,255,0.85) 0%, rgba(186,230,253,0.45) 35%, rgba(14,165,233,0.15) 70%, transparent 100%);
-            box-shadow: inset 0 0 4px rgba(255,255,255,0.4);
-            opacity: 0;
-            /* --base is set per-bubble in JS for randomised speed variation;
-               --speed is a global multiplier driven by the stage class so the
-               whole bubble field accelerates upward as the sub plunges deeper.
-               --drift-x adds a horizontal slide — strongly negative during dive
-               states fakes the parallax of the sub moving forward-right, so
-               water (and bubbles) appear to stream toward the top-left. */
-            --base: 18s;
-            --speed: 1;
-            --drift-x: -15px;
-            /* Smoothly interpolate the parallax target + speed so state
-               transitions don't yank every bubble onto a new path at once. */
-            transition: --drift-x 2s ease-out, --speed 2s ease-out;
-            /* --layer (set per bubble in JS) is its depth: far < 1 < near. It
-               scales both speed and sideways drift, which is what makes the
-               layers read as parallax. */
-            animation: rise calc(var(--base) * var(--speed) / var(--layer, 1)) linear infinite;
-        }
-        .waiting  .bubble { --speed: 1.7; --drift-x: -15px; }
-        .betting  .bubble { --speed: 1.3; --drift-x: -25px; }
-        .running  .bubble { --speed: 0.35; --drift-x: -55vw; }
-        .deep     .bubble { --speed: 0.22; --drift-x: -70vw; }
-        .abyss    .bubble { --speed: 0.15; --drift-x: -85vw; }
-        .critical .bubble { --speed: 0.10; --drift-x: -100vw; }
-        @keyframes rise {
-            0%   { transform: translate(0, 110vh) scale(0.6);  opacity: 0; }
-            8%   { opacity: var(--peak, 0.85); }
-            50%  { transform: translate(calc(var(--drift-x) * var(--layer, 1) * 0.5), 50vh) scale(1.0); }
-            92%  { opacity: calc(var(--peak, 0.85) * 0.82); }
-            100% { transform: translate(calc(var(--drift-x) * var(--layer, 1)), -10vh) scale(1.15); opacity: 0; }
-        }
-        /* Depth layers. Far: many small, faint, slow bubbles (always on). */
-        .bubbles-far { z-index: 1; }
-        .bubbles-far .bubble {
-            background: radial-gradient(circle, rgba(220, 240, 255, 0.75) 0%, rgba(186, 230, 253, 0.25) 45%, transparent 72%);
-            box-shadow: none;
-            --peak: 0.5;
-        }
-        /* While diving only: extra density in the main field, and near bubbles
-           rushing past in front of the sub. They fade in and out with the dive. */
-        .bubbles-dive,
-        .bubbles-near { opacity: 0; transition: opacity 1.2s ease; }
-        .running .bubbles-dive, .deep .bubbles-dive, .abyss .bubbles-dive, .critical .bubbles-dive,
-        .running .bubbles-near, .deep .bubbles-near, .abyss .bubbles-near, .critical .bubbles-near { opacity: 1; }
-        /* Near: large, soft, out-of-focus bubbles; same layer as the sub but after it. */
-        .bubbles-near { z-index: 7; }
-        .bubbles-near .bubble {
-            background:
-              radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.85) 0 7%, transparent 16%),
-              radial-gradient(circle at 50% 50%, rgba(186, 230, 253, 0.06) 0 58%, rgba(224, 242, 254, 0.35) 68%, transparent 71%);
-            box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.3), 0 0 10px rgba(186, 230, 253, 0.25);
-            --peak: 0.8;
-        }
+        .water-life.near { z-index: 7; }
 
         /* ---------- Caustic light shimmer (surface zone) ----------
            Light over the water, plainly blended: pale light at a few percent looks the
