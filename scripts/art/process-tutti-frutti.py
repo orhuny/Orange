@@ -2,8 +2,9 @@
 
     python -I scripts/art/process-tutti-frutti.py [--out DIR] [--only-girls]
 
-Reads storage/app/art/tutti-frutti/round1/ (named as in docs/art/tutti-frutti-prompts.md) and
-round2/ (the girls, docs/art/tutti-frutti-girls-prompts.md), and writes
+Reads storage/app/art/tutti-frutti/round1/ (named as in docs/art/tutti-frutti-prompts.md),
+round2/ (the girls, docs/art/tutti-frutti-girls-prompts.md) and round3/ (the 18+ big-win reveal,
+docs/art/tutti-frutti-reveal-prompts.md), and writes
 public/images/tutti-frutti/ plus art.json, which the theme reads
 (resources/views/games/slot/themes/tutti-frutti/theme.php). Every file must be delivered: the
 script stops on a missing one.
@@ -19,7 +20,9 @@ What it does:
 - the 10 girls the player picks from (GIRLS): each one's poses under the same role names
   (idle, win, kiss, tease, dance, party, waiting), trimmed and measured (the soles, the body's
   centre at the feet, the size next to her idle pose, the kiss hand), which way she faces (the
-  page mirrors her on the side where she must turn), and her picker card;
+  page mirrors her on the side where she must turn), and her picker card; plus her optional
+  `reveal` (round3/char-{girl}-reveal.png: topless with star pasties, shown on a big win only
+  where the operator allows 18+ art);
 - --only-girls rebuilds just the girls and the picker's art, keeping the rest of art.json;
 - backgrounds are served at 2560 px on their long side, never stretched past it.
 Pillow only (scripts/art/artlib.py)."""
@@ -36,7 +39,7 @@ from artlib import Out, cut_pieces, dusted, fit, fit_width, frame_pieces, frame_
 
 REPO = Path(__file__).resolve().parents[2]
 ART = REPO / 'storage' / 'app' / 'art' / 'tutti-frutti'
-R1, R2 = 'round1', 'round2'
+R1, R2, R3 = 'round1', 'round2', 'round3'
 OUT = Path(sys.argv[sys.argv.index('--out') + 1]) if '--out' in sys.argv else REPO / 'public' / 'images' / 'tutti-frutti'
 
 SYMBOLS = {  # model letter -> (source, served name)
@@ -163,6 +166,9 @@ def build_girls(art):
             shutil.rmtree(OUT / folder)
     girls = {}
     for name, (faces, colour, fruit, poses) in GIRLS.items():
+        # Her 18+ big-win reveal, when it has been delivered (drawn over her dance pose, same scale).
+        if (ART / R3 / f'char-{name}-reveal.png').exists():
+            poses = {**poses, 'reveal': (R3, f'char-{name}-reveal', {})}
         measured = {role: host_pose(load(source, round_), points) for role, (round_, source, points) in poses.items()}
         tallest = max(meta['h'] for _, meta in measured.values())
         k = min(1.0, HOST_HEIGHT / tallest)

@@ -19,6 +19,13 @@
         .farewell-kiss { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; will-change: transform, opacity;
                          filter: drop-shadow(0 10px 18px rgba(120, 0, 40, .45)) drop-shadow(0 0 22px rgba(255, 80, 160, .45)); }
         .farewell-kiss svg, .farewell-kiss img { display: block; width: 100%; height: auto; }
+        /* The 18+ big-win reveal (slot-kit-riviera.js spotlight()): each girl copied into the big
+           win's overlay where she stands, bright over its dimming, with a flash and twinkles. */
+        .overlay > .reveal-copy { position: absolute; pointer-events: none; object-fit: contain; transform-origin: 50% 100%;
+                                  filter: drop-shadow(0 0 22px rgba(255, 90, 190, .5)); }
+        .overlay > .reveal-flash { position: absolute; pointer-events: none; border-radius: 50%;
+                                   background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(255, 170, 225, .6) 35%, transparent 70%); }
+        .overlay > .reveal-twinkle { position: absolute; pointer-events: none; mix-blend-mode: screen; }
         /* ---- The girl picker (slot-kit-riviera.js) ---- */
         .girls-btn { position: absolute; z-index: 9; right: calc(var(--bh) * (var(--er) - .1)); bottom: calc(100% + var(--bh) * .03); width: calc(var(--bh) * .17);
                      aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: var(--girl-button) center / contain no-repeat;

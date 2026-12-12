@@ -325,6 +325,8 @@ export function startPlayHost(config) {
                         home: typeof config.onBackToLobby === 'function',
                         // { min_bet, max_bet, max_win }, decimal strings or null (no limit).
                         ...(info?.ok && info.data.limits ? { limits: info.data.limits } : {}),
+                        // The operator lets its players see 18+ art (its config.adult_content).
+                        ...(r.data.adult_content === true ? { adult_content: true } : {}),
                     });
                     gameShown = true;
                     config.onGameReady?.(payload);

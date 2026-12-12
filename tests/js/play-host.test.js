@@ -181,6 +181,15 @@ describe('startPlayHost', () => {
         expect(frame.contentWindow.posted.at(-1).data.payload.limits).toEqual(limits);
     });
 
+    it('tells the game it may show 18+ art only when the operator allows it', async () => {
+        fetchMock.mockReturnValueOnce(json(200, { player: { id: 'p-1', currency: 'EUR' }, balance: '5.00', adult_content: true }));
+        start();
+
+        await intent('embed_ready');
+
+        expect(frame.contentWindow.posted.at(-1).data.payload.adult_content).toBe(true);
+    });
+
     it('names the player as the operator does, when the launch gave a name', async () => {
         fetchMock.mockReturnValueOnce(json(200, { player: { id: 'client_x:7', username: 'orhuntest', currency: 'TRY' }, balance: '1049.73' }));
         start();

@@ -112,8 +112,32 @@ it('answers the player API only with a valid session', function (): void {
         // No wallet call yet: Orange knows no balance, and the operator page's figure is newer.
         ->assertJsonPath('balance', null)
         ->assertJsonPath('balance_before_launch', true)
-        ->assertJsonPath('idle_timeout_seconds', 15 * 60);
+        ->assertJsonPath('idle_timeout_seconds', 15 * 60)
+        // No 18+ art unless the operator opts in.
+        ->assertJsonPath('adult_content', false);
 });
+
+it('tells the game when the operator lets its players see 18+ art', function (): void {
+    $game = Game::factory()->create(['code' => 'crash', 'slug' => 'crash']);
+    $operator = Operator::factory()->create(['config' => ['adult_content' => '1']]);
+    [, $bearer] = app(PlaySessionService::class)->exchange(launchFor($game, $operator));
+
+    getJson('/play-api/session', ['Authorization' => "Bearer {$bearer}"])
+        ->assertOk()
+        ->assertJsonPath('adult_content', true);
+});
+
+it('reads the operator\'s 18+ switch as the panel writes it: 1, true or yes', function (array $config, bool $on): void {
+    expect(Operator::factory()->make(['config' => $config])->allowsAdultContent())->toBe($on);
+})->with([
+    'unset' => [[], false],
+    '"1"' => [['adult_content' => '1'], true],
+    'true' => [['adult_content' => true], true],
+    '"Yes"' => [['adult_content' => ' Yes '], true],
+    '"0"' => [['adult_content' => '0'], false],
+    '"no"' => [['adult_content' => 'no'], false],
+    'anything else' => [['adult_content' => 'adult'], false],
+]);
 
 it('ends a session left idle for the idle time, for good, but never early', function (): void {
     $game = Game::factory()->create(['code' => 'crash', 'slug' => 'crash']);

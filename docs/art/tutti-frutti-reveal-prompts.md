@@ -2,13 +2,18 @@
 
 Audience: whoever generates the art for Tutti Frutti. Each prompt is complete once you paste in the girl's lines from the table.
 
+**Status (2026-12-12): delivered and in the game.** All 10 are in `round3/`. Redo before launch:
+- **Celeste:** her chest came out as a blurred smear, in a skin tone that doesn't match her arms, with a scrap of pink dress left at her armpit.
+- **Jade (better):** her stars are small, and her chest is waxy and has no detail next to the rest of her.
+A replaced file goes live with `python -I scripts/art/process-tutti-frutti.py --only-girls` (about 5 minutes).
+
 ## The feature
 
 On a big win (BIG WIN and up: 15× the bet or more), both girls flash the player instead of dancing. Each girl pulls the top of her dress down to her waist and celebrates topless. Two large glittering **star pasties** in her colour cover her nipples. The image file itself is covered; the game never draws the stars over bare skin. A stray or extracted PNG is therefore never explicit.
 
 - **New file per girl:** `char-{girl}-reveal.png`, 10 images in all. Put them in `C:\Git\Orange\storage\app\art\tutti-frutti\round3\`.
-- **The game shows it:** in place of `dance` on a big win, for the same 4.6 seconds. A girl without a reveal pose keeps dancing.
-- **18+ switch:** the reveal is behind a per-operator setting, off by default. Operators and markets that won't list a game with nudity keep the dressed game.
+- **The game shows it:** on a big win, as a surprise during her dance (see "How the game uses it"). A girl without a reveal pose keeps dancing.
+- **18+ switch:** the reveal is behind the operator setting `adult_content`, off by default. Operators and markets that won't list a game with nudity keep the dressed game.
 
 ## Rules (read before generating)
 
@@ -66,8 +71,9 @@ Use the same negative prompt.
 
 ---
 
-## What I do when the art arrives
+## How the game uses it
 
-- **Build:** `process-tutti-frutti.py` learns a `reveal` role from `round3/`, measured like her other poses (feet, centre). I'll mark each star's centre by eye so the game can twinkle a glint on it.
-- **Game:** `react('big')` shows `reveal` instead of `dance` when the operator has the 18+ setting on and the girl has the pose; otherwise she dances as now. The glints and a little shimmy come from the kit.
-- **Setting:** a per-operator toggle, "Big-win reveal (18+)", off by default. The reveal files are only listed for the page when it's on.
+- **Build:** `process-tutti-frutti.py` takes each girl's `reveal` from `round3/` when it is there, measured like her other poses (feet, centre). A girl without one keeps dancing.
+- **The switch:** the operator config key `adult_content` (`1`, `true` or `yes`; off by default). Orange's `/play-api/session` reports it, its host page passes it to the game in `player_info.adult_content`, and only then does the game load the reveal poses. An operator hosting the game itself sends `adult_content: true` in its own `player_info` (docs/operator-integration.md).
+- **The surprise:** nothing in the game announces it: not the rules, the picker or the lobby. On a big win both girls start to dance; about a second in, in a flash of sparkle and twinkles, her girl drops her top, then her friend a beat later. The big win dims the screen, so the kit copies each girl into its overlay where she stands, under the rays and the plaque, bright against the dark (`spotlight()` in `slot-kit-riviera.js`). When the overlay closes they finish in their reveal and go back to idle.
+- **Not built, on purpose:** no teasers, near-miss strips, unlock meters or "win big to see more". Hooks that dangle the reveal to keep people spinning are what regulators treat as encouraging extended play.

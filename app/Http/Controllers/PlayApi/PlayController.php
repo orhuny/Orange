@@ -98,6 +98,8 @@ class PlayController
             // The session ends after this long without a request (null: never); the page
             // counts it down itself, so it can end a session the player walked away from.
             'idle_timeout_seconds' => $session->operator->sessionIdleSeconds(),
+            // The operator lets its players see 18+ art (Operator::allowsAdultContent()).
+            'adult_content' => $session->operator->allowsAdultContent(),
         ]);
     }
 

@@ -108,6 +108,19 @@ class Operator extends Model
     }
 
     /**
+     * Whether its players may see 18+ art (config.adult_content): Tutti Frutti's girls then
+     * drop their tops on a big win, covered by star pasties. Off unless the operator opts in;
+     * edited as a flat key/value pair in the panel: 1, true or yes turns it on.
+     */
+    public function allowsAdultContent(): bool
+    {
+        $config = $this->getAttribute('config');
+        $on = is_array($config) ? ($config['adult_content'] ?? null) : null;
+
+        return $on === true || $on === 1 || (is_string($on) && in_array(strtolower(trim($on)), ['1', 'true', 'yes'], true));
+    }
+
+    /**
      * The language its players get when a launch names none (or one Orange doesn't offer):
      * config.language, e.g. "tr". Null leaves it to Orange's default (English).
      */

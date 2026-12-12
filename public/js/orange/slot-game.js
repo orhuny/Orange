@@ -77,7 +77,8 @@ export function startSlot(cfg) {
      * A paylines game's kit may also answer: react(kind) and spinStart() / rest() (its own hosts),
      * tease(column) (-1 when it ends), lineWin(spin, cells), kisses(spin, lines) (a promise),
      * amore(spin) (a promise: a free spin's wilds join the amore), amoreMultiplies(spin) and
-     * freeSpinsEnd(plan) (a promise, after the last free spin and before the total).
+     * freeSpinsEnd(plan) (a promise, after the last free spin and before the total), and
+     * playerInfo(payload) (the host's player_info, e.g. adult_content).
      */
     let kit = null;
 
@@ -1958,6 +1959,7 @@ export function startSlot(cfg) {
                 if (!state.steps.includes(state.bet)) state.bet = state.steps[0];
                 $('history-btn').hidden = payload.bet_history !== true;
                 $('home-btn').hidden = payload.home !== true;
+                kit?.playerInfo?.(payload);
                 showPlayer(payload);
                 $('status').hidden = true;
                 balance();

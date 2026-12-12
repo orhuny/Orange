@@ -43,6 +43,8 @@ export function createKit(api) {
     const sideOf = (fig) => fig.closest('[data-host]')?.dataset.host;
     const back = {};
     let waiting = 0;
+    // The operator lets its players see 18+ art (player_info.adult_content): the big-win reveal.
+    let adult = false;
 
     function loadPair() {
         const fallback = { right: 'bella', left: 'marina', ...theme.pair };
@@ -73,6 +75,7 @@ export function createKit(api) {
         for (const holder of document.querySelectorAll(`[data-host="${side}"]`)) {
             holder.querySelectorAll('.hostess-fig').forEach((fig) => fig.remove());
             for (const [role, pose] of Object.entries(girl.poses ?? {})) {
+                if (role === 'reveal' && !adult) continue; // 18+: only where the operator allows it
                 const fig = document.createElement('div');
                 fig.className = `hostess-fig${role === 'idle' ? ' on' : ''}${flip ? ' mirror' : ''}`;
                 fig.dataset.pose = role;
@@ -620,9 +623,89 @@ export function createKit(api) {
         if (calm() || state.busy) sfx('firework');
     }
 
+    // ---- The reveal (18+) ----------------------------------------------------------------------------
+    // Only where the operator allows 18+ art (player_info.adult_content), and a surprise: nothing in
+    // the game announces it. On a big win both girls start to dance as usual; then, in a flash of
+    // sparkle, her girl drops her top (star pasties, her `reveal` pose), her friend a beat later.
+    // The big win dims the screen, so each girl is copied into its overlay where she stands, under
+    // the rays and the plaque: bright against the dark. The overlay empties itself when it closes;
+    // the girls then finish in their reveal and go back to idle.
+
+    function playerInfo(payload) {
+        const on = payload?.adult_content === true;
+        if (on === adult) return;
+        adult = on;
+        for (const side of SIDES) dress(side);
+    }
+
+    function reveal(layer) {
+        const lead = motion() ? 900 : 0;
+        SIDES.forEach((side, i) => {
+            if (!has(side, 'reveal')) return;
+            setTimeout(() => {
+                if (layer.hidden) return;
+                strike(side, 'reveal', 4600 - lead);
+                spotlight(side, layer);
+            }, dur(lead + i * 380));
+        });
+    }
+
+    /** Her figure (the copy laid out on this screen) into the big win's overlay, with a flash and twinkles. */
+    function spotlight(side, layer) {
+        const fig = figs.find((f) => sideOf(f) === side && f.dataset.pose === 'reveal' && f.getBoundingClientRect().width > 0);
+        const holder = fig?.parentElement;
+        if (!fig || !holder) return;
+        const r = fig.getBoundingClientRect();
+        // The upright peek shows only her top half: cut the copy where the peek ends.
+        const cut = holder.classList.contains('hostess-peek') ? Math.max(0, r.bottom - holder.getBoundingClientRect().bottom) : 0;
+        const copy = document.createElement('img');
+        copy.src = fig.querySelector('.pose').src;
+        copy.alt = '';
+        copy.className = 'reveal-copy';
+        Object.assign(copy.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+            clipPath: `inset(0 0 ${cut}px 0)`, scale: fig.classList.contains('mirror') ? '-1 1' : '' });
+        layer.prepend(copy);
+        // Her own figure under the dimming would sway beside the copy: hidden until the overlay closes.
+        const own = figs.filter((f) => sideOf(f) === side);
+        own.forEach((f) => { f.style.visibility = 'hidden'; });
+        const watch = new MutationObserver(() => {
+            if (copy.isConnected && !layer.hidden) return;
+            watch.disconnect();
+            own.forEach((f) => { f.style.visibility = ''; });
+        });
+        watch.observe(layer, { attributes: true, attributeFilter: ['hidden'], childList: true });
+        sfx('stars');
+        if (!motion()) return;
+        animate(copy, [{ transform: 'scale(.95)', opacity: 0.3 }, { transform: 'scale(1.035)', opacity: 1, offset: 0.35 }, { transform: 'scale(1)', opacity: 1 }],
+            520, { easing: 'cubic-bezier(.2, .9, .3, 1.2)' });
+        // The flash over her chest (a third of the way down her figure, over her body's centre,
+        // --cx: already flipped when she is mirrored), then twinkles around it.
+        const x = r.left + r.width * (Number(fig.style.getPropertyValue('--cx')) || 0.5);
+        const y = r.top + r.height * 0.3;
+        const size = r.width * 0.95;
+        const flash = document.createElement('div');
+        flash.className = 'reveal-flash';
+        Object.assign(flash.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px` });
+        layer.prepend(flash);
+        animate(flash, [{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.25 },
+            { transform: 'translate(-50%, -50%) scale(1.5)', opacity: 0 }], 650, { easing: 'ease-out' }).then(() => flash.remove());
+        for (let i = 0; i < 7 && art.twinkle; i++) {
+            const star = document.createElement('img');
+            star.src = art.twinkle;
+            star.alt = '';
+            star.className = 'reveal-twinkle';
+            const s = size * rand(0.18, 0.34);
+            Object.assign(star.style, { left: `${x + rand(-0.45, 0.45) * size}px`, top: `${y + rand(-0.4, 0.35) * size}px`, width: `${s}px`, height: `${s}px` });
+            layer.append(star);
+            animate(star, [{ transform: 'translate(-50%, -50%) scale(0) rotate(0deg)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1) rotate(45deg)', opacity: 1, offset: 0.4 },
+                { transform: 'translate(-50%, -50%) scale(.3) rotate(90deg)', opacity: 0 }], 700, { easing: 'ease-out', delay: 80 + i * 70 }).then(() => star.remove());
+        }
+    }
+
     // ---- Big wins ----------------------------------------------------------------------------------
 
     function celebrate(tier, dialog, layer) {
+        if (adult) reveal(layer);
         if (reducedMotion) return;
         if (art.sweep) {
             const img = document.createElement('img');
@@ -685,5 +768,5 @@ export function createKit(api) {
         }, 1500);
     }
 
-    return { scenery, preload, react, spinStart, rest, tease, lineWin, kisses, amore, amoreMultiplies, freeSpins, freeSpinsEnd, celebrate };
+    return { scenery, preload, react, spinStart, rest, tease, lineWin, kisses, amore, amoreMultiplies, freeSpins, freeSpinsEnd, celebrate, playerInfo };
 }
