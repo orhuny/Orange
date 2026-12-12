@@ -28,12 +28,6 @@
             content: ''; position: absolute; inset: 0;
             background: linear-gradient(to bottom, transparent, var(--seabed, var(--depth-2)) 2.5% 3%, var(--abyss) 55%);
         }
-        :root[data-theme="jackpot"] { --seabed: #255c7e; }
-        /* The portrait art has no floor: it ends in open water of this colour, between
-           the reef cliffs, and the trench carries on from it. */
-        @media (orientation: portrait) {
-            :root[data-theme="jackpot"] { --seabed: #003547; }
-        }
         /* Gothic's lower band alternates black hills and grey water: blend over that
            band, so the ground meets the dark instead of a cut. */
         :root[data-theme="burton"] { --seabed: #29272d; }
@@ -62,14 +56,6 @@
             -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--wall-fade, 32vh));
             mask-image: linear-gradient(to bottom, transparent, #000 var(--wall-fade, 32vh));
         }
-        /* Jackpot's portrait art ends in reef cliffs, wider than the trench's. The trench
-           cliffs reach up into the painting's fogged lower part and come in with the dive
-           (--walls-in, from setScenery), so one cliff dissolves into the other instead of
-           a dark band between them; at rest they stay out of the painting. */
-        @media (orientation: portrait) {
-            :root[data-theme="jackpot"] .wall { --wall-rise: 24vh; --wall-fade: 20vh; opacity: var(--walls-in, 0); }
-            :root[data-theme="jackpot"] :is(.waiting, .betting) .wall { transition: opacity 1.6s cubic-bezier(.3, .7, .3, 1); }
-        }
         .wall-l { left: 0; }
         .wall-r { right: 0; }
         /* One tall strip per side: the art repeats down it, and it is shifted up by
@@ -84,12 +70,10 @@
         .waiting .wall b, .betting .wall b { transition: transform 1.6s cubic-bezier(.3, .7, .3, 1); }
         :root[data-theme="burton"] .wall-l { --tile-ratio: 3.566; }
         :root[data-theme="burton"] .wall-r { --tile-ratio: 4.014; }
-        :root[data-theme="jackpot"] .wall-l { --tile-ratio: 3.327; }
-        :root[data-theme="jackpot"] .wall-r { --tile-ratio: 3.726; }
         :root[data-theme="burton"] .wall-l b { background-image: url("{{ asset('images/deep-dive/wall-gothic-left.webp') }}?v={{ filemtime(public_path('images/deep-dive/wall-gothic-left.webp')) }}"); }
         :root[data-theme="burton"] .wall-r b { background-image: url("{{ asset('images/deep-dive/wall-gothic-right.webp') }}?v={{ filemtime(public_path('images/deep-dive/wall-gothic-right.webp')) }}"); }
-        :root[data-theme="jackpot"] .wall-l b { background-image: url("{{ asset('images/deep-dive/wall-jackpot-left.webp') }}?v={{ filemtime(public_path('images/deep-dive/wall-jackpot-left.webp')) }}"); }
-        :root[data-theme="jackpot"] .wall-r b { background-image: url("{{ asset('images/deep-dive/wall-jackpot-right.webp') }}?v={{ filemtime(public_path('images/deep-dive/wall-jackpot-right.webp')) }}"); }
+        {{-- Jackpot Reef has its own start screen and trench instead of the backdrop and these walls. --}}
+        @include('crash.scenes.dive.styles-trench')
 
         /* ---------- God rays ---------- */
         .rays {

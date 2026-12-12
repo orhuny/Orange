@@ -1,0 +1,201 @@
+{
+ "tile": {
+  "width": 1080,
+  "height": 1920,
+  "edge": 96
+ },
+ "strip": {
+  "left": 287,
+  "right": 311
+ },
+ "zones": [
+  "reef",
+  "twilight",
+  "midnight",
+  "abyss"
+ ],
+ "bodies": [
+  [
+   {
+    "left": "wall-jackpot-reef-left.webp",
+    "right": "wall-jackpot-reef-right.webp"
+   },
+   {
+    "left": "wall-jackpot-reef-b-left.webp",
+    "right": "wall-jackpot-reef-b-right.webp"
+   }
+  ],
+  [
+   {
+    "left": "wall-jackpot-twilight-left.webp",
+    "right": "wall-jackpot-twilight-right.webp"
+   },
+   {
+    "left": "wall-jackpot-twilight-b-left.webp",
+    "right": "wall-jackpot-twilight-b-right.webp"
+   }
+  ],
+  [
+   {
+    "left": "wall-jackpot-midnight-left.webp",
+    "right": "wall-jackpot-midnight-right.webp"
+   },
+   {
+    "left": "wall-jackpot-midnight-b-left.webp",
+    "right": "wall-jackpot-midnight-b-right.webp"
+   }
+  ],
+  [
+   {
+    "left": "wall-jackpot-abyss-left.webp",
+    "right": "wall-jackpot-abyss-right.webp"
+   },
+   {
+    "left": "wall-jackpot-abyss-b-left.webp",
+    "right": "wall-jackpot-abyss-b-right.webp"
+   }
+  ]
+ ],
+ "joins": {
+  "left": "wall-jackpot-joins-left.webp",
+  "right": "wall-jackpot-joins-right.webp"
+ },
+ "order": [
+  [
+   0,
+   0,
+   0,
+   1
+  ],
+  [
+   0,
+   0,
+   1,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   0
+  ],
+  [
+   0,
+   0,
+   3,
+   0
+  ],
+  [
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   0
+  ],
+  [
+   0,
+   1,
+   3,
+   0
+  ],
+  [
+   1,
+   0,
+   1,
+   1
+  ],
+  [
+   1,
+   0,
+   2,
+   0
+  ],
+  [
+   1,
+   0,
+   3,
+   0
+  ],
+  [
+   1,
+   1,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   2,
+   0
+  ],
+  [
+   1,
+   1,
+   3,
+   0
+  ],
+  [
+   2,
+   0,
+   2,
+   1
+  ],
+  [
+   2,
+   0,
+   3,
+   0
+  ],
+  [
+   2,
+   1,
+   2,
+   0
+  ],
+  [
+   2,
+   1,
+   3,
+   0
+  ],
+  [
+   3,
+   0,
+   3,
+   1
+  ],
+  [
+   3,
+   1,
+   3,
+   0
+  ]
+ ],
+ "start": {
+  "portrait": {
+   "file": "bg-jackpot-portrait.jpg",
+   "width": 1080,
+   "height": 1920,
+   "tile": 1.0,
+   "water": "#005079"
+  },
+  "landscape": {
+   "file": "bg-jackpot-landscape.jpg",
+   "width": 1920,
+   "height": 1080,
+   "tile": 0.8,
+   "water": "#005986"
+  }
+ }
+}

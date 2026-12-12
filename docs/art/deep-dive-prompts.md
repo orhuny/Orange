@@ -95,27 +95,36 @@ Status (2026-12-12): **not generated yet.** Between rounds the game shows its na
 
 ## The start screen and the trench walls
 
-Status (2026-12-12): **not generated yet.** Jackpot Reef first. Gothic Nightmare keeps its current art until this set looks right; its prompts will follow the same plan.
+Status (2026-12-12): **Jackpot Reef's set is delivered, built and in the game.** All ten pictures (both start screens, two takes of each of the four wall tiles) are in `storage/app/art/deep-dive/`. Gothic Nightmare keeps its old backdrop and walls; its prompts can follow the same plan.
 
 The start screen is the picture shown between rounds; every dive starts from it. The trench walls run down both sides of the screen during the dive. Portrait and landscape screens use the same wall tiles.
 
-**What is wrong with the current art**
-- The start screen ends in a sandy floor across the whole width, and the trench starts below it. The sub dives through the floor.
-- The walls were drawn apart from the start screen, with another rock and another light. They also slide past the painting at a different speed, so a fade band shows where the two meet.
-- The walls are the same sunlit coral all the way down to 11 km, while the depth meter reads Midnight Zone.
+**What was wrong with the old art**
+- The start screen ended in a sandy floor across the whole width, and the trench started below it. The sub dived through the floor.
+- The walls were drawn apart from the start screen, with another rock and another light. They also slid past the painting at a different speed, so a fade band showed where the two met.
+- The walls were the same sunlit coral all the way down to 11 km, while the depth meter read Midnight Zone.
 
-**The new plan**
+**The plan**
 - The start screen is the top of the trench. Reef cliffs stand on both sides, with open water between them going down into the deep. There is no floor.
 - Four wall tiles, one per depth zone: the reef, the twilight reef, the midnight zone and the treasure abyss. The deeper the dive, the darker the rock and the richer the walls, so a long dive is worth watching.
-- **The edge rule** lets every piece join every other piece. Where two pieces meet (the start screen's bottom edge, and each tile's top and bottom edges), each cliff is bare rock with a straight upright inner face. That face is the same distance in from its side every time, and nothing else crosses the edge. The prompts already say this.
+- **The edge rule** lets every piece join every other piece. Where two pieces meet (the start screen's bottom edge, and each tile's top and bottom edges), each cliff is bare rock with a straight upright inner face. That face is the same distance in from its side every time, and nothing else crosses the edge. The prompts already say this. The delivered tiles keep it closely: every face meets the top and bottom edges 16.6% to 17.3% in from its side.
 
-**When the art arrives**, I:
-- cut the walls out of their magenta;
-- make each tile repeat into itself, and blend a short piece between one zone and the next;
-- measure where the cliffs meet each edge, and line the walls up with the start screen's cliffs in both orientations;
-- move the start screen and the walls as one piece, so nothing slides at the joint;
-- use the water colour at the start screen's bottom edge for the water below it, which darkens with depth;
-- change the walls with the depth meter's zones.
+**How it is built:** `python -I scripts/art/process-deep-dive.py --trench`. Leave out `--trench` to build the mines too.
+- **The walls.** Each wall tile is cut out of its magenta. Only the magenta joined to the open middle goes, so violet and pink coral stays whole. The tiles are served at 1080 px wide, as `wall-jackpot-{zone}[-b]-{left,right}.webp`, each cliff without its top and bottom 5% (the bare edges).
+- **The joins.** Those edges become `wall-jackpot-joins-{left,right}.webp`: one blend for every tile that can follow another, either the zone's other take or take a of a deeper zone. That makes 20 joins.
+- **The start screens** become `bg-jackpot-{portrait,landscape}.jpg`. These are the same files the intro uses.
+  - Their cliff faces lean onto the first reef tile's over their lowest 15%. Only the portrait one needed it: its faces met the bottom edge at 13.3% and 18.2%.
+  - Their lowest rows then turn into that tile's top, over the water's colour.
+- **trench.json** holds the sizes, the file names, the joins' order and the water colour at each start screen's bottom edge.
+- **Landscape.** On a wide screen the tiles are drawn 80% as wide as the screen, so their coral isn't twice the start screen's. The landscape start screen's faces lean in to meet them: 17.5% to 13.5%.
+- **To redo a piece:** replace its raw file and rerun the script. The edge rule must still hold.
+
+**In the game** (`resources/views/crash/scenes/dive/trench.blade.php` and `styles-trench.blade.php`; the skin's painted backdrop and old looping walls are hidden):
+- The start screen and the walls are one column. It rises past the sub by the whole descent, so the reef doesn't lag behind the walls and nothing slides at the joint.
+- A few elements per side are reused as tiles scroll away. Only their transforms change from frame to frame, with no masks or filters, so slow kiosks keep up.
+- The water below the start screen carries on from its colour and darkens into the abyss.
+- The zones begin when the dive reaches 2× (the twilight reef), 4× (the midnight zone) and 10× (the treasure abyss). Within a zone, takes a and b alternate.
+- Between rounds the column glides back up to the start screen. From deeper than a screen, it starts one screen down.
 
 **Not painted (the game draws these):** the submarine; the fish, jellyfish, octopus and whale; the bubbles and silt; the sea mines; the darkening with depth; the logo and all text.
 

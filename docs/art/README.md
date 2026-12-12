@@ -27,7 +27,7 @@ Audience: anyone adding or changing a game's art. How a game uses its art: [addi
 
 | Game | Type and look | Served art | Build script | Prompts |
 |---|---|---|---|---|
-| Deep Dive | crash, scene `dive`; skins Jackpot Reef and Gothic Nightmare | `public/images/deep-dive/` | `process-deep-dive.py` (Pillow, helpers in `artlib.py`): the sea mines (`mine-*.webp`) only; the older art was made before the pipeline and is not built | [deep-dive-prompts.md](deep-dive-prompts.md): the sea mines, the logos, and the new start screen and trench walls (not generated yet); the older art has none |
+| Deep Dive | crash, scene `dive`; skins Jackpot Reef and Gothic Nightmare | `public/images/deep-dive/` | `process-deep-dive.py` (Pillow, helpers in `artlib.py`): the sea mines (`mine-*.webp`), and Jackpot Reef's start screen and trench walls (`bg-jackpot-*.jpg`, `wall-jackpot-*.webp`, `trench.json`); the older art was made before the pipeline and is not built | [deep-dive-prompts.md](deep-dive-prompts.md): the sea mines, the logos, and Jackpot Reef's start screen and trench walls; the older art has none |
 | Lucky Duck | crash, scene `marsh` | `public/images/lucky-duck/` | `process-lucky-duck.py` (Pillow and numpy) | [lucky-duck-prompts.md](lucky-duck-prompts.md) |
 | Sugar Orchard | slot, theme `sugar-orchard` | `public/images/sugar-orchard/` (symbols in `symbols/`) | `process-sugar-orchard.py` (Pillow) | [sugar-orchard-prompts.md](sugar-orchard-prompts.md) |
 | Trident of Poseidon | slot, theme `trident-of-poseidon` | `public/images/trident-of-poseidon/` (symbols in `symbols/`, Poseidon in `host/`) | `process-trident-of-poseidon.py` (Pillow, helpers in `artlib.py`) | [trident-of-poseidon-prompts.md](trident-of-poseidon-prompts.md) |
@@ -44,7 +44,7 @@ Deep Dive's thumbnail is only in the admin panel. If you have its source, save i
   - WebP for cut-outs and sprites (transparent);
   - JPEG or WebP for full pictures;
   - `thumbnail.jpg` for the lobby tile.
-- **Built, not edited:** a game with a build script owns its folder (Deep Dive's owns only its `mine-*` files). To change a file, change the raw delivery or the script and rerun it:
+- **Built, not edited:** a game with a build script owns its folder (Deep Dive's owns only the files it builds: `mine-*`, `bg-jackpot-*`, `wall-jackpot-*` and `trench.json`). To change a file, change the raw delivery or the script and rerun it:
   ```
   python -I scripts/art/process-sugar-orchard.py
   ```

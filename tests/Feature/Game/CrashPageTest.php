@@ -78,6 +78,30 @@ it('draws each crash game in its own scene', function (): void {
         ->assertDontSee('images/lucky-duck/', false);
 });
 
+it("draws Jackpot Reef's start screen and trench walls from the built art", function (): void {
+    Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'type' => 'crash']);
+    $art = json_decode((string) file_get_contents(public_path('images/deep-dive/trench.json')), true);
+
+    // Every picture trench.json names is built: both cliffs of both takes of each zone, the
+    // joins between tiles, and the start screen for each orientation.
+    $bodies = array_merge(...array_map(fn (array $takes): array => array_merge(...array_map('array_values', $takes)), $art['bodies']));
+    $files = [...$bodies, ...array_values($art['joins']), $art['start']['portrait']['file'], $art['start']['landscape']['file']];
+    expect($art['zones'])->toBe(['reef', 'twilight', 'midnight', 'abyss'])
+        ->and($files)->toHaveCount(20)
+        // A join for each tile that can follow another: the zone's other take, or take a of a deeper zone.
+        ->and($art['order'])->toHaveCount(20);
+    foreach ($files as $file) {
+        expect(public_path('images/deep-dive/'.$file))->toBeFile();
+    }
+
+    get('/crash')->assertOk()
+        ->assertSee('.trench-start', false)
+        ->assertSee('images/deep-dive/'.$art['start']['portrait']['file'], false)
+        ->assertSee('images/deep-dive/'.$art['joins']['left'], false)
+        ->assertSee('wall-jackpot-abyss-b-right.webp', false)
+        ->assertDontSee('wall-jackpot-left.webp', false); // the old looping walls are gone
+});
+
 it("puts every one of the game's buttons in plain sight, the way back to the lobby first", function (): void {
     Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'type' => 'crash']);
 

@@ -586,3 +586,4 @@
                 setGauges(0, 100, 'ok');
             },
         };
+        @include('crash.scenes.dive.trench')

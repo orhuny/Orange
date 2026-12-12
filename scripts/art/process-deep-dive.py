@@ -1,10 +1,21 @@
-"""Builds Deep Dive's sea mines (public/images/deep-dive/mine-*.webp) from the raw deliveries in
-storage/app/art/deep-dive/. Prompts: docs/art/deep-dive-prompts.md.
+"""Builds Deep Dive's sea mines (public/images/deep-dive/mine-*.webp) and Jackpot Reef's start
+screen and trench walls (bg-jackpot-*.jpg, wall-jackpot-*.webp, trench.json) from the raw
+deliveries in storage/app/art/deep-dive/. Prompts: docs/art/deep-dive-prompts.md.
 
-    python -I scripts/art/process-deep-dive.py [--out DIR]
+    python -I scripts/art/process-deep-dive.py [--out DIR] [--mines | --trench]
 
 Pillow only. Deep Dive's older art was made before this pipeline and is not built here: this
-writes only the mine files and leaves the rest of the folder alone.
+writes only the files above and leaves the rest of the folder alone.
+
+The trench (see trench() below):
+- bg-jackpot-{portrait,landscape}.jpg: the start screen. Its lowest rows turn into the first wall
+  tile's top, over the water's colour, so the walls carry on from it without a seam.
+- wall-jackpot-{zone}[-b]-{left,right}.webp: each wall tile's two cliffs, without the bare rock
+  at the tile's top and bottom edges.
+- wall-jackpot-joins-{left,right}.webp: those edges, one blended join per pair of tiles that can
+  follow each other, stacked in one picture.
+- trench.json: the sizes, the joins' order and the water colours, for the scene
+  (resources/views/crash/scenes/dive/trench.blade.php).
 
 - mine-{skin}.webp: the mine, dormant then armed, side by side in two equal frames. The armed
   half is shifted onto the dormant one, so only the light changes between them.
@@ -20,10 +31,11 @@ is in its cell. The dive scene's CSS uses those numbers
 (resources/views/crash/scenes/dive/styles-mines.blade.php).
 """
 
+import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageMath, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath, ImageStat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from artlib import Out, light, resized  # noqa: E402
@@ -259,13 +271,248 @@ def blast(skin, on):
             'biggest frame in its cell': round(max(max(b[2] - b[0], b[3] - b[1]) for b in boxes) / side, 3)}
 
 
+# ---------- The trench (Jackpot Reef) ----------
+# The wall tiles, top to bottom of the dive, each in two takes (a, b) the scene alternates.
+ZONES = ['reef', 'twilight', 'midnight', 'abyss']
+TAKES = ['', '-b']
+TILE_W = 1080          # px, a served tile's width: the screen's width in the game
+EDGE = 0.05            # of a tile's height: the bare rock at its top and bottom (the edge rule)
+# Each start screen's size, and the wall tiles' width on it, as a share of the screen's width. On
+# a wide screen a tile as wide as the screen would show its coral twice the start screen's size.
+STARTS = {'portrait': ((1080, 1920), 1.0), 'landscape': ((1920, 1080), 0.8)}
+START_FADE = 0.06      # of the start screen's height, at most: where it turns into the first tile
+START_BEND = 0.15      # of its height: where its cliff faces lean onto the tile's
+BG_SPILL = 150         # this magenta and more is background, where it joins the middle ...
+POCKET_SPILL = 200     # ... and anywhere at all from here on
+
+
+def spill(im):
+    """How magenta each pixel is: min(r, b) - g."""
+    r, g, b = im.split()
+    return ImageChops.subtract(ImageChops.darker(r, b), g)
+
+
+def cut_wall(im):
+    """A wall tile on magenta -> its two cliffs on transparent. Only magenta that is the open
+    middle (joined to the centre line) or plainly magenta goes, so violet and pink coral stay
+    whole; the cliffs' outlines get an alpha from how much magenta is mixed in, and lose it."""
+    w, h = im.size
+    m = tuple(round(v) for v in ImageStat.Stat(im.crop((w * 2 // 5, 0, w * 3 // 5, h))).median)
+    sp = spill(im)
+    # The middle, found on a quarter-size copy (fast), then taken at full size.
+    q = 4
+    coarse = sp.resize((w // q, h // q), Image.BOX).point(lambda v: 255 if v >= BG_SPILL else 0)
+    for y in range(0, h // q, 16):
+        if coarse.getpixel((w // q // 2, y)) == 255:
+            ImageDraw.floodfill(coarse, (w // q // 2, y), 128)
+    middle = coarse.point(lambda v: 255 if v == 128 else 0).resize((w, h), Image.NEAREST).filter(ImageFilter.MaxFilter(2 * q + 1))
+    bg = ImageChops.darker(sp.point(lambda v: 255 if v >= BG_SPILL else 0), middle)
+    bg = ImageChops.lighter(bg, sp.point(lambda v: 255 if v >= POCKET_SPILL else 0))
+    rim = ImageChops.subtract(bg.filter(ImageFilter.MaxFilter(5)), bg)
+    mixed = sp.point(lambda v: max(0, min(255, round(255 * (1 - v / max(1, spill_of(m)))))))
+    alpha = Image.new('L', (w, h), 255)
+    alpha.paste(mixed, mask=rim)
+    alpha.paste(0, mask=bg)
+
+    def unmix(c, mc):
+        return ImageMath.lambda_eval(
+            lambda d: (d['float'](d['c']) * 255.0 - (255.0 - d['float'](d['a'])) * mc) / d['max'](d['float'](d['a']), 1.0),
+            c=c, a=alpha).convert('L')
+
+    rgb = im.copy()
+    rgb.paste(Image.merge('RGB', [unmix(c, mc) for c, mc in zip(im.split(), m)]), mask=rim)
+    out_im = rgb.convert('RGBA')
+    out_im.putalpha(alpha)
+    out_im.paste((0, 0, 0, 0), mask=bg)
+    return out_im
+
+
+def spill_of(c):
+    return max(0, min(c[0], c[2]) - c[1])
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def ramp(width, height, top=0.0, bottom=1.0):
+    """A mask from `top` at its first row to `bottom` at its last, eased."""
+    col = Image.new('L', (1, height))
+    for y in range(height):
+        col.putpixel((0, y), round(255 * (top + (bottom - top) * smooth((y + 0.5) / height))))
+    return col.resize((width, height))
+
+
+def edges(im, rows_from, rows_to, water=None):
+    """Where the cliffs' inner faces are, as fractions of the width from each side, over some
+    rows: on a cut-out, the first opaque pixel out from the middle; on a picture, the first
+    pixel that is plainly not the water's colour (taken in the middle of each row)."""
+    w = im.width
+    found = []
+    px = im.load()
+    for y in range(rows_from, rows_to, max(1, (rows_to - rows_from) // 8)):
+        if water is None:
+            def solid(x):
+                return px[x, y][3] >= 128
+        else:
+            wc = px[w // 2, y]
+
+            def solid(x):
+                return sum(abs(a - b) for a, b in zip(px[x, y][:3], wc)) >= 60
+        x = w // 2
+        while x > 0 and not solid(x):
+            x -= 1
+        left = (x + 1) / w
+        x = w // 2
+        while x < w - 1 and not solid(x):
+            x += 1
+        found.append((left, (w - x) / w))
+    return (sum(f[0] for f in found) / len(found), sum(f[1] for f in found) / len(found))
+
+
+def lean(im, rows, now, want):
+    """The picture's lowest `rows` rows bent sideways, so the cliff faces, at `now` (fractions
+    of the width from each side), reach `want` at the bottom edge: the rock is stretched or
+    squeezed and the water between takes up the difference. Eased, so the faces lean gently."""
+    w, h = im.size
+    y0 = h - rows
+    mesh = []
+    step = 4
+    for top in range(y0, h, step):
+        bottom = min(h, top + step)
+
+        def xs(y):
+            t = smooth((y - y0) / rows)
+            return [0, w * (now[0] + (want[0] - now[0]) * t), w / 2, w - w * (now[1] + (want[1] - now[1]) * t), w]
+
+        src = [0, w * now[0], w / 2, w - w * now[1], w]
+        dt, db = xs(top), xs(bottom)
+        for i in range(4):
+            # The destination box, and the source quad it comes from (corners: top left, bottom
+            # left, bottom right, top right). The source x's are fixed per segment; where the
+            # destination edges move, each row maps its own span onto the same source span.
+            box = (round(dt[i]) if i else 0, top, round(dt[i + 1]) if i < 3 else w, bottom)
+            # Inverse map at the box's corners: dest x -> source x, per row.
+            def back(x, d):
+                return src[i] + (x - d[i]) * (src[i + 1] - src[i]) / max(1e-6, d[i + 1] - d[i])
+            quad = (back(box[0], dt), top, back(box[0], db), bottom, back(box[2], db), bottom, back(box[2], dt), top)
+            mesh.append((box, quad))
+    bent = im.transform(im.size, Image.MESH, mesh, Image.BICUBIC)
+    out_im = im.copy()
+    out_im.paste(bent.crop((0, y0, w, h)), (0, y0))
+    return out_im
+
+
+def trench():
+    """Jackpot Reef's trench: the cut wall tiles and their joins, the start screens that turn
+    into the first tile, and trench.json. Returns what it measured."""
+    tiles = {}
+    for zone in ZONES:
+        for take in TAKES:
+            raw = load(f'wall-jackpot-{zone}{take}')
+            cut = cut_wall(raw)
+            tiles[(zone, take)] = resized(cut, (TILE_W, round(raw.height * TILE_W / raw.width)))
+    tile_h = next(iter(tiles.values())).height
+    edge = round(tile_h * EDGE)
+    found = {'tile': (TILE_W, tile_h), 'edge rows': edge, 'faces (top, bottom)': {}}
+    for (zone, take), t in tiles.items():
+        found['faces (top, bottom)'][zone + take] = (
+            tuple(round(v, 3) for v in edges(t, 0, edge)), tuple(round(v, 3) for v in edges(t, tile_h - edge, tile_h)))
+
+    # One width per side for every tile: the furthest any ledge reaches, and a little more.
+    reach_l = max(t.getchannel('A').crop((0, 0, TILE_W // 2, tile_h)).point(lambda v: 255 if v > 8 else 0).getbbox()[2] for t in tiles.values())
+    reach_r = TILE_W - min(t.getchannel('A').crop((TILE_W // 2, 0, TILE_W, tile_h)).point(lambda v: 255 if v > 8 else 0).getbbox()[0] + TILE_W // 2 for t in tiles.values())
+    strip = {'left': min(TILE_W // 2, reach_l + 2), 'right': min(TILE_W // 2, reach_r + 2)}
+
+    def side(t, name):
+        return t.crop((0, 0, strip['left'], t.height)) if name == 'left' else t.crop((TILE_W - strip['right'], 0, TILE_W, t.height))
+
+    # The bodies: each tile without its top and bottom edges.
+    bodies = []
+    for zone in ZONES:
+        bodies.append([])
+        for take in TAKES:
+            files = {}
+            for name in strip:
+                files[name] = out.save(side(tiles[(zone, take)], name).crop((0, edge, strip[name], tile_h - edge)),
+                                       f'wall-jackpot-{zone}{take}-{name}.webp', quality=84)
+            bodies[-1].append(files)
+
+    # The joins: a tile's bottom edge blending into the next one's top edge. A dive only goes
+    # down, so a tile is followed by the other take of its zone, or by take a of a deeper zone.
+    order = []
+    for zi, zone in enumerate(ZONES):
+        for ti, take in enumerate(TAKES):
+            for zj in range(zi, len(ZONES)):
+                for tj in ([1 - ti] if zj == zi else [0]):
+                    order.append([zi, ti, zj, tj])
+    joins = {}
+    for name in strip:
+        sheet = Image.new('RGBA', (strip[name], edge * len(order)))
+        for n, (zi, ti, zj, tj) in enumerate(order):
+            above = side(tiles[(ZONES[zi], TAKES[ti])], name).crop((0, tile_h - edge, strip[name], tile_h)).convert('RGBa')
+            below = side(tiles[(ZONES[zj], TAKES[tj])], name).crop((0, 0, strip[name], edge)).convert('RGBa')
+            sheet.paste(Image.composite(below, above, ramp(strip[name], edge)).convert('RGBA'), (0, n * edge))
+        joins[name] = out.save(sheet, f'wall-jackpot-joins-{name}.webp', quality=84)
+
+    # The start screens: their cliff faces lean onto the first tile's (reef, take a), and their
+    # lowest rows turn into that tile's top over the water's colour, so its body follows on.
+    first = tiles[('reef', '')]
+    first_face = edges(first, edge, edge + 8)
+    starts = {}
+    for orient, (size, wide) in STARTS.items():
+        pic = resized(load(f'bg-jackpot-{orient}'), size)
+        w, h = size
+        k = w * wide / TILE_W  # the tile's scale on this start screen
+        # Where the tile's faces fall on this screen: its cliffs hug the screen's sides.
+        face = tuple(f * wide for f in first_face)
+        now = edges(pic, h - round(h * 0.05), h, water=True)
+        pic = lean(pic, round(h * START_BEND), now, face)
+        water = tuple(round(v) for v in ImageStat.Stat(pic.crop((w * 2 // 5, h - max(2, h // 100), w * 3 // 5, h))).median)
+        fade = min(round(edge * k), round(h * START_FADE))
+        scaled = resized(first, (round(TILE_W * k), round(tile_h * k)))
+        y0, y1 = round(edge * k) - fade, round(edge * k)  # the tile's rows just above its body
+        under = Image.new('RGBA', (w, fade), water + (255,))
+        for name in strip:
+            sw = round(strip[name] * k)
+            x = 0 if name == 'left' else scaled.width - sw
+            under.alpha_composite(scaled.crop((x, y0, x + sw, y1)), (0 if name == 'left' else w - sw, 0))
+        band = Image.composite(under.convert('RGB'), pic.crop((0, h - fade, w, h)), ramp(w, fade))
+        pic.paste(band, (0, h - fade))
+        starts[orient] = {'file': out.save(pic, f'bg-jackpot-{orient}.jpg'), 'width': w, 'height': h, 'tile': wide,
+                          'water': '#%02x%02x%02x' % water}
+        found[f'start {orient}'] = {'faces were': tuple(round(v, 3) for v in now), 'now': tuple(round(v, 3) for v in face),
+                                     'water': starts[orient]['water'], 'fade rows': fade}
+
+    # Sizes in px of the served pictures. bodies[zone][take][side] and joins[side] are file names
+    # in this folder; joins' order lists, per join in the sheet, [zone, take] above and below.
+    data = {
+        'tile': {'width': TILE_W, 'height': tile_h, 'edge': edge},
+        'strip': strip,
+        'zones': ZONES,
+        'bodies': bodies,
+        'joins': joins,
+        'order': order,
+        'start': starts,
+    }
+    (OUT / 'trench.json').write_text(json.dumps(data, indent=1) + '\n', encoding='utf-8', newline='\n')
+    found['strip'] = strip
+    found['joins'] = len(order)
+    return found
+
+
 def main():
-    for skin, opts in SKINS.items():
-        found, ring_px = mine(skin)
-        print(f'mine-{skin}.webp', found)
-        print(f'mine-chain-{skin}.webp', chain(skin, ring_px))
-        print(f'mine-blast-{skin}.webp', blast(skin, opts['blast_on']))
-    for name in sorted(p.name for p in OUT.glob('mine-*.webp')):
+    if '--trench' not in sys.argv:
+        for skin, opts in SKINS.items():
+            found, ring_px = mine(skin)
+            print(f'mine-{skin}.webp', found)
+            print(f'mine-chain-{skin}.webp', chain(skin, ring_px))
+            print(f'mine-blast-{skin}.webp', blast(skin, opts['blast_on']))
+    if '--mines' not in sys.argv:
+        for key_, value in trench().items():
+            print(key_, value)
+    for name in sorted(p.name for p in OUT.glob('*') if p.name.startswith(('mine-', 'wall-jackpot-', 'bg-jackpot-', 'trench'))):
         print(f'  {name}: {(OUT / name).stat().st_size // 1024} KB')
 
 
