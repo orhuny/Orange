@@ -41,6 +41,11 @@ it('opens the lobby with the operator\'s theme, and lets the operator\'s origins
         ->assertSee('--primary: #123abc', false)
         ->assertSee('https://casino.example/logo.svg', false)
         ->assertSee('play-host.js', false)
+        // The player's name sits beside the balance, in the lobby's bar and over a game,
+        // filled from the session (the casino's username, else the player's id).
+        ->assertSeeInOrder(['id="player"', 'id="player-name"', 'id="balance"'], false)
+        ->assertSeeInOrder(['id="game-player"', 'id="game-player-name"', 'id="game-balance"'], false)
+        ->assertSee('showPlayer(s.ok ? s.data.player : null)', false)
         // It opens with the Majestic Games intro, which holds for the first list of games.
         ->assertSeeInOrder(['id="mgi"', 'window.orangeIntro = {', 'window.orangeIntro?.waitFor(firstLoad)'], false)
         // Its sound: the recorded sonic logo where it is built (public/audio/majestic/), else the bells.

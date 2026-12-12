@@ -89,6 +89,15 @@
         .balance small { display: block; font-size: 10px; line-height: 1.1; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
         .balance strong { display: block; font: 700 15px/1.25 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .balance em { font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); margin-left: 3px; }
+        /* The player, beside the balance: the casino's name for them, in the balance's pill style. A long
+           name is cut short (all of it in the tooltip), so the categories keep their room. */
+        .player { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 6px; border-radius: 13px; min-width: 0; flex-shrink: 1;
+                  background: linear-gradient(180deg, var(--surface-2), var(--surface)); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.05); }
+        .player-avatar { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+                         background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+        .player-text { min-width: 0; }
+        .player small { display: block; font-size: 10px; line-height: 1.1; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+        .player strong { display: block; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.25 var(--display); }
 
         /* ---------- Content ---------- */
         #content { padding-top: 28px; min-height: 60vh; }
@@ -325,9 +334,11 @@
                      background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; font-weight: 650; transition: background .15s; }
         .btn-ghost:hover { background: var(--surface-2); }
         .gamebar strong { font: 700 15px/1 var(--display); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .gamebar .balance { justify-self: end; height: 38px; padding-right: 12px; }
-        .gamebar .balance-icon { width: 28px; height: 28px; }
-        .gamebar .balance small { display: none; }
+        .gamebar-end { justify-self: end; display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .gamebar :is(.balance, .player) { height: 38px; padding-right: 12px; }
+        .gamebar :is(.balance-icon, .player-avatar) { width: 28px; height: 28px; }
+        .gamebar :is(.balance, .player) small { display: none; }
+        .gamebar .player strong { max-width: 160px; }
         .stage { position: relative; flex: 1; }
         /* The operator page expanded the game (fullscreen, or where there is none, as on
            iPhones, filling the window): the bar steps aside too. */
@@ -364,9 +375,17 @@
         .expired h2 { margin: 0 0 8px; font: 700 21px/1.25 var(--display); letter-spacing: -.01em; }
         .expired p { margin: 0; color: var(--muted); }
 
+        /* Laptops: the search box a little narrower and the player's name capped (all of it in its
+           tooltip), so the categories keep their room beside the player and the balance. */
+        @media (max-width: 1360px) {
+            .search { width: 240px; }
+            .player strong { max-width: 110px; }
+        }
         @media (max-width: 1100px) {
             .slide-art { max-width: 62%; }
             .row-rank { grid-auto-columns: 300px; }
+        }
+        @media (max-width: 1300px) {
             /* The search box folds into a button, leaving the categories room; it opens over the bar. */
             .topbar-row { gap: 20px; }
             .search { display: none; }
@@ -390,9 +409,10 @@
             .topbar.searching .search { top: 9px; }
             /* The categories stay usable while searching on a phone (they sit on their own row). */
             .topbar.searching .tabs { visibility: visible; }
-            .balance { height: 42px; padding-right: 12px; }
-            .balance small { display: none; }
-            .balance-icon { width: 30px; height: 30px; }
+            .balance, .player { height: 42px; padding-right: 12px; }
+            .balance small, .player small { display: none; }
+            .balance-icon, .player-avatar { width: 30px; height: 30px; }
+            .player strong { max-width: 130px; }
         }
         @media (max-width: 760px) {
             #content { padding-top: 14px; }
@@ -431,12 +451,17 @@
             .trust { grid-template-columns: 1fr; gap: 10px; }
             .foot { margin-top: 56px; }
             .foot-inner { padding-top: 24px; }
-            .gamebar .balance { display: none; }
+            .gamebar-end { display: none; }
         }
         @media (max-width: 480px) {
             .brand { overflow: hidden; }
-            .wordmark span, .tools .balance-icon { display: none; }
-            .balance { padding-left: 12px; }
+            .wordmark span, .tools .balance-icon, .tools .player-avatar { display: none; }
+            .balance, .player { padding-left: 12px; }
+            .player strong { max-width: 24vw; }
+            /* With the player's name beside the balance, the brand is its mark alone (a casino's
+               logo shrinks to fit), rather than a word cut short. */
+            .topbar-row:has(#player:not([hidden])) .wordmark { display: none; }
+            .topbar-row:has(#player:not([hidden])) .brand img { max-width: 100%; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -480,6 +505,11 @@
                         <button type="button" class="search-close" id="search-close" aria-label="{{ __('Close search') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
                     </label>
                     <button type="button" class="icon-btn" id="search-toggle" aria-label="{{ __('Search games') }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+                    {{-- The player (the casino's name for them, else their id), beside the balance. --}}
+                    <div class="player" id="player" hidden>
+                        <span class="player-avatar" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></span>
+                        <span class="player-text"><small>{{ __('Player') }}</small><strong id="player-name"></strong></span>
+                    </div>
                     <div class="balance" id="balance" hidden>
                         <span class="balance-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7V5.5A1.5 1.5 0 0 0 15.5 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12.5a2.5 2.5 0 0 0 2.5-2.5v-8A2.5 2.5 0 0 0 18.5 7H6"/><circle cx="16.5" cy="13.5" r="1.2" fill="currentColor"/></svg></span>
                         <span><small>{{ __('Balance') }}</small><strong id="balance-amount"></strong></span>
@@ -514,9 +544,15 @@
         <div class="gamebar">
             <button id="back" class="btn-ghost"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>{{ __('Lobby') }}</button>
             <strong id="game-name"></strong>
-            <div class="balance" id="game-balance" hidden>
-                <span class="balance-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7V5.5A1.5 1.5 0 0 0 15.5 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12.5a2.5 2.5 0 0 0 2.5-2.5v-8A2.5 2.5 0 0 0 18.5 7H6"/><circle cx="16.5" cy="13.5" r="1.2" fill="currentColor"/></svg></span>
-                <span><small>{{ __('Balance') }}</small><strong id="game-balance-amount"></strong></span>
+            <div class="gamebar-end">
+                <div class="player" id="game-player" hidden>
+                    <span class="player-avatar" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></span>
+                    <span class="player-text"><small>{{ __('Player') }}</small><strong id="game-player-name"></strong></span>
+                </div>
+                <div class="balance" id="game-balance" hidden>
+                    <span class="balance-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7V5.5A1.5 1.5 0 0 0 15.5 4H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12.5a2.5 2.5 0 0 0 2.5-2.5v-8A2.5 2.5 0 0 0 18.5 7H6"/><circle cx="16.5" cy="13.5" r="1.2" fill="currentColor"/></svg></span>
+                    <span><small>{{ __('Balance') }}</small><strong id="game-balance-amount"></strong></span>
+                </div>
             </div>
         </div>
         <div class="stage">
@@ -970,6 +1006,17 @@
             }
         }
 
+        // ---------- Player ----------
+        // The casino's name for the player (its launch's username), else its id, as the games show it.
+        function showPlayer(player) {
+            const name = player ? String(player.username || player.id || '').trim() : '';
+            for (const [box, text] of [['player', 'player-name'], ['game-player', 'game-player-name']]) {
+                $(box).hidden = !name;
+                $(box).title = name;
+                $(text).textContent = name;
+            }
+        }
+
         async function refresh() {
             if (!host) return;
             const [r, s] = await Promise.all([host.api('/lobby'), host.session()]);
@@ -980,6 +1027,7 @@
                 render();
             }
             if (s.ok) currency = s.data.player.currency;
+            showPlayer(s.ok ? s.data.player : null);
             showBalance(s.ok ? host.balance : null);
         }
 
