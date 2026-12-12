@@ -254,10 +254,48 @@ export function createKit(api) {
             if (card) return pick(card.dataset.girl);
             if (e.target.closest('.girl-done')) dlg.close();
         });
-        dlg.addEventListener('close', () => dlg.remove(), { once: true });
+        const refit = () => fitPicker(dlg);
+        window.addEventListener('resize', refit);
+        dlg.addEventListener('close', () => {
+            window.removeEventListener('resize', refit);
+            dlg.remove();
+        }, { once: true });
         refresh();
         dlg.showModal();
+        refit();
+        document.fonts?.ready.then(() => dlg.isConnected && refit());
         dlg.querySelector('.girl-done').focus();
+    }
+
+    /**
+     * The picker never scrolls: its cards take the room left under the title, the tabs, the note
+     * and the button, in whichever number of columns (5 × 2, 4 × 3, 10 × 1…) gives the biggest
+     * card that fits both ways, up to 200px wide (a big upright kiosk would otherwise fill its
+     * screen); of two equal fits, the one with fewer rows. Below 40px a card stops shrinking and
+     * the dialog scrolls instead.
+     */
+    function fitPicker(dlg) {
+        const grid = dlg.querySelector('.girl-grid');
+        const card = grid?.querySelector('.girl-card');
+        if (!card) return;
+        const n = grid.children.length;
+        const cs = getComputedStyle(dlg);
+        const px = (v) => parseFloat(v) || 0;
+        const gap = px(getComputedStyle(grid).columnGap);
+        const ratio = card.offsetWidth / card.offsetHeight || 1086 / 1448;
+        // Twice: the first pass may have measured beside a scrollbar that the fit then removes.
+        for (let pass = 0; pass < 2; pass++) {
+            const wide = dlg.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
+            const tall = px(cs.maxHeight) - px(cs.borderTopWidth) - px(cs.borderBottomWidth) - (dlg.scrollHeight - grid.offsetHeight);
+            let best = { w: 0, cols: n, rows: 1 };
+            for (let cols = 1; cols <= n; cols++) {
+                const rows = Math.ceil(n / cols);
+                const w = Math.min(200, (wide - (cols - 1) * gap) / cols, ((tall - (rows - 1) * gap) / rows) * ratio);
+                if (w > best.w + 0.5 || (w > best.w - 0.5 && rows < best.rows)) best = { w, cols, rows };
+            }
+            dlg.style.setProperty('--cols', String(best.cols));
+            dlg.style.setProperty('--card', `${Math.max(40, Math.floor(best.w))}px`);
+        }
     }
 
     // ---- Juice -------------------------------------------------------------------------------------

@@ -33,22 +33,29 @@
         /* Tap a girl to change her: her figure takes the pointer, and glows under it. */
         .duet .hostess-fig.on .pose, .hostess-peek .hostess-fig.on .pose { pointer-events: auto; cursor: pointer; }
         body:not(.free) .duet .hostess-fig.on:hover .pose { filter: drop-shadow(0 0 16px rgba(255, 90, 190, .75)) drop-shadow(0 14px 16px rgba(0, 40, 70, .35)); }
-        .girl-lead { margin: -2px 0 12px; font-size: 14px; opacity: .9; }
+        .girl-lead { margin: -2px 0 10px; font-size: 14px; opacity: .9; }
         @keyframes girls-beat { 0%, 70%, 100% { scale: 1; } 78% { scale: 1.1; } 86% { scale: .97; } }
-        .girls-dialog { width: min(1040px, 94vw); max-height: 92dvh; overflow: auto; padding: clamp(14px, 2.4vw, 28px); border: 3px solid #f6c64b; border-radius: 26px;
+        /* It never scrolls: slot-kit-riviera.js fitPicker() sets --cols and --card so every card fits
+           under the title, the tabs, the note and the button. Until then: five columns by the width. */
+        .girls-dialog { --pad: clamp(12px, 2vw, 24px); --gap: clamp(6px, 1.2vw, 14px); --cols: 5;
+                        --card: calc((min(1040px, 94vw) - 2 * var(--pad) - 6px - (var(--cols) - 1) * var(--gap)) / var(--cols) - 1px);
+                        box-sizing: border-box; width: min(1040px, 94vw); max-height: 94dvh; overflow: auto; padding: var(--pad); border: 3px solid #f6c64b; border-radius: 26px;
                         color: #fff; text-align: center; font: 600 14px/1.3 var(--round);
                         background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .18), transparent 60%), linear-gradient(180deg, #0f8bb0, #0a4f72 60%, #083a58);
                         box-shadow: 0 0 0 6px rgba(255, 255, 255, .18), 0 30px 80px rgba(0, 0, 0, .55); }
         .girls-dialog::backdrop { background: rgba(4, 20, 36, .62); backdrop-filter: blur(3px); }
         .girls-dialog h2 { margin: 0 0 10px; font: 900 clamp(20px, 3vw, 34px)/1 var(--num); letter-spacing: .08em; color: #fff;
                            text-shadow: 0 3px 0 #b8005c, 0 0 18px rgba(255, 80, 180, .6); }
-        .girl-slots { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; }
+        .girl-slots { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
         .girl-slot { min-width: 9.5em; padding: 7px 16px; border: 2px solid rgba(255, 255, 255, .35); border-radius: 999px; background: rgba(0, 0, 0, .25); color: #fff; }
         .girl-slot small { display: block; font-size: 11px; letter-spacing: .14em; opacity: .8; }
         .girl-slot b { font-size: 17px; }
         .girl-slot.on { border-color: #fff; background: color-mix(in srgb, var(--girl) 70%, #000); box-shadow: 0 0 14px var(--girl); }
-        .girl-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 16px); }
-        .girl-card { position: relative; aspect-ratio: 1086 / 1448; padding: 0; border: 0; background: none; cursor: pointer;
+        /* Rows of --cols cards, the last row centred (10 girls in 4 columns: 4, 4, 2). */
+        .girl-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); max-width: 100%; margin: 0 auto;
+                     width: calc(var(--cols) * var(--card) + (var(--cols) - 1) * var(--gap)); }
+        .girl-card { position: relative; flex: none; width: var(--card); aspect-ratio: 1086 / 1448; padding: 0; border: 0; background: none; cursor: pointer;
+                     container-type: inline-size; /* the name and the badge scale with the card (cqw) */
                      transition: scale .18s ease, filter .18s ease; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
         /* The frame art over her photo; the name, fruit and badge over the frame. */
         .girl-card::after { content: ''; position: absolute; z-index: 1; inset: 0; background: var(--frame) center / 100% 100% no-repeat; pointer-events: none; }
@@ -59,23 +66,29 @@
                       background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--girl) 55%, #fff), color-mix(in srgb, var(--girl) 70%, #072a40)); }
         .girl-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
         .girl-name { position: absolute; left: 22%; right: 22%; bottom: 4.2%; font: 900 clamp(11px, 1.35vw, 17px)/1 var(--num); letter-spacing: .06em; color: #5a3000;
-                     text-transform: uppercase; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
+                     text-transform: uppercase; text-shadow: 0 1px 0 rgba(255, 255, 255, .6); font-size: clamp(7px, 9.2cqw, 17px); }
         .girl-badge { position: absolute; left: 50%; top: 2%; translate: -50% 0; white-space: nowrap; font: 900 11px/1 var(--num); font-style: normal; letter-spacing: .08em;
-                      padding: 4px 8px; border-radius: 999px; background: var(--girl); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); opacity: 0; }
+                      padding: .36em .72em; border-radius: 999px; background: var(--girl); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); opacity: 0;
+                      font-size: clamp(7px, 6.6cqw, 11px); }
         .girl-card.picked .girl-badge { opacity: 1; }
         .girl-card.picked { filter: drop-shadow(0 0 10px var(--girl)) drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
         .girl-card.active { scale: 1.06; filter: drop-shadow(0 0 16px var(--girl)) drop-shadow(0 0 4px #fff); }
-        .girl-note { margin: 14px 0 10px; font-size: 13px; opacity: .85; }
+        .girl-note { margin: 12px 0 10px; font-size: 13px; opacity: .85; }
         .girl-done { padding: 10px 34px; border: 0; border-radius: 999px; font: 900 18px/1 var(--num); letter-spacing: .06em; color: #fff;
                      background: linear-gradient(180deg, #ff5bb5, #d4007a); box-shadow: 0 4px 0 #8a004f, 0 8px 18px rgba(0, 0, 0, .35); }
         @media (orientation: portrait) {
             .branch { width: 38vw; bottom: -2vh; }
             .girls-btn { --bh: calc(var(--bw) * 3 / 5); right: 3%; bottom: auto; top: calc(100% + var(--bw) * .03); width: calc(var(--bw) * .17); }
             .girls-label { font-size: 10px; }
-            .girl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .girls-dialog { --cols: 3; }
         }
-        @media (orientation: landscape) and (max-height: 520px) {
-            .girl-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 640px; margin: 0 auto; }
+        /* Short screens (phones on their side): the tabs say who is who, so the lead line goes. */
+        @media (max-height: 520px) {
             .girls-dialog h2 { font-size: 18px; margin-bottom: 6px; }
+            .girl-lead { display: none; }
+            .girl-slots { margin-bottom: 8px; }
+            .girl-slot { padding: 4px 14px; }
+            .girl-slot b { font-size: 15px; }
             .girl-note { margin: 8px 0 6px; }
+            .girl-done { padding: 8px 30px; font-size: 16px; }
         }
