@@ -45,6 +45,9 @@ return (static function (): array {
             ],
         ],
         'art' => $art,
+        // The game's logo: shown over the scene between rounds (the page's round title). A scene
+        // without one shows its name there in letters.
+        'logo' => $art('logo.webp'),
         // The built-in intro's backdrop.
         'introBg' => [
             'luckyduck' => ['landscape' => $art('sky-day-landscape.jpg'), 'portrait' => $art('sky-day-portrait.jpg')],

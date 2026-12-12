@@ -2,7 +2,7 @@
 
 Audience: whoever generates Deep Dive's art. Where the art goes and how it is built: [README.md](README.md).
 
-Deep Dive's first art was made before this pipeline and has no prompts. This file starts with the sea mines (2026-12-11). A sea mine hits the sub at the crash point, and other mines drift past during the dive as near misses.
+Deep Dive's first art was made before this pipeline and has no prompts. This file starts with the sea mines (2026-12-11). A sea mine hits the sub at the crash point, and other mines drift past during the dive as near misses. The logos (2026-12-12) are at the end: [The logo](#the-logo).
 
 ## Status (2026-12-11): delivered and in the game, both skins
 
@@ -78,3 +78,17 @@ Each blast is 12 frames, delivered as two 3×2 sheets of 6 (a and b). The blast 
 - switching the sub's own explosion sprite to its torn stage under the blast's flash.
 
 The sound of the hit: Jackpot Reef's crash sound needs a new take, because the old one is the hull groaning. See [docs/audio/deep-dive-prompts.md](../audio/deep-dive-prompts.md). Gothic Nightmare's crash sound already opens with a clang and a boom, so it stays.
+
+## The logo
+
+Status (2026-12-12): **not generated yet.** Between rounds the game shows its name over the scene, above the countdown. Until these logos arrive, it shows the name in letters, coloured for each skin (`styles-skins.blade.php`). Lucky Duck already shows its logo there.
+
+- One logo per skin, so each matches its look. Deliver them as `logo-jackpot.png` and `logo-gothic.png` in `storage/app/art/deep-dive/`.
+- When they arrive: I cut them out and build `public/images/deep-dive/logo-{skin}.webp`. Then `logo` in `resources/views/crash/scenes/dive/scene.php` changes from one picture to one per skin.
+- The logo sits over the moving scene, at 84 to 230 px tall. It must read at the small size: big simple letters and a thick outline, with no fine detail inside the letters.
+
+**9. Jackpot Reef logo** → `logo-jackpot.png` · 2:1 · attach `public/images/deep-dive/sub-jackpot.webp`
+> A game logo reading exactly "DEEP DIVE" (check the spelling) for a premium mobile casino game, in the same glossy, polished 2D cartoon style as the attached golden submarine: smooth rounded shapes, soft airbrushed 3D-like shading, bright specular highlights. Chunky, rounded, bold letters on one line, glossy polished gold with a thick deep-navy outline, a white shine along the top of each letter and a soft inner shadow at the bottom. The letters sit on a gentle downward curve, as if diving. A few round turquoise bubbles rise from the "V", and a small gold coin glints on the dot of a sparkle near the first "D". No submarine, no characters, no background scene. Isolated on a perfectly flat solid magenta background (#FF00FF): no gradient, no texture, no shadow on the background, no other objects. Any glow stays inside the letters' outline, with no halo or light spill on the background. Keep a clear margin all round. No other text, no watermark, no UI, no border.
+
+**10. Gothic Nightmare logo** → `logo-gothic.png` · 2:1 · attach `public/images/deep-dive/sub-gothic.png`
+> A game logo reading exactly "DEEP DIVE" (check the spelling) in the same hand-drawn gothic storybook style as the attached striped submarine: scratchy hand-inked black linework with cross-hatching, a desaturated palette of bone white, ash grey, dusty violet and rusty iron. Tall, crooked, whimsical letters on one line, slightly uneven in height, bone white with thick black ink outlines and cross-hatched shading, a thin band of black and bone-white stripes running through the middle of each letter. The letters sit on a gentle downward curve, as if diving. A few ink-outlined bubbles rise from the "V", and a small curl of seaweed hooks over the last "E". Spooky but playful, family-friendly: no skull, no face. No submarine, no characters, no background scene. Isolated on a perfectly flat solid magenta background (#FF00FF): no gradient, no texture, no shadow on the background, no other objects. Keep a clear margin all round. No other text, no watermark, no UI, no border.

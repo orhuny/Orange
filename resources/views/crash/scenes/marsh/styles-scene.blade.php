@@ -12,6 +12,8 @@
             --duck-w: clamp(118px, 14vw, 210px);
             --art-dim: none;
         }
+        /* Before a round the logo sits up in the sky on tall screens: clear of the fox and of Lucky on the water. */
+        @media (orientation: portrait) { :root { --rt-lift: 9vh; } }
         .marsh .sky { position: absolute; inset: 0; background-size: cover; background-position: center bottom; transition: opacity 2.5s ease; }
         .marsh .sky-day { background-image: url("{{ $sceneDef['art']('sky-day-landscape.jpg') }}"); }
         .marsh .sky-sunset { background-image: url("{{ $sceneDef['art']('sky-sunset-landscape.jpg') }}"); opacity: 0; }

@@ -64,16 +64,43 @@ it('draws each crash game in its own scene', function (): void {
         ->assertSee('data-theme', false)
         ->assertDontSee('class="sub-wrap', false)
         ->assertDontSee('id="depth-meter"', false)
-        ->assertDontSee('class="theme-opt"', false); // one skin: no picker
+        ->assertDontSee('id="theme-btn"', false) // one skin: no skin button
+        ->assertSee('<img class="rt-logo" src="'.asset('images/lucky-duck/logo.webp'), false); // its logo between rounds
 
-    // The dive: the sub, the depth meter and the skin picker; none of the marsh.
+    // The dive: the sub, the depth meter and the skin button; none of the marsh.
     get('/crash')->assertOk()
         ->assertSee('class="sub-wrap', false)
         ->assertSee('id="depth-meter"', false)
-        ->assertSee('class="theme-opt"', false)
+        ->assertSee('id="theme-btn"', false)
         ->assertSee('<span>Hull breach</span>', false)
+        ->assertSee('<div class="rt-word" data-text="DeepDive">DeepDive</div>', false) // no logo art: its name in letters
         ->assertDontSee('class="scene marsh"', false)
         ->assertDontSee('images/lucky-duck/', false);
+});
+
+it("puts every one of the game's buttons in plain sight, the way back to the lobby first", function (): void {
+    Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'type' => 'crash']);
+
+    $page = get('/crash')->assertOk()
+        // No menu to find them in: each its own button, in one row.
+        ->assertDontSee('id="menu-btn"', false)
+        ->assertDontSee('id="game-menu"', false)
+        ->assertSeeInOrder(['id="tools"', 'id="bets-btn"', 'id="rules-btn"', 'id="audio-btn"', 'id="fs-btn"'], false)
+        // The lobby's button says what it is, in words beside its house (shown when a lobby opened the game).
+        ->assertSeeInOrder(['id="home-btn" class="op-lobby"', '<span class="op-lobby-text" aria-hidden="true">Lobby</span>'], false)
+        ->getContent();
+
+    // A card per bet, each with its Bet and Auto tabs, quick amounts and the one big button.
+    expect(substr_count($page, 'class="op-slot"'))->toBe(2)
+        ->and(substr_count($page, 'role="tab" data-tab="bet"'))->toBe(2)
+        ->and(substr_count($page, 'role="tab" data-tab="auto"'))->toBe(2)
+        ->and(substr_count($page, 'class="op-chip"'))->toBe(8)
+        ->and(substr_count($page, 'class="op-act op-bet-btn"'))->toBe(2);
+
+    // In Turkish too.
+    get('/crash?lang=tr')->assertOk()
+        ->assertSee('<span class="op-lobby-text" aria-hidden="true">Lobi</span>', false)
+        ->assertSee('title="Lobiye dön"', false);
 });
 
 it("gives each of the dive's skins its recorded sound, and the player for it", function (): void {

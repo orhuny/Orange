@@ -212,14 +212,29 @@
             55%      { opacity: 1; }
             70%      { opacity: 0.75; }
         }
-        .theme-opt[data-theme="jackpot"] .theme-swatch {
+        /* The skin button's swatch: the skin in use. */
+        :root[data-theme="jackpot"] .theme-swatch {
             background:
               radial-gradient(circle at 60% 38%, #fff7d6 0 9%, #fcd34d 11% 22%, #d97706 24%, transparent 26%),
               linear-gradient(180deg, #22d3ee 0%, #0891b2 55%, #083a5a 100%);
         }
-        .theme-opt[data-theme="burton"] .theme-swatch {
+        :root[data-theme="burton"] .theme-swatch {
             background:
               radial-gradient(circle at 60% 35%, #fbf8ef 0 22%, transparent 24%),
               repeating-linear-gradient(45deg, #3b3550 0 3px, #110e18 3px 6px);
         }
 
+        /* The round title between rounds: no logo art yet, so the game's name in letters, lettered
+           as each skin's intro title is (styles-intro: the gothic serif in bone, the rounded gold). */
+        :root[data-theme="burton"] {
+            --rt-font: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+            --rt-fill: linear-gradient(180deg, #fffdf0 0%, #ece6d8 50%, #b9b1c4 100%);
+            --rt-stroke: rgba(11, 9, 16, 0.5);
+            --rt-depth: #0b0910;
+        }
+        :root[data-theme="jackpot"] {
+            --rt-font: "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+            --rt-fill: linear-gradient(180deg, #fffbe6 0%, #fcd34d 48%, #d97706 100%);
+            --rt-stroke: rgba(124, 45, 18, 0.6);
+            --rt-depth: #7c2d12;
+        }

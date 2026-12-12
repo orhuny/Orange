@@ -285,13 +285,13 @@ The iframe carries a slim **operator HUD** at the bottom (stake input, Place Bet
 
 | `type` | `payload` | When |
 |---|---|---|
-| `embed_ready` | `{ home? }` | Iframe finished loading and is ready to receive `player_info`. `home: true` advertises an in-game Home control. The host enables the control by sending `player_info.home: true`. |
-| `place_bet` | `{ amount, auto_cashout_at, round_uuid, slot? }` | User clicked Place Bet in the iframe. `slot` (0 or 1) only when your `player_info` said `bet_slots: 2` |
+| `embed_ready` | `{ home? }` | Iframe finished loading and is ready to receive `player_info`. `home: true` advertises an in-game Lobby button. The host enables the control by sending `player_info.home: true`. |
+| `place_bet` | `{ amount, auto_cashout_at, round_uuid, slot? }` | User clicked Place Bet in the iframe. `slot` (0 or 1) only when your `player_info` said `bet_slots: 2`. A bet placed while a round is in the air waits in the game (the player can cancel it) and is sent when the next round's betting opens |
 | `cashout` | `{ bet_id }` | User clicked Cash Out in the iframe |
 | `enter_fullscreen` | `{}` | User clicked the fullscreen toggle |
 | `exit_fullscreen` | `{}` | User clicked the toggle while in fullscreen |
 | `launch_game` | `{ code, name }` | (new, informational) The player opened another game from the lobby: its code and the name players see (for your page's title) |
-| `back_to_lobby` | `{}` | (new, informational) The player left a game for the lobby, or asked to leave it (the game menu's Home) |
+| `back_to_lobby` | `{}` | (new, informational) The player left a game for the lobby, or asked to leave it (the game's Lobby button) |
 | `bet_history` | `{}` | (new, optional) The player opened My bets. Sent only if your `player_info` said `bet_history: true` |
 | `session_expired` | `{ reason }` | (new, direct play only, informational) Orange's host page ended the play session: `reason` is `"idle"` after the idle timeout, `"expired"` when the session is no longer accepted. The page shows a notice. Close the game or launch it again |
 | `refresh_balance` | `{}` | (new, recommended) The game saw a win whose payment it has no balance for: a crash cash-out (yours or its auto cash-out), or an instant bet whose result had no `player_balance`. Once your wallet has the win, answer with `balance_update` carrying the new balance. Without an answer, the game keeps showing the balance from before the win until your next message |
@@ -300,7 +300,7 @@ The iframe carries a slim **operator HUD** at the bottom (stake input, Place Bet
 
 | `type` | `payload` | Purpose |
 |---|---|---|
-| `player_info` | `{ id, username, currency, balance, bet_history?, bet_slots?, home?, limits? }` | Identify the logged-in player to the iframe HUD. `bet_history: true` (optional) shows the My bets button; only send it if you answer `bet_history`. `bet_slots: 2` (optional) offers a second bet per round, see below. `home: true` (optional) shows Home in the game's menu, which sends `back_to_lobby`. `limits` (optional): `{ min_bet, max_bet, max_win }`, decimal strings or `null` for none, the player's limits for their currency; the HUD keeps stakes within them and the game's Rules show them (without it, Rules say the casino sets the limits) |
+| `player_info` | `{ id, username, currency, balance, bet_history?, bet_slots?, home?, limits? }` | Identify the logged-in player to the iframe HUD. `bet_history: true` (optional) shows the My bets button; only send it if you answer `bet_history`. `bet_slots: 2` (optional) offers a second bet per round, see below. `home: true` (optional) shows the game's Lobby button (in a crash game, labelled, at the left of the bet bar), which sends `back_to_lobby`. `limits` (optional): `{ min_bet, max_bet, max_win }`, decimal strings or `null` for none, the player's limits for their currency; the HUD keeps stakes within them and the game's Rules show them (without it, Rules say the casino sets the limits) |
 | `round_state` | `{ phase, round_uuid }` | Sync state machine — phase ∈ `waiting`/`betting`/`running`/`crashed` |
 | `bet_placed_result` | `{ success, bet_id, round_uuid, amount, auto_cashout_at, player_balance, error?, error_message?, slot? }` | Echo of your `/v1/bets` response, with the `slot` its `place_bet` named |
 | `cashout_result` | `{ success, bet_id, multiplier?, payout?, is_auto?, player_balance, error?, error_message? }` | Echo of your `/v1/bets/{id}/cashout` response. A `409 already_settled` with `bet_status: "won"` carries the cash-out in `cashout`: send that as a success (`is_auto: true` when its auto cash-out did it). The HUD also learns of the player's own cash-outs from the round's live bet list, so an auto cash-out shows even if you send nothing |

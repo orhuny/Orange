@@ -35,6 +35,14 @@
         natsort($files);
         return array_values(array_map(fn ($f) => asset("images/intro/{$dir}/" . basename($f)), $files));
     };
+    // The game's name and the line under it (config, in English; the line in the page's language,
+    // '' hides it), as its intro shows them, and its logo when the scene has one: the round title
+    // over the scene between rounds shows them too.
+    $brand = [
+        'title' => (string) config("crash.scenes.{$scene}.intro.title", config('crash.intro.title', 'DeepDive')),
+        'tagline' => (static fn (string $line): string => $line === '' ? '' : __($line))((string) config("crash.scenes.{$scene}.intro.tagline", config('crash.intro.tagline', ''))),
+        'logo' => $sceneDef['logo'] ?? null,
+    ];
     $intro = null;
     if (config('crash.intro.enabled', false) && empty($replay)) {
         $landscape = $introFrames('landscape');
@@ -42,9 +50,8 @@
         $intro = [
             // Uploaded frames win; otherwise the built-in scene from the game art plays.
             'mode' => ($landscape || $portrait) ? 'frames' : 'scene',
-            'title' => (string) config("crash.scenes.{$scene}.intro.title", config('crash.intro.title', 'DeepDive')),
-            // The line under the title (config, in English), in the page's language; '' hides it.
-            'tagline' => (static fn (string $line): string => $line === '' ? '' : __($line))((string) config("crash.scenes.{$scene}.intro.tagline", config('crash.intro.tagline', ''))),
+            'title' => $brand['title'],
+            'tagline' => $brand['tagline'],
             'landscape' => $landscape,
             'portrait' => $portrait,
             'bg' => $sceneDef['introBg'],
@@ -100,6 +107,9 @@
             if (valid.indexOf(t) === -1) t = new URLSearchParams(location.search).get('theme');
             if (valid.indexOf(t) === -1) t = valid[0];
             document.documentElement.setAttribute('data-theme', t);
+            // In a casino's frame (not the admin panel's replay) the game's buttons belong in the bet
+            // dock along the bottom: hidden until the operator bridge moves them there.
+            if (window.self !== window.top && !window.CRASH_REPLAY) document.documentElement.classList.add('embed-dock');
             // The skin's crash pictures (one, or a list) must be fetched before the first crash, not during it.
             var sprites = @json($sceneDef['sprites']);
             [].concat(sprites[t] || []).forEach(function (href) {
@@ -344,7 +354,7 @@
             background-clip: text;
             color: transparent;
             text-shadow: 0 0 40px rgba(var(--hud-rgb),0.4);
-            transition: text-shadow 0.5s ease, transform 0.2s ease;
+            transition: text-shadow 0.5s ease, transform 0.2s ease, opacity 0.3s ease;
         }
         .deep .multiplier {
             background: linear-gradient(180deg, #fef3c7 0%, var(--gold) 50%, #b45309 100%);
@@ -393,6 +403,98 @@
         .running .state::before { animation: state-live 1s ease-in-out infinite; }
         .critical .state, .crashed .state { --dot: var(--warn); border-color: rgba(239,68,68,0.45); }
         @keyframes state-live { 50% { opacity: 0.35; transform: scale(0.7); } }
+
+        /* ---------- Round title: the game's logo between rounds ----------
+           Waiting for a round and while its bets are taken, the game's logo (or, for a scene with
+           none, its name in letters) stands where the multiplier will run, the line under it and
+           a bar running down to the start; the round's state pill stays under it. The multiplier
+           and the gauges beside it come back as the round starts. It grows upward from the
+           multiplier's row (absolutely placed in it), so --hud-room, which the scene keeps clear
+           of, doesn't change between rounds. Only opacity and transform change: nothing for a
+           slow screen to redraw over the moving scene. */
+        .center-row { position: relative; }
+        .stage:is(.waiting, .betting) .center-row > :not(.round-title) { opacity: 0; }
+        /* --rt-lift: a scene may lift it clear of its characters (Lucky Duck's sky on tall screens). */
+        .round-title {
+            position: absolute;
+            left: 50%; bottom: var(--rt-lift, 0px);
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            width: max-content; max-width: 94vw;
+            opacity: 0;
+            transform: translate(-50%, 10px) scale(0.97);
+            transition: opacity 0.35s ease, transform 0.45s cubic-bezier(.2,.8,.2,1);
+            pointer-events: none;
+        }
+        .stage:is(.waiting, .betting) .round-title { opacity: 1; transform: translate(-50%, 0); }
+        /* Sized from the scene left above the dock (--op-bar-h): two bets on a short screen leave little. */
+        .rt-logo { display: block; width: auto; height: clamp(48px, min(21vh, calc((100vh - var(--op-bar-h, 0px)) * 0.3)), 230px); max-width: 82vw; object-fit: contain; }
+        /* The name in letters: the multiplier's own gradient, so it reads as the game's. A scene's
+           skins may set the font (--rt-font) and the colours (styles-skins). */
+        .rt-word {
+            position: relative;
+            padding: 0.06em 0.08em 0.14em;
+            font-family: var(--rt-font, "HUD Sora", "Segoe UI", system-ui, sans-serif);
+            font-size: clamp(28px, min(9.5vw, 12vh, calc((100vh - var(--op-bar-h, 0px)) * 0.16)), 128px); font-weight: 800; line-height: 1; letter-spacing: -0.01em;
+            white-space: nowrap;
+            color: transparent;
+        }
+        /* Two layers of the same word: under, its depth and glow; over, the gradient face (a
+           text-shadow on the face itself would paint over its background-clipped fill). */
+        .rt-word::before,
+        .rt-word::after {
+            content: attr(data-text);
+            position: absolute; inset: 0;
+            padding: inherit;
+            -webkit-text-stroke: 1px var(--rt-stroke, rgba(0,0,0,0.35));
+        }
+        .rt-word::before {
+            color: var(--rt-depth, rgba(0,0,0,0.45));
+            transform: translateY(0.05em);
+            text-shadow: 0 0 0.3em rgba(var(--hud-rgb),0.5), 0 0.08em 0.2em rgba(0,0,0,0.45);
+        }
+        .rt-word::after {
+            background: var(--rt-fill, linear-gradient(180deg, var(--hud-bright) 0%, var(--hud) 55%, var(--hud-dark) 100%));
+            -webkit-background-clip: text; background-clip: text;
+        }
+        /* On a soft dark band, so it reads over a busy scene (Lucky Duck's reeds) as well as open water. */
+        .rt-tag {
+            display: flex; align-items: center; gap: 12px;
+            margin-top: -2px;
+            padding: 6px 18px;
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.42) 16%, rgba(0,0,0,0.42) 84%, transparent);
+            font: 700 clamp(10px, 1.25vw, 14px)/1 "HUD Sora", "Segoe UI", system-ui, sans-serif;
+            letter-spacing: 0.42em; text-transform: uppercase;
+            color: var(--hud-bright);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.9), 0 0 12px rgba(var(--hud-rgb),0.5);
+        }
+        .rt-tag span { margin-right: -0.42em; }
+        .rt-tag b { width: clamp(24px, 6vw, 80px); height: 1px; background: linear-gradient(90deg, transparent, var(--hud)); }
+        .rt-tag b:last-child { background: linear-gradient(270deg, transparent, var(--hud)); }
+        /* The bar to the round's start: it runs down over the countdown (the script sets it going). */
+        .rt-bar {
+            width: min(280px, 56vw); height: 5px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 999px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+            overflow: hidden;
+            visibility: hidden;
+        }
+        .rt-bar.on { visibility: visible; }
+        .rt-bar i {
+            display: block; width: 100%; height: 100%;
+            background: linear-gradient(90deg, var(--hud-dark), var(--hud), var(--hud-bright));
+            border-radius: inherit;
+            transform-origin: 0 50%;
+        }
+        /* Short screens: the logo smaller, and on the shortest no line under it, so it stays clear of the scene's hero. */
+        @media (max-height: 520px) {
+            .rt-word { font-size: clamp(28px, min(8vw, calc((100vh - var(--op-bar-h, 0px)) * 0.16)), 72px); }
+            .round-title { gap: 7px; }
+        }
+        @media (max-height: 640px) {
+            .rt-tag { display: none; }
+            .rt-logo { height: clamp(48px, min(16vh, calc((100vh - var(--op-bar-h, 0px)) * 0.3)), 120px); }
+        }
 
         /* ---------- Warnings (only critical) ----------
            Right under the status pill, in the top HUD: clear of the sub, which
@@ -448,82 +550,50 @@
             opacity: 0.7; margin-top: 4px; font-weight: 500;
         }
 
-        /* ---------- Top-right menu ----------
-           One button (☰) opens the game's menu: Home (in a lobby), All bets, My bets,
-           sound, fullscreen and the theme. The recent-crashes rail keeps clear of the
-           button (--ctl-reserve, measured in the script). */
-        .top-controls {
+        /* ---------- The game's buttons (#tools) ----------
+           All bets, My bets, the rules, sound, fullscreen and the skin: each a button of its own,
+           in plain sight (no menu to find them in). In a casino's frame they sit in the bet dock
+           along the bottom, beside the way back to the lobby (the operator bridge moves them
+           there); on the page by itself, in a row at the top right, which the recent-crashes rail
+           keeps clear of (--ctl-reserve, measured in the script). */
+        .tools {
             position: fixed;
             top: 14px; right: 14px;
             z-index: 40;
-            display: flex;
-        }
-        .ctl-btn {
-            width: 34px; height: 34px;
-            display: inline-flex; align-items: center; justify-content: center;
+            display: flex; align-items: center; gap: 4px;
+            padding: 4px;
             background: rgba(var(--panel-rgb),0.8);
-            border: 1px solid rgba(var(--hud-rgb),0.32);
-            border-radius: 6px;
-            color: var(--hud);
-            cursor: pointer;
+            border: 1px solid rgba(var(--hud-rgb),0.28);
+            border-radius: 12px;
             box-shadow: 0 0 10px rgba(var(--hud-rgb),0.10);
-            transition: box-shadow 0.18s, transform 0.12s, background 0.18s, color 0.18s;
         }
-        .ctl-btn:hover,
-        .ctl-btn[aria-expanded="true"] {
-            background: rgba(var(--panel-rgb),0.85);
-            box-shadow: 0 0 18px rgba(var(--hud-rgb),0.45);
-            color: var(--hud-bright);
-        }
-        .ctl-btn:active { transform: translateY(1px); }
-        .ctl-btn svg { width: 16px; height: 16px; display: block; pointer-events: none; }
-
-        .game-menu {
-            position: fixed;
-            top: 54px; right: 14px;
-            z-index: 41;
-            display: flex; flex-direction: column; align-items: center; gap: 4px;
-            max-height: calc(100% - 68px);
-            overflow-y: auto;
-            padding: 5px;
-            background: rgba(var(--panel-rgb),0.92);
-            border: 1px solid rgba(var(--hud-rgb),0.32);
-            border-radius: 8px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 18px rgba(var(--hud-rgb),0.12);
-            transform-origin: 100% 0;
-            animation: theme-menu-in 0.16s ease-out;
-        }
-        .game-menu[hidden] { display: none; }
-        @keyframes theme-menu-in {
-            from { opacity: 0; transform: translateY(-4px) scale(0.97); }
-            to   { opacity: 1; transform: none; }
-        }
-        /* Icons only: the names are tooltips (title) and labels for screen readers. */
-        .menu-item,
-        .theme-opt {
+        html.embed-dock .tools:not(.in-dock) { visibility: hidden; }
+        .tools.in-dock { position: static; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+        .tool-btn {
             position: relative;
             flex: 0 0 auto;
             width: 36px; height: 36px;
             display: inline-flex; align-items: center; justify-content: center;
             padding: 0;
-            background: transparent;
-            border: 1px solid transparent;
-            border-radius: 6px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
             color: var(--hud);
             cursor: pointer;
-            transition: background 0.15s, border-color 0.15s, color 0.15s;
+            transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
         }
-        .menu-item:hover, .theme-opt:hover { background: rgba(var(--hud-rgb),0.14); color: var(--hud-bright); }
-        .menu-item:focus-visible, .theme-opt:focus-visible { outline: 2px solid var(--hud); outline-offset: -2px; }
-        .menu-item svg { width: 18px; height: 18px; pointer-events: none; }
-        .menu-label {
+        .tool-btn:hover { background: rgba(var(--hud-rgb),0.16); border-color: rgba(var(--hud-rgb),0.45); color: var(--hud-bright); }
+        .tool-btn:active { transform: translateY(1px); }
+        .tool-btn:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
+        .tool-btn svg { width: 18px; height: 18px; display: block; pointer-events: none; }
+        /* Icons: the names are tooltips (title) and labels for screen readers. */
+        .tool-label {
             position: absolute; width: 1px; height: 1px; overflow: hidden;
             clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
         }
-        .menu-sep { flex: 0 0 auto; width: 24px; height: 1px; margin: 2px 0; background: rgba(var(--hud-rgb),0.25); }
 
         /* All bets: lit while its panel is open. */
-        .live-btn[aria-checked="true"] { background: rgba(var(--hud-rgb),0.18); border-color: rgba(var(--hud-rgb),0.5); }
+        .live-btn[aria-pressed="true"] { background: rgba(var(--hud-rgb),0.22); border-color: rgba(var(--hud-rgb),0.6); color: var(--hud-bright); }
 
         /* My bets: only when the page hosting the game answers bet_history (Orange's
            host pages say so in player_info). */
@@ -536,7 +606,7 @@
         .audio-btn.is-muted .audio-icon-mute { display: block; }
         .audio-btn.is-muted { color: var(--text-muted); }
 
-        /* Fullscreen. None to be had (the page on its own on an iPhone): the row goes. */
+        /* Fullscreen. None to be had (the page on its own on an iPhone): the button goes. */
         .fs-btn .fs-icon-exit, .fs-btn .fs-label-exit { display: none; }
         .no-fullscreen .fs-btn { display: none; }
         :fullscreen .fs-btn :is(.fs-icon-enter, .fs-label-enter),
@@ -546,25 +616,18 @@
         :fullscreen .fs-btn .fs-label-exit,
         body.is-fullscreen .fs-btn .fs-label-exit { display: block; }
 
-        /* Theme: a swatch per skin; the one in use is ringed. */
-        .theme-opt.is-active {
-            border-color: rgba(var(--hud-rgb),0.6);
-            background: rgba(var(--hud-rgb),0.12);
-        }
-        /* Swatch previews the skin's own colours (set inline per option) so
-           every row looks right no matter which skin is active. */
+        /* The skin: its button shows the one in use (its own colours) and moves on to the next. */
         .theme-swatch {
             flex: 0 0 auto;
             width: 18px; height: 18px;
             border-radius: 50%;
-            background: linear-gradient(160deg, var(--sw-top) 0%, var(--sw-deep) 100%);
-            box-shadow: inset 0 0 0 2px var(--sw-hud), 0 0 6px var(--sw-hud);
+            background: linear-gradient(160deg, var(--shallow) 0%, var(--depth-2) 100%);
+            box-shadow: inset 0 0 0 2px var(--hud), 0 0 6px var(--hud);
         }
-        /* Phones: the button a little smaller and closer to the corner. */
+        /* Phones, on the page by itself: the buttons down the right edge, so the rail keeps its room. */
         @media (max-width: 640px) {
-            .top-controls { top: 12px; right: 10px; }
-            .ctl-btn { width: 30px; height: 30px; }
-            .game-menu { top: 48px; right: 10px; max-height: calc(100% - 60px); }
+            .tools:not(.in-dock) { flex-direction: column; top: 10px; right: 10px; padding: 3px; }
+            .tools:not(.in-dock) .tool-btn { width: 32px; height: 32px; }
         }
 
         /* ---------- All bets: every player's bet in the round, live ----------
@@ -932,242 +995,486 @@
             .bets-row { gap: 6px; padding: 8px; font-size: 12px; grid-template-columns: 1.2fr 1fr 1fr 1fr 10px; }
             .pf-calc dd { font-size: 12px; }
         }
-        /* ---------- Operator HUD bar (slim — only when /crash is iframe-embedded) ---------- */
+        /* ---------- The bet dock (only when /crash is framed by a casino's page) ----------
+           Across the bottom: a strip with the way back to the lobby, the player's balance and the
+           game's buttons (#tools, moved in by the operator bridge), and under it a card for each
+           bet, one or two side by side. A card has two tabs, Bet (the stake: − amount +, and four
+           quick amounts) and Auto (auto cash-out and auto bet), beside one big button that says
+           what it does and with how much: PLACE BET 10.00, then CASH OUT and what the bet is worth
+           as the round runs, then the win. Everything in a card keeps its size and place through
+           the round (only words change), so nothing is ever where the player didn't expect it.
+           Wide enough, the strip's parts stand either side of the cards instead (body.dock-row:
+           one band, so the game keeps more of the screen). The script decides by measuring, and
+           measures the dock's height into --op-bar-h, which the multiplier, the All bets panel
+           and the bet circles keep clear of. The dock's buttons post the player's intent to the
+           page hosting the game, which signs it and sends it on to Orange.
+           Font: Sora, served from public/fonts/sora (SIL Open Font License, its text beside it);
+           its tabular digits keep amounts from jittering as they change. */
+        @font-face { font-family: "HUD Sora"; font-weight: 400 800; font-style: normal; font-display: swap;
+            src: url("{{ asset('fonts/sora/sora-latin-ext.woff2') }}") format("woff2");
+            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+        @font-face { font-family: "HUD Sora"; font-weight: 400 800; font-style: normal; font-display: swap;
+            src: url("{{ asset('fonts/sora/sora-latin.woff2') }}") format("woff2");
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
         .operator-panel { display: none; }
-        body.embedded { --op-bar-h: 52px; }
+        body.embedded {
+            --op-bar-h: 150px;
+            --op-f: "HUD Sora", "Segoe UI", system-ui, sans-serif;
+            --op-cyan-rgb: 103, 232, 249;
+        }
         body.embedded .operator-panel {
-            display: flex;
-            align-items: center;
-            gap: 12px;
             position: fixed;
             left: 0; right: 0; bottom: 0;
-            height: var(--op-bar-h);
             z-index: 30;
-            padding: 0 14px;
-            background: rgba(var(--panel-rgb),0.88);
-            border-top: 1px solid rgba(var(--hud-rgb),0.28);
-            box-shadow: 0 -1px 14px rgba(var(--hud-rgb),0.06);
+            display: flex; flex-direction: column; gap: 8px;
+            padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.09), rgba(0,0,0,0.16)),
+                rgba(var(--panel-rgb),0.92);
+            border-top: 1px solid rgba(255,255,255,0.18);
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 -12px 30px -14px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.2);
             color: var(--text);
-            font-family: ui-monospace, "SF Mono", Menlo, monospace;
-            font-size: 12px;
+            font-family: var(--op-f);
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
             white-space: nowrap;
         }
+        /* A light running along the top edge. */
         body.embedded .operator-panel::before {
             content: '';
             position: absolute;
-            left: 14px; right: 14px; top: -1px; height: 1px;
-            background: linear-gradient(90deg, transparent, var(--hud) 50%, transparent);
-            opacity: 0.5;
+            left: 24px; right: 24px; top: -1px; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(var(--hud-rgb),0.95), rgba(var(--op-cyan-rgb),0.95), transparent) 0 0 / 50% 100% no-repeat;
+            animation: op-holo-sweep 3.6s linear infinite;
+            pointer-events: none;
         }
+        @keyframes op-holo-sweep { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+        body.embedded .operator-panel button { font-family: var(--op-f); }
+        body.embedded .operator-panel :disabled { cursor: not-allowed; }
 
-        /* Player identity (compact inline) */
-        body.embedded .op-id {
-            display: flex; align-items: center; gap: 8px;
-            font-variant-numeric: tabular-nums;
-        }
-        body.embedded .op-id .op-name {
-            font-weight: 700; letter-spacing: 0.04em;
-            color: var(--text);
-        }
-        body.embedded .op-id .op-balance {
-            color: var(--hud);
-            font-weight: 700;
-            text-shadow: 0 0 10px rgba(var(--hud-rgb),0.35);
-            /* Room for "125000.00 TRY" (the bar's font is monospaced), so the bet controls after
-               it don't move each time the balance gains or loses a digit. */
-            display: inline-block; min-width: 13ch;
-        }
-        body.embedded .op-sep {
-            width: 1px; height: 22px;
-            background: rgba(var(--hud-rgb),0.18);
-            flex-shrink: 0;
-        }
-
-        /* Phase chip */
-        body.embedded .op-phase {
-            display: inline-flex; align-items: center;
-            gap: 5px; padding: 2px 8px;
-            font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase;
-            border: 1px solid currentColor;
+        /* ---- The strip: the lobby and the player at the left, the game's buttons at the right ---- */
+        body.embedded .op-strip { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 36px; }
+        body.embedded .op-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        body.embedded .op-tools { display: flex; margin-left: auto; flex: none; }
+        /* Back to the lobby: a labelled button where the eye lands first, never in a menu. */
+        body.embedded .op-lobby {
+            flex: none;
+            display: inline-flex; align-items: center; gap: 7px;
+            height: 36px; padding: 0 15px 0 12px;
+            background: rgba(var(--hud-rgb),0.16);
+            border: 1px solid rgba(var(--hud-rgb),0.6);
             border-radius: 999px;
-            color: var(--hud); opacity: 0.85;
+            color: var(--hud-bright);
+            font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.15s, box-shadow 0.15s, transform 0.12s;
         }
-        body.embedded .op-phase::before {
-            content: ''; width: 5px; height: 5px; border-radius: 50%;
-            background: currentColor;
-            box-shadow: 0 0 5px currentColor;
+        body.embedded .op-lobby:hover { background: rgba(var(--hud-rgb),0.28); box-shadow: 0 0 14px rgba(var(--hud-rgb),0.35); }
+        body.embedded .op-lobby:active { transform: translateY(1px); }
+        body.embedded .op-lobby:focus-visible { outline: 2px solid var(--hud); outline-offset: 2px; }
+        body.embedded .op-lobby svg { flex: none; width: 17px; height: 17px; }
+        body.embedded .op-lobby[hidden] { display: none; }
+        body.embedded .op-id { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+        body.embedded .op-name {
+            min-width: 0; max-width: 16em;
+            overflow: hidden; text-overflow: ellipsis;
+            font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.68);
         }
-        body.embedded .op-phase[data-phase="betting"] { color: var(--gold); }
-        body.embedded .op-phase[data-phase="running"] { color: var(--good); }
-        body.embedded .op-phase[data-phase="crashed"] { color: var(--warn); }
+        body.embedded .op-name:empty { display: none; }
+        body.embedded .op-balance {
+            font-size: 16px; font-weight: 800;
+            color: var(--hud-bright);
+            text-shadow: 0 0 18px rgba(var(--hud-rgb),0.45);
+        }
+        body.embedded .op-balance small { font-size: 0.72em; font-weight: 700; color: var(--hud); margin-left: 4px; }
+        /* Short of room (measured, fitDock), a step at a time: the name goes (strip-tight); the
+           balance's currency (the cards still say it) and some of the buttons' room (strip-tighter);
+           the lobby's word, its house staying (strip-tightest); at last the buttons take a line of
+           their own (strip-wrap). */
+        body.embedded.strip-tight .op-name { display: none; }
+        body.embedded.strip-tighter .op-balance small { display: none; }
+        body.embedded.strip-tighter .op-strip,
+        body.embedded.strip-tighter .op-who { gap: 6px; }
+        body.embedded.strip-tighter .op-lobby { padding: 0 11px 0 9px; gap: 5px; letter-spacing: 0.06em; }
+        body.embedded.strip-tighter .tools { gap: 2px; }
+        body.embedded.strip-tighter .tool-btn { width: 30px; height: 30px; }
+        body.embedded.strip-tighter .tool-btn svg { width: 17px; height: 17px; }
+        body.embedded.strip-tightest .op-lobby { padding: 0; width: 34px; justify-content: center; }
+        body.embedded.strip-tightest .op-lobby-text { display: none; }
+        body.embedded.strip-tightest .tool-btn { width: 28px; height: 28px; }
+        body.embedded.strip-wrap .op-strip { flex-wrap: wrap; row-gap: 6px; }
+        body.embedded.strip-wrap .op-who { flex: 1 0 100%; }
 
-        /* Bet controls — inline, tight. The fields' captions stand above the line, so
-           the row lines its controls up by their bottoms (each as tall as the others). */
-        body.embedded .op-bet-row {
-            display: flex; align-items: flex-end; gap: 6px;
+        /* ---- The bets: a card each ---- */
+        body.embedded .op-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; min-width: 0; }
+        body.embedded .op-slot {
+            position: relative;
+            flex: 1 1 300px; max-width: 460px; min-width: 0;
+            padding: 6px 10px 9px;
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015)),
+                rgba(0,0,0,0.24);
+            border-radius: 18px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 8px 18px -10px rgba(0,0,0,0.7);
+            transition: box-shadow 0.25s;
         }
-        body.embedded .op-input {
-            background: rgba(var(--panel-rgb),0.6);
-            color: var(--text);
-            border: 1px solid rgba(var(--hud-rgb),0.28);
-            border-radius: 4px;
-            padding: 5px 8px;
-            font-family: inherit;
-            font-size: 12px; font-weight: 700;
-            font-variant-numeric: tabular-nums;
-            transition: border-color 0.15s, box-shadow 0.15s;
-        }
-        body.embedded .op-input[data-kind="stake"] { width: 64px; text-align: center; }
-        /* The − / + beside each field step it; the browser's own spinners would only eat its room. */
-        body.embedded .op-input { appearance: textfield; -moz-appearance: textfield; }
-        body.embedded .op-input::-webkit-inner-spin-button,
-        body.embedded .op-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-        body.embedded .op-input[data-kind="auto"]  { width: 60px; }
+        body.embedded .op-slot[hidden] { display: none; }
+        /* The card's edge says where its bet is: in (gold), diving (green), waiting for the next round (red). */
+        body.embedded .op-slot[data-mode="placed"] { box-shadow: inset 0 0 0 1px rgba(var(--hud-rgb),0.55), 0 8px 18px -10px rgba(0,0,0,0.7); }
+        body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) { box-shadow: inset 0 0 0 1px rgba(34,197,94,0.55), 0 0 18px -4px rgba(34,197,94,0.35); }
+        body.embedded .op-slot[data-mode="queued"] { box-shadow: inset 0 0 0 1px rgba(248,113,113,0.6), 0 8px 18px -10px rgba(0,0,0,0.7); }
 
-        /* Stake stepper (− input +) */
-        body.embedded .op-stepper {
-            display: inline-flex; align-items: stretch;
-            border: 1px solid rgba(var(--hud-rgb),0.28);
-            border-radius: 4px;
-            overflow: hidden;
-            transition: border-color 0.15s, box-shadow 0.15s;
+        /* Its head: the Bet / Auto tabs, and + for a second bet (− on the second takes it away). */
+        body.embedded .op-card-head { position: relative; display: flex; justify-content: center; height: 26px; margin-bottom: 6px; }
+        body.embedded .op-tabs {
+            display: inline-flex; gap: 2px;
+            padding: 2px;
+            background: rgba(0,0,0,0.38);
+            border-radius: 999px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.45);
         }
-        body.embedded .op-stepper:focus-within {
-            border-color: var(--hud);
-            box-shadow: 0 0 0 1px var(--hud);
-        }
-        body.embedded .op-stepper .op-input {
-            border: 0; border-radius: 0;
-            background: rgba(var(--panel-rgb),0.6);
-            /* A caption wider than its − value + (AUTO CASH OUT ON) widens the box: the value
-               takes the room, so + stays at the box's right end. */
-            flex: 1 1 auto; min-width: 0;
-        }
-        body.embedded .op-stepper .op-input:focus { box-shadow: none; }
-        body.embedded .op-step {
-            background: rgba(var(--panel-rgb),0.6);
-            color: var(--hud);
-            border: 0;
-            padding: 0 10px;
-            font-family: inherit; font-weight: 700; font-size: 14px;
-            line-height: 1;
+        body.embedded .op-tab {
+            position: relative;
+            min-width: 70px; height: 22px; padding: 0 14px;
+            background: transparent; border: 0; border-radius: 999px;
+            color: var(--text-muted);
+            font-size: 10px; font-weight: 700; line-height: 22px; letter-spacing: 0.1em; text-transform: uppercase;
             cursor: pointer;
             transition: background 0.15s, color 0.15s;
-            user-select: none;
         }
-        body.embedded .op-step:hover  { background: rgba(var(--hud-rgb),0.18); color: var(--hud-bright); }
-        body.embedded .op-step:active { background: rgba(var(--hud-rgb),0.30); }
-
-        body.embedded .op-stepper-auto .op-input { width: 56px; text-align: center; }
-        body.embedded .op-input:focus {
-            outline: none;
-            border-color: var(--hud);
-            box-shadow: 0 0 0 1px var(--hud);
-        }
-
-        body.embedded .op-btn {
-            position: relative;
-            display: inline-flex; align-items: center; justify-content: center;
-            font-family: inherit; font-weight: 700; font-size: 11px;
-            letter-spacing: 0.22em; text-transform: uppercase;
-            height: 30px; padding: 0 14px;
-            border: 1px solid currentColor;
-            border-radius: 4px;
-            background: transparent;
-            cursor: pointer;
-            transition: box-shadow 0.18s, opacity 0.18s;
-            overflow: hidden;
-        }
-        body.embedded .op-btn::before {
-            content: ''; position: absolute; inset: 0;
-            background: currentColor; opacity: 0.08;
-            transition: opacity 0.18s;
-        }
-        body.embedded .op-btn:hover:not(:disabled)::before { opacity: 0.16; }
-        body.embedded .op-btn:disabled {
-            opacity: 0.25; cursor: not-allowed; filter: saturate(0.4);
-        }
-        body.embedded .op-bet-btn {
-            color: var(--gold);
-            box-shadow: 0 0 10px rgba(251,191,36,0.20);
-        }
-        body.embedded .op-bet-btn:hover:not(:disabled) {
-            box-shadow: 0 0 18px rgba(251,191,36,0.5);
-        }
-        body.embedded .op-cashout-btn {
-            color: var(--good);
-            box-shadow: 0 0 12px rgba(34,197,94,0.25);
-            min-width: 150px;
-            height: 34px; font-size: 12px;
-            white-space: nowrap;
-            display: inline-flex; align-items: center; justify-content: center;
-        }
-        body.embedded .op-cashout-btn:hover:not(:disabled) {
-            box-shadow: 0 0 22px rgba(34,197,94,0.7);
-        }
-        body.embedded .op-cashout-btn .op-cashout-x {
-            margin-left: 8px;
-            font-size: 10px;
-            letter-spacing: 0.12em;
-            opacity: 0.8;
-            font-weight: 600;
-        }
-        body.embedded .op-cashout-btn.pulse {
-            animation: op-cashout-pulse 1.2s ease-in-out infinite;
-        }
-        @keyframes op-cashout-pulse {
-            0%, 100% { box-shadow: 0 0 12px rgba(34,197,94,0.25); }
-            50%      { box-shadow: 0 0 28px rgba(34,197,94,0.85); }
-        }
-
-        /* AUTO BET toggle — pill that fires a bet on every betting_opened
-           when armed. Off state is muted; on state is loud + pulsing so the
-           player can't forget money is moving in the background. */
-        body.embedded .op-autobet-btn {
-            background: transparent;
-            border: 1px solid rgba(148,163,184,0.35);
-            color: rgba(148,163,184,0.9);
-            box-shadow: none;
-            font-size: 10px;
-            letter-spacing: 0.18em;
-            padding: 4px 10px;
-            height: 28px;
-            display: inline-flex; align-items: center; gap: 6px;
-        }
-        body.embedded .op-autobet-btn .op-autobet-dot {
-            width: 6px; height: 6px;
-            border-radius: 50%;
-            background: currentColor;
-            opacity: 0.35;
-        }
-        /* Desktop: show full "AUTO BET" label, hide the short variant. */
-        body.embedded .op-autobet-btn .op-autobet-label-short { display: none; }
-        body.embedded .op-autobet-btn[data-active="true"] {
-            color: var(--gold);
-            border-color: rgba(251,191,36,0.55);
-            background: rgba(251,191,36,0.08);
-            box-shadow: 0 0 12px rgba(251,191,36,0.3);
-        }
-        body.embedded .op-autobet-btn[data-active="true"] .op-autobet-dot {
-            opacity: 1;
-            box-shadow: 0 0 6px currentColor;
-            animation: op-autobet-pulse 1.6s ease-in-out infinite;
-        }
-        /* Running (desktop): AUTO BET over its count (3/10), the dot still beside them, so the
-           button keeps its width and the bet button next to it never moves. */
-        @media (min-width: 720px) {
-            body.embedded .op-autobet-btn[data-active="true"] {
-                display: inline-grid; grid-template-columns: auto auto; grid-template-areas: "label dot" "count dot";
-                column-gap: 6px; row-gap: 1px; align-content: center; justify-items: center; line-height: 1.05;
-            }
-            body.embedded .op-autobet-btn[data-active="true"] .op-autobet-label-full { grid-area: label; }
-            body.embedded .op-autobet-btn[data-active="true"] .op-autobet-count { grid-area: count; font-size: 9px; }
-            body.embedded .op-autobet-btn[data-active="true"] .op-autobet-dot { grid-area: dot; align-self: center; }
-        }
+        body.embedded .op-tab:hover { color: var(--text); }
+        body.embedded .op-tab:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
+        body.embedded .op-tab[aria-selected="true"] { background: rgba(255,255,255,0.16); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+        /* The Auto tab lights a dot while auto cash-out (green) or auto bet (gold) is on, so neither is forgotten. */
+        body.embedded .op-tab-dot { position: absolute; top: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; display: none; }
+        body.embedded .op-slot[data-auto-on="true"] .op-tab-dot { display: block; background: var(--good); box-shadow: 0 0 6px var(--good); }
+        body.embedded .op-slot[data-auto="true"] .op-tab-dot { display: block; background: var(--gold); box-shadow: 0 0 6px var(--gold); animation: op-autobet-pulse 1.6s ease-in-out infinite; }
         @keyframes op-autobet-pulse {
             0%, 100% { opacity: 1;   transform: scale(1); }
             50%      { opacity: 0.6; transform: scale(1.35); }
         }
+        body.embedded .op-slot-toggle {
+            position: absolute; top: 0; right: -2px;
+            width: 26px; height: 26px;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 0;
+            background: rgba(0,0,0,0.3);
+            border: 0; border-radius: 50%;
+            box-shadow: inset 0 0 0 1px rgba(var(--hud-rgb),0.55);
+            color: var(--hud-bright);
+            font-size: 15px; font-weight: 700; line-height: 1;
+            cursor: pointer;
+            transition: background 0.15s, opacity 0.15s;
+        }
+        body.embedded .op-slot-toggle:hover:not(:disabled) { background: rgba(var(--hud-rgb),0.28); }
+        body.embedded .op-slot-toggle:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
+        body.embedded .op-slot-toggle:disabled { opacity: 0.3; }
+        body.embedded .op-slot-toggle[hidden] { display: none; }
+
+        /* Its body: the tab's controls in two rows at the left, the big button over both at the right. */
+        body.embedded .op-card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); column-gap: 10px; }
+        body.embedded .op-panes { display: grid; min-width: 0; }
+        body.embedded .op-pane { grid-area: 1 / 1; display: grid; grid-template-rows: 40px 28px; row-gap: 6px; min-width: 0; }
+        body.embedded .op-slot:not([data-tab="auto"]) .op-pane-auto,
+        body.embedded .op-slot[data-tab="auto"] .op-pane-bet { visibility: hidden; }
+        /* Locked while its bet is in, waiting for the next round, or repeated by auto bet. */
+        body.embedded .op-slot[data-locked="true"] :is(.op-stepper, .op-chips) { opacity: 0.5; }
+
+        /* A stepper: − at the left, + at the right, and between them what it sets over its value. */
+        body.embedded .op-stepper {
+            display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center;
+            height: 40px; padding: 0 3px;
+            background: rgba(0,0,0,0.34);
+            border-radius: 14px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08);
+            transition: box-shadow 0.15s, opacity 0.15s;
+        }
+        body.embedded .op-stepper:focus-within { box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), inset 0 0 0 1px var(--hud), 0 0 12px rgba(var(--hud-rgb),0.3); }
+        body.embedded .op-step {
+            justify-self: center;
+            width: 28px; height: 28px;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 0;
+            background: rgba(255,255,255,0.1);
+            border: 0; border-radius: 50%;
+            color: #fff;
+            font-size: 17px; font-weight: 700; line-height: 1;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+        }
+        body.embedded .op-step:hover:not(:disabled) { background: rgba(var(--hud-rgb),0.32); }
+        body.embedded .op-step:active:not(:disabled) { background: rgba(var(--hud-rgb),0.45); }
+        body.embedded .op-step:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
+        body.embedded .op-value {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            min-width: 0; height: 100%;
+            container-type: inline-size;
+        }
+        body.embedded .op-cap {
+            display: flex; align-items: center; justify-content: center; gap: 4px;
+            max-width: 100%;
+            overflow: hidden;
+            font-size: clamp(7px, 8.4cqi, 8.5px); font-weight: 700; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase;
+            color: rgba(var(--op-cyan-rgb),0.85);
+        }
+        body.embedded .op-input {
+            width: 100%; min-width: 0;
+            padding: 0;
+            background: transparent; border: 0; outline: none;
+            color: #fff;
+            font-family: var(--op-f); font-size: 16px; font-weight: 800; line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            /* The − / + beside each field step it; the browser's own spinners would only eat its room. */
+            appearance: textfield; -moz-appearance: textfield;
+        }
+        body.embedded .op-input::-webkit-inner-spin-button,
+        body.embedded .op-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        body.embedded .op-input::placeholder { color: var(--text-muted); font-size: 13px; font-weight: 600; }
+
+        /* Quick amounts: one tap sets the stake (lit while it is the stake). From the player's limits. */
+        body.embedded .op-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; transition: opacity 0.15s; }
+        body.embedded .op-chip {
+            min-width: 0; height: 28px; padding: 0 2px;
+            background: rgba(255,255,255,0.07);
+            border: 0; border-radius: 999px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1);
+            color: var(--text);
+            font-size: 12px; font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s, box-shadow 0.15s, color 0.15s;
+        }
+        body.embedded .op-chip:hover:not(:disabled) { background: rgba(var(--hud-rgb),0.18); }
+        body.embedded .op-chip:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
+        body.embedded .op-chip[aria-pressed="true"] { background: rgba(var(--hud-rgb),0.2); box-shadow: inset 0 0 0 1px var(--hud); color: var(--hud-bright); }
+
+        /* Auto cash-out: its caption is its switch. Off: grey, the field empty; on: green, its multiplier in it. */
+        /* Only the family reset: it is an .op-cap too, and keeps the caption's size, case and spacing (BET TRY's look). */
+        body.embedded .op-switch {
+            position: relative;
+            overflow: visible; /* its touch area (::after) reaches past it; the words clip in .op-cap-text */
+            height: 14px; padding: 0;
+            background: transparent; border: 0;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        /* A finger-sized target round the small caption, without moving anything (less below: the field is there). */
+        body.embedded .op-switch::after { content: ""; position: absolute; inset: -8px -6px -2px; }
+        body.embedded .op-switch:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; border-radius: 3px; }
+        body.embedded .op-cap-text { overflow: hidden; text-overflow: ellipsis; }
+        /* A narrow field (two cards on a small phone): the words closer and the switch smaller, so "Auto cash out" stays whole. */
+        @container (max-width: 112px) {
+            body.embedded .op-switch { gap: 3px; letter-spacing: 0.02em; }
+        }
+        /* The narrowest (two cards on a 320px phone): the words alone; their colour and the field's
+           green ring still say on or off. */
+        @container (max-width: 84px) {
+            body.embedded .op-switch-track { display: none; }
+        }
+        body.embedded .op-switch-track {
+            position: relative; flex: 0 0 auto;
+            width: 20px; height: 11px;
+            border: 1px solid rgba(148,163,184,0.6); border-radius: 999px;
+            background: rgba(var(--panel-rgb),0.8);
+            transition: background 0.15s, border-color 0.15s;
+        }
+        body.embedded .op-switch-track > i {
+            position: absolute; top: 1px; left: 1px;
+            width: 7px; height: 7px; border-radius: 50%;
+            background: rgba(148,163,184,0.9);
+            transition: transform 0.15s ease, background 0.15s;
+        }
+        body.embedded .op-field-auto[data-on="false"] .op-cap { color: var(--text-muted); }
+        body.embedded .op-field-auto[data-on="true"] .op-cap { color: var(--good); }
+        body.embedded .op-field-auto[data-on="true"] .op-switch-track { background: rgba(34,197,94,0.3); border-color: var(--good); }
+        body.embedded .op-field-auto[data-on="true"] .op-switch-track > i { transform: translateX(9px); background: var(--good); box-shadow: 0 0 6px var(--good); }
+        body.embedded .op-field-auto[data-on="true"] { box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(34,197,94,0.65), 0 0 10px rgba(34,197,94,0.2); }
+
+        /* Auto bet: the bet repeated for a number of rounds; while it runs, gold, its count beside it. */
+        body.embedded .op-autobet-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            min-width: 0; height: 28px; padding: 0 10px;
+            background: rgba(255,255,255,0.07);
+            border: 0; border-radius: 999px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+            color: var(--text);
+            font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.15s, box-shadow 0.15s, color 0.15s;
+        }
+        body.embedded .op-autobet-btn:hover { background: rgba(var(--hud-rgb),0.16); }
+        body.embedded .op-autobet-btn:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
+        body.embedded .op-autobet-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.35; }
+        body.embedded .op-autobet-count { letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+        body.embedded .op-autobet-count:empty { display: none; }
+        body.embedded .op-autobet-btn[data-active="true"] {
+            color: var(--gold);
+            background: rgba(251,191,36,0.1);
+            box-shadow: inset 0 0 0 1px rgba(251,191,36,0.6), 0 0 12px rgba(251,191,36,0.25);
+        }
+        body.embedded .op-autobet-btn[data-active="true"] .op-autobet-dot { opacity: 1; box-shadow: 0 0 6px currentColor; animation: op-autobet-pulse 1.6s ease-in-out infinite; }
+
+        /* ---- The big button: Place Bet, Cash Out and the cashed-out result share one spot ---- */
+        body.embedded .op-action { display: grid; min-width: 0; container-type: inline-size; }
+        body.embedded .op-action > * { grid-area: 1 / 1; min-width: 0; }
+        body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-bet-btn,
+        body.embedded .op-slot:not([data-mode="cashout"]) .op-cashout-btn,
+        body.embedded .op-slot:not([data-mode="cashed"]) .op-cashed { visibility: hidden; }
+        body.embedded .op-act {
+            position: relative;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            height: 74px; padding: 0 6px;
+            border: 0; border-radius: 16px;
+            overflow: hidden;
+            line-height: 1.05;
+            text-align: center;
+            cursor: pointer;
+            transition: box-shadow 0.18s, opacity 0.18s, transform 0.12s;
+        }
+        body.embedded .op-act:not(:disabled):active { transform: translateY(1px); }
+        body.embedded .op-act:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        body.embedded .op-act > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        body.embedded .op-act-label { font-size: clamp(12px, 9.2cqi, 17px); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+        body.embedded .op-act-amount { font-size: clamp(11px, 8.6cqi, 16px); font-weight: 700; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+        body.embedded .op-act-aux { font-size: clamp(8.5px, 5.8cqi, 10px); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+        body.embedded .op-act-aux:empty { display: none; }
+        /* Place Bet: a glowing gradient in the game's colours with a sheen passing over it. */
+        body.embedded .op-bet-btn {
+            color: #1d1405;
+            background: linear-gradient(135deg, #fef08a, var(--hud) 45%, var(--hud-dark));
+            box-shadow: 0 0 22px rgba(var(--hud-rgb),0.4), inset 0 1px 0 rgba(255,255,255,0.6);
+        }
+        body.embedded .op-bet-btn:hover:not(:disabled) { box-shadow: 0 0 30px rgba(var(--hud-rgb),0.65), inset 0 1px 0 rgba(255,255,255,0.6); }
+        body.embedded .op-slot[data-mode="place"] .op-bet-btn:not(:disabled)::after {
+            content: ""; position: absolute; inset: 0; translate: -120% 0; pointer-events: none;
+            background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.5) 48%, transparent 66%);
+            animation: op-holo-sheen 2.8s ease-in-out infinite;
+        }
+        @keyframes op-holo-sheen { 60%, 100% { translate: 120% 0; } }
+        body.embedded .op-bet-btn:disabled { opacity: 0.45; box-shadow: none; }
+        /* Betting closed: the bet is for the next round, said under the amount. */
+        body.embedded .op-slot[data-next="true"] .op-bet-btn:not(:disabled) { opacity: 0.92; }
+        /* In for the next round: the same spot cancels it. */
+        body.embedded .op-slot[data-mode="queued"] .op-bet-btn {
+            color: #fff;
+            background: linear-gradient(135deg, #fca5a5, #ef4444 50%, #b91c1c);
+            box-shadow: 0 0 20px rgba(239,68,68,0.4), inset 0 1px 0 rgba(255,255,255,0.45);
+        }
+        /* The bet is in, waiting for the round: said plainly, not greyed out like a dead button. */
+        body.embedded .op-slot[data-mode="placed"] .op-bet-btn:disabled {
+            opacity: 1; cursor: default;
+            color: var(--hud-bright);
+            background: rgba(var(--hud-rgb),0.13);
+            box-shadow: inset 0 0 0 1px rgba(var(--hud-rgb),0.65), 0 0 18px rgba(var(--hud-rgb),0.2);
+        }
+        body.embedded .op-slot[data-mode="placed"] .op-bet-btn .op-act-label::after { content: ' ✓'; }
+        /* Cash Out: glowing green, what the bet is worth now in it. */
+        body.embedded .op-cashout-btn {
+            color: #04220f;
+            background: linear-gradient(135deg, #bbf7d0, #4ade80 45%, #16a34a);
+            box-shadow: 0 0 26px rgba(34,197,94,0.5), inset 0 1px 0 rgba(255,255,255,0.6);
+        }
+        body.embedded .op-cashout-btn:hover:not(:disabled) { box-shadow: 0 0 34px rgba(34,197,94,0.75), inset 0 1px 0 rgba(255,255,255,0.6); }
+        body.embedded .op-cashout-btn.pulse { animation: op-cashout-pulse 1.2s ease-in-out infinite; }
+        @keyframes op-cashout-pulse {
+            0%, 100% { box-shadow: 0 0 18px rgba(34,197,94,0.4), inset 0 1px 0 rgba(255,255,255,0.6); }
+            50%      { box-shadow: 0 0 34px rgba(34,197,94,0.85), inset 0 1px 0 rgba(255,255,255,0.6); }
+        }
+        body.embedded .op-cashout-btn:disabled { opacity: 0.6; }
+        body.embedded .op-cashout-btn .op-act-amount { font-size: clamp(12px, 10cqi, 19px); font-weight: 800; }
+        /* Cashed out: the win in the button's place until the next round's betting. */
+        body.embedded .op-cashed {
+            color: #bbf7d0;
+            background: rgba(34,197,94,0.15);
+            box-shadow: inset 0 0 0 1px rgba(34,197,94,0.6), 0 0 16px rgba(34,197,94,0.25);
+            cursor: default;
+        }
+        body.embedded .op-cashed .op-act-label { font-size: clamp(9px, 6.4cqi, 11px); letter-spacing: 0.1em; }
+        body.embedded .op-cashed .op-cashed-win { font-size: clamp(12px, 10cqi, 19px); font-weight: 800; color: #ecfdf5; }
+        body.embedded .op-cashed .op-cashed-x { color: var(--gold); opacity: 1; }
+        body.embedded .op-slot[data-mode="cashed"] .op-cashed { animation: op-cashed-in 0.4s cubic-bezier(.34,1.56,.64,1); }
+        @keyframes op-cashed-in { from { transform: scale(0.85); opacity: 0; } }
+
+        /* Messages: a moment's word at the top of the game, under the recent crashes. */
+        body.embedded .op-status {
+            position: fixed;
+            left: 50%; top: 84px;
+            translate: -50% 0;
+            z-index: 2;
+            width: max-content; max-width: calc(100vw - 24px);
+            padding: 7px 14px;
+            background: rgba(var(--panel-rgb),0.94);
+            border-radius: 999px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.12);
+            color: rgba(var(--op-cyan-rgb),0.95);
+            font-size: 12px; font-weight: 600; line-height: 1.3;
+            text-align: center;
+            white-space: normal;
+            pointer-events: none;
+            animation: op-status-in 0.25s ease-out;
+        }
+        body.embedded .op-status:empty { display: none; }
+        body.embedded .op-status.err { color: #fca5a5; box-shadow: 0 6px 16px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(239,68,68,0.5); }
+        body.embedded .op-status.ok  { color: var(--good); }
+        @keyframes op-status-in { from { opacity: 0; translate: -50% -6px; } }
+        @media (max-width: 640px) { body.embedded .op-status { top: 70px; } }
+
+        /* ---- One band (body.dock-row): the lobby and the player at the left, the cards in the
+           middle, the game's buttons at the right, three to a row ---- */
+        body.embedded.dock-row .operator-panel { flex-direction: row; align-items: center; gap: 16px; padding: 9px 16px max(10px, env(safe-area-inset-bottom)); }
+        body.embedded.dock-row .op-strip { display: contents; }
+        body.embedded.dock-row .op-who { order: 0; flex: 1 1 0; min-width: 150px; flex-direction: column; align-items: flex-start; gap: 10px; }
+        body.embedded.dock-row .op-id { flex-direction: column; align-items: flex-start; gap: 2px; max-width: 100%; }
+        body.embedded.dock-row .op-name { max-width: 100%; }
+        body.embedded.dock-row .op-slots { order: 1; flex: 0 1 auto; flex-wrap: nowrap; }
+        body.embedded.dock-row .op-slot { flex: 0 1 auto; width: 430px; min-width: 300px; }
+        body.embedded.dock-row .op-tools { order: 2; flex: 1 1 0; justify-content: flex-end; margin-left: 0; }
+        body.embedded.dock-row .tools { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; }
+
+        /* Phones and tall frames (a portrait kiosk): the multiplier smaller, clear of the dock. */
+        @media (max-width: 719px) {
+            body.embedded .operator-panel { padding: 7px 8px max(12px, env(safe-area-inset-bottom)); gap: 7px; border-radius: 16px 16px 0 0; }
+            body.embedded .op-slots { gap: 7px; }
+            body.embedded .op-slot { flex-basis: 100%; max-width: none; }
+            body.embedded .op-balance { font-size: 15px; }
+            /* Shrink the multiplier so it doesn't fight the dock for room: 16vw is ~58px on a 360px screen. */
+            body.embedded .multiplier { font-size: 16vw; }
+            /* The gauges stand on the multiplier's line, never below it (they are taller than it here). */
+            body.embedded .center-row { align-items: flex-end; }
+            body.embedded .center { bottom: calc(36px + var(--op-bar-h)); }
+        }
+        /* Short screens (a phone on its side): every row of a card a little lower. */
+        @media (max-height: 520px) {
+            body.embedded .operator-panel { gap: 6px; padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+            body.embedded .op-strip { min-height: 32px; }
+            body.embedded .op-lobby { height: 32px; }
+            body.embedded .tool-btn { width: 32px; height: 32px; }
+            body.embedded.strip-tightest .op-lobby { width: 32px; }
+            body.embedded .op-slot { padding: 5px 9px 7px; }
+            body.embedded .op-card-head { height: 22px; margin-bottom: 5px; }
+            body.embedded .op-tab { height: 18px; line-height: 18px; }
+            body.embedded .op-slot-toggle { width: 22px; height: 22px; }
+            body.embedded .op-pane { grid-template-rows: 36px 26px; row-gap: 5px; }
+            body.embedded .op-stepper { height: 36px; }
+            body.embedded .op-step { width: 26px; height: 26px; }
+            body.embedded .op-chip,
+            body.embedded .op-autobet-btn { height: 26px; }
+            body.embedded .op-act { height: 67px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            body.embedded .operator-panel::before,
+            body.embedded .op-bet-btn::after,
+            body.embedded .op-autobet-dot,
+            body.embedded .op-tab-dot,
+            body.embedded .op-cashout-btn.pulse { animation: none !important; }
+        }
+
+        /* Hide legacy cashout button + nudge the in-game submarine HUD up. */
+        body.embedded .cashout-wrap { display: none; }
+        body.embedded .sub-wrap { --lift: calc(var(--op-bar-h) * 0.45); }
 
         /* Floating "+payout" toast that pops over the multiplier on a
            successful cashout, drifts upward, fades out. Removed after
@@ -1202,174 +1509,6 @@
             .fly-win-amount { font-size: 30px; }
         }
 
-        /* Right-side spacer + last result pill */
-        body.embedded .op-spacer { flex: 1; }
-        body.embedded .op-last {
-            display: none;
-            align-items: baseline; gap: 8px;
-            padding: 4px 10px;
-            background: rgba(34,197,94,0.10);
-            border: 1px solid rgba(34,197,94,0.35);
-            border-radius: 4px;
-            font-variant-numeric: tabular-nums;
-        }
-        body.embedded .op-last.visible { display: inline-flex; }
-        body.embedded .op-last.loss {
-            background: rgba(239,68,68,0.10);
-            border-color: rgba(239,68,68,0.35);
-        }
-        body.embedded .op-last-label {
-            font-size: 8px; letter-spacing: 0.28em; text-transform: uppercase;
-            color: var(--text-muted);
-        }
-        body.embedded .op-last-mult {
-            font-size: 13px; font-weight: 700; color: var(--good);
-        }
-        body.embedded .op-last.loss .op-last-mult { color: #fca5a5; }
-        body.embedded .op-last-payout {
-            font-size: 12px; font-weight: 700; color: var(--gold);
-        }
-
-        /* Inline status (small, fades from view) */
-        body.embedded .op-status {
-            font-size: 10px;
-            color: var(--text-muted);
-            letter-spacing: 0.04em;
-            max-width: 220px; overflow: hidden; text-overflow: ellipsis;
-        }
-        body.embedded .op-status.err { color: #fca5a5; }
-        body.embedded .op-status.ok  { color: var(--good); }
-
-        /* When holding a bet during a running round, hide the entire
-           stake/auto stepper UI (not just the inputs — empty [− +] boxes
-           look broken) and the Place Bet button. Auto-bet toggle stays
-           visible so the player can flip it off without waiting for the
-           next window. */
-        /* Fields keep their space (just hidden) so nothing to their right
-           shifts; Place Bet / Cash Out / the cashed-out result swap in place
-           inside .op-action. */
-        body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-field,
-        body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-bet-btn,
-        body.embedded .op-slot:not([data-mode="cashout"]) .op-cashout-btn,
-        body.embedded .op-slot:not([data-mode="cashed"]) .op-cashed { visibility: hidden; }
-        body.embedded .op-action { display: grid; }
-        body.embedded .op-action > * { grid-area: 1 / 1; width: 100%; }
-        body.embedded .op-action .op-bet-btn { height: 34px; font-size: 12px; min-width: 150px; }
-
-        /* A field: its caption over its stepper, so every input says what it is. */
-        body.embedded .op-field { display: inline-flex; flex-direction: column; gap: 2px; min-width: 0; }
-        body.embedded .op-cap {
-            display: flex; align-items: center; gap: 5px;
-            height: 13px; padding: 0 1px;
-            font-family: inherit; font-size: 8.5px; font-weight: 700;
-            letter-spacing: 0.14em; text-transform: uppercase;
-            color: var(--text-muted);
-            white-space: nowrap; overflow: hidden;
-        }
-        /* Auto cash-out: the caption is its switch. Off: grey, the stepper dimmed and
-           empty; on: green, the stepper lit, its multiplier in it. */
-        body.embedded button.op-cap {
-            background: transparent; border: 0; border-radius: 3px;
-            cursor: pointer;
-        }
-        body.embedded button.op-cap:focus-visible { outline: 2px solid var(--hud); outline-offset: 1px; }
-        body.embedded .op-switch-track {
-            position: relative; flex: 0 0 auto;
-            width: 22px; height: 12px;
-            border: 1px solid rgba(148,163,184,0.6); border-radius: 999px;
-            background: rgba(var(--panel-rgb),0.8);
-            transition: background 0.15s, border-color 0.15s;
-        }
-        body.embedded .op-switch-track > i {
-            position: absolute; top: 1px; left: 1px;
-            width: 8px; height: 8px; border-radius: 50%;
-            background: rgba(148,163,184,0.9);
-            transition: transform 0.15s ease, background 0.15s;
-        }
-        body.embedded .op-cap-state {
-            min-width: 3.4em; text-align: center; /* On and Off take the same room: nothing shifts */
-            padding: 0 4px; border-radius: 3px;
-            background: rgba(148,163,184,0.18);
-            letter-spacing: 0.1em;
-        }
-        /* Turkish On / Off (Açık / Kapalı) need more than 3.4em: the longer one sets the room. */
-        body.embedded .op-cap-state:lang(tr) { min-width: 5.9em; }
-        body.embedded .op-field-auto .op-stepper { transition: opacity 0.15s, border-color 0.15s, box-shadow 0.15s; }
-        body.embedded .op-field-auto[data-on="false"] .op-stepper { opacity: 0.6; }
-        body.embedded .op-field-auto[data-on="true"] .op-cap { color: var(--good); }
-        body.embedded .op-field-auto[data-on="true"] .op-switch-track { background: rgba(34,197,94,0.3); border-color: var(--good); }
-        body.embedded .op-field-auto[data-on="true"] .op-switch-track > i { transform: translateX(10px); background: var(--good); box-shadow: 0 0 6px var(--good); }
-        body.embedded .op-field-auto[data-on="true"] .op-cap-state { background: var(--good); color: #052e16; }
-        body.embedded .op-field-auto[data-on="true"] .op-stepper { border-color: rgba(34,197,94,0.65); box-shadow: 0 0 8px rgba(34,197,94,0.25); }
-        /* Auto bet running: the bet and auto cash-out it repeats are locked. */
-        body.embedded .op-slot[data-auto="true"] .op-field { opacity: 0.55; }
-        body.embedded .op-field :disabled { cursor: not-allowed; }
-
-        /* Cash Out names the auto cash-out the bet carries, under the live multiplier. */
-        body.embedded .op-cashout-btn { flex-direction: column; gap: 1px; line-height: 1.1; }
-        body.embedded .op-cashout-auto {
-            font-size: 8.5px; font-weight: 600; letter-spacing: 0.14em;
-            opacity: 0.85;
-        }
-        body.embedded .op-cashout-auto:empty { display: none; }
-
-        /* Cashed out: the result takes Cash Out's place until the next round's betting. */
-        body.embedded .op-cashed {
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            height: 34px; padding: 0 12px;
-            border: 1px solid rgba(34,197,94,0.65); border-radius: 4px;
-            background: rgba(34,197,94,0.16);
-            box-shadow: 0 0 14px rgba(34,197,94,0.35);
-            color: var(--good);
-            font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-            white-space: nowrap;
-            font-variant-numeric: tabular-nums;
-        }
-        body.embedded .op-slot[data-mode="cashed"] .op-cashed { animation: op-cashed-in 0.4s cubic-bezier(.34,1.56,.64,1); }
-        @keyframes op-cashed-in { from { transform: scale(0.85); opacity: 0; } }
-        body.embedded .op-cashed-x { font-size: 1.25em; letter-spacing: 0.02em; color: #ecfdf5; }
-        body.embedded .op-cashed-win { letter-spacing: 0.02em; color: var(--gold); }
-        body.embedded .op-cashed-win:empty { display: none; }
-
-        /* Bet placed, waiting for the dive: said plainly, not greyed out like a dead button. */
-        body.embedded .op-slot[data-mode="placed"] .op-bet-btn:disabled {
-            opacity: 0.9; filter: none; cursor: default;
-            background: rgba(251,191,36,0.12);
-        }
-        body.embedded .op-slot[data-mode="placed"] .op-bet-btn::after { content: '✓'; margin-left: 6px; }
-
-        /* Auto bet's count while it runs: bets placed / bets in all. */
-        body.embedded .op-autobet-count { letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-        body.embedded .op-autobet-count:empty { display: none; }
-
-        /* Bet slots: one row each, the second under the first (the bar grows for it:
-           body.two-bets). + adds the second, − on it takes it away. */
-        body.embedded .op-slots { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
-        body.embedded .op-slot[hidden] { display: none; }
-        /* The bets keep their room; the status line gives way (it truncates). */
-        body.embedded .op-status { min-width: 0; flex: 0 1 auto; }
-        /* With the second bet open, the first keeps its + button's room (invisible), so
-           the rows line up. A class, not [hidden]: the page's base CSS makes that !important. */
-        body.embedded .op-add-slot.is-placeholder { visibility: hidden; }
-        body.embedded .op-slot-toggle {
-            flex: 0 0 auto;
-            width: 30px; height: 30px;
-            display: inline-flex; align-items: center; justify-content: center;
-            background: rgba(var(--panel-rgb),0.6);
-            border: 1px solid rgba(var(--hud-rgb),0.28);
-            border-radius: 50%;
-            color: var(--hud);
-            font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1;
-            cursor: pointer;
-            transition: background 0.15s, color 0.15s, opacity 0.15s;
-        }
-        body.embedded .op-slot-toggle:hover:not(:disabled) { background: rgba(var(--hud-rgb),0.18); color: var(--hud-bright); }
-        body.embedded .op-slot-toggle:disabled { opacity: 0.3; cursor: not-allowed; }
-        body.embedded .op-slot-toggle[hidden] { display: none; }
-        body.embedded.two-bets { --op-bar-h: 100px; }
-
-        /* Hide legacy cashout button + nudge the in-game submarine HUD up. */
-        body.embedded .cashout-wrap { display: none; }
         /* ---- Replay mode (the admin panel): the replay bar instead of the casino's ---- */
         body.replay .cashout-wrap { display: none; }
         .replay-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 10px 16px;
@@ -1394,421 +1533,6 @@
             .replay-bar { flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px max(12px, env(safe-area-inset-bottom)); }
             .replay-bar .rb-tag span { display: none; }
             .replay-bar .rb-state { order: 5; flex: 1 1 100%; text-align: center; margin-left: 0; }
-        }
-        body.embedded .sub-wrap { --lift: calc(var(--op-bar-h) * 0.45); }
-
-        /* Mobile (<720px) — bar wraps into rows so 360-414px screens can
-           still place a bet without horizontal overflow. Layout becomes:
-             row 1: balance · phase · status
-             row 2: stake stepper · auto stepper
-             row 3: Place Bet · AUTO BET · Cash Out
-           In cashout mode the inputs row collapses (display:none on inputs),
-           so the bar effectively shrinks to 2 rows + a giant Cash Out CTA. */
-        @media (max-width: 719px) {
-            /* The controls stay clear of a phone's (or its browser's) rounded bottom corners,
-               which in a casino's iframe no safe-area inset reports: 8px more room below them. */
-            body.embedded { --op-bar-h: 140px; }
-            body.embedded .operator-panel {
-                flex-wrap: wrap;
-                white-space: normal;
-                height: auto;
-                min-height: var(--op-bar-h);
-                gap: 4px 6px;
-                padding: 5px 8px max(14px, env(safe-area-inset-bottom));
-                font-size: 11px;
-                align-items: center;
-            }
-            /* Embedded mobile: shrink the multiplier so it doesn't fight the
-               bar for vertical space. 22vw → 16vw means ~58px on a 360-width
-               viewport — still the dominant element. */
-            body.embedded .multiplier { font-size: 16vw; }
-            /* Bottom-align the gauges with the multiplier so they extend
-               UPWARD from the multiplier's baseline, never below it. With
-               `align-items: center` (the default on .center-row) the hull
-               gauge — which is taller than the mobile-shrunk multiplier —
-               extends BELOW the baseline and collides with the operator
-               bar's top edge. flex-end pins all three items' bottoms to
-               the same line so the bar can never overlap them. */
-            body.embedded .center-row { align-items: flex-end; }
-            /* Lift the whole multiplier+gauges block higher above the bar.
-               The default 16px clearance is too tight on mobile — the bar's
-               actual rendered height fluctuates with status text length /
-               wrapping, and gauges sit ~46px tall on the multiplier's
-               baseline. 36px gives the assembly clean breathing room. */
-            body.embedded .center { bottom: calc(36px + var(--op-bar-h)); }
-            /* Drop visual chrome that wastes mobile pixels. The `.visible`
-               variant of op-last has higher specificity in the base rules,
-               so match it explicitly here or it'll stay rendered. */
-            body.embedded .op-sep,
-            body.embedded .op-spacer,
-            body.embedded .op-last,
-            body.embedded .op-last.visible { display: none !important; }
-            /* Swap to the short "AUTO" label so the toggle sits next to
-               PLACE BET on the same row instead of wrapping below. */
-            body.embedded .op-autobet-btn .op-autobet-label-full  { display: none; }
-            body.embedded .op-autobet-btn .op-autobet-label-short { display: inline; }
-
-            /* Force two-row layout: info chunks (id/phase/status) stay on
-               row 1, the bet-row (which has flex-basis:100%) wraps to row 2.
-               Source order has status AFTER bet-row, so without `order:` it
-               would land on a third row. */
-            body.embedded .op-id     { order: 0; }
-            body.embedded .op-phase  { order: 0; }
-            body.embedded .op-status { order: 0; }
-            body.embedded .op-bet-row { order: 1; }
-
-            body.embedded .op-id { gap: 8px; min-width: 0; flex-shrink: 1; }
-            body.embedded .op-id .op-name {
-                max-width: 96px;
-                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-                font-size: 12px;
-            }
-            body.embedded .op-id .op-balance {
-                font-size: 15px;
-                max-width: 140px;
-                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-            }
-            body.embedded .op-phase { font-size: 9px; padding: 3px 8px; letter-spacing: 0.16em; flex-shrink: 0; margin-left: auto; }
-            /* Status gets its own full-width line under the player row so the
-               bet/cashout message reads in full instead of an ellipsis at 9px.
-               --op-bar-h above accounts for this extra line. */
-            body.embedded .op-status {
-                flex: 1 0 100%;
-                font-size: 11px;
-                margin-left: 0;
-                text-align: left;
-                min-width: 0;
-                max-width: none;
-                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-            }
-
-            /* Bet row breaks onto its own line(s) and wraps internally. */
-            body.embedded .op-bet-row {
-                flex: 1 0 100%;
-                flex-wrap: wrap;
-                gap: 6px;
-                justify-content: stretch;
-            }
-
-            /* Fields share whatever row 2 has left after AUTO + PLACE BET, so the
-               stake and the auto cash-out (and their captions) stay readable from 360px up. */
-            body.embedded .op-field { flex: 1 1 0; }
-            body.embedded .op-field-auto { flex-grow: 1.1; } /* the longer caption */
-            body.embedded .op-field .op-stepper { display: flex; height: 36px; } /* as tall as the buttons */
-            body.embedded .op-stepper .op-input,
-            body.embedded .op-stepper-auto .op-input { flex: 1 1 auto; width: 0; min-width: 34px; }
-            body.embedded .op-cap { font-size: 8px; letter-spacing: 0.02em; gap: 3px; }
-            /* No room for On/Off here: the switch, the colour and the field's "off" say it. */
-            body.embedded .op-cap-state { display: none; }
-            /* The caption is the auto cash-out switch: a taller target for a thumb (upward, into the
-               room above it), its words where they were. */
-            body.embedded button.op-cap { height: 22px; margin-top: -9px; align-items: flex-end; }
-            body.embedded .op-switch-track { width: 18px; height: 10px; }
-            body.embedded .op-switch-track > i { width: 6px; height: 6px; }
-            body.embedded .op-field-auto[data-on="true"] .op-switch-track > i { transform: translateX(8px); }
-            /* "Bet placed" in Place Bet's room, so the row doesn't shift. */
-            body.embedded .op-slot[data-mode="placed"] .op-bet-btn::after { content: none; }
-            body.embedded .op-input { font-size: 12px; padding: 4px 0; text-align: center; }
-            body.embedded .op-input::placeholder { font-size: 11px; letter-spacing: 0; }
-            body.embedded .op-step  { padding: 0 3px; font-size: 15px; }
-
-            /* Tight bet row — stays on one line in place mode. */
-            body.embedded .op-bet-row { gap: 4px; flex-wrap: nowrap; overflow: hidden; }
-            body.embedded .op-btn { font-size: 11px; padding: 0 8px; height: 36px; min-width: 0; }
-            body.embedded .op-action .op-bet-btn { height: 36px; font-size: 11px; min-width: 0; padding: 0 8px; letter-spacing: 0.06em; }
-            body.embedded .op-action { flex: 0 0 auto; min-width: 0; }
-            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-action { flex: 1 1 auto; }
-            /* Cash Out and the result stretch over this spot in their modes anyway — don't
-               let their wider labels size the slot while PLACE BET is showing. */
-            body.embedded .op-slot:not([data-mode="cashout"]) .op-action .op-cashout-btn,
-            body.embedded .op-slot:not([data-mode="cashed"]) .op-action .op-cashed { display: none; }
-            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-field { display: none; }
-            body.embedded .op-autobet-btn  {
-                flex: 0 0 auto;
-                padding: 0 8px; height: 36px;
-                font-size: 9px; letter-spacing: 0.1em; gap: 4px;
-                /* Wide enough for AUTO over the longest count, 999/1000 (auto bet stops at 1000): the bet button beside it stays put. */
-                min-width: calc(7ch + 20px); justify-content: center;
-            }
-            body.embedded .op-cashout-btn  {
-                flex: 1 1 auto; min-width: 0; font-size: 14px;
-                white-space: nowrap;
-            }
-            body.embedded .op-cashout-btn .op-cashout-x { font-size: 11px; margin-left: 6px; }
-
-            /* Cashout mode: only AUTO BET + Cash Out left on row 2. Blow up
-               the Cash Out CTA so the bar's reserved height doesn't leave
-               dead space, AND so the player's primary action is the most
-               thumbable target. */
-            body.embedded .op-slot[data-mode="cashout"] .op-cashout-btn {
-                height: 48px; font-size: 16px;
-            }
-            body.embedded .op-slot[data-mode="cashed"] .op-cashed {
-                height: 48px; font-size: 12px; letter-spacing: 0.08em; gap: 6px;
-            }
-            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn {
-                height: 48px;
-            }
-            /* A running auto bet: AUTO over its count, in the same narrow button. */
-            body.embedded .op-autobet-btn[data-active="true"] { flex-direction: column; gap: 1px; line-height: 1.05; }
-            body.embedded .op-autobet-btn[data-active="true"] .op-autobet-dot { display: none; }
-
-            /* The slots take the bet row's place (row 3), one row each. With two, a
-               slot's Cash Out stays 40px high so the bar's height holds. */
-            body.embedded .op-slots { order: 1; flex: 1 0 100%; gap: 5px; }
-            body.embedded .op-slots > .op-bet-row { flex: 0 0 auto; }
-            body.embedded .op-slot-toggle { width: 30px; height: 36px; border-radius: 6px; }
-            /* Diving or cashed out, the fields are gone and the buttons taller: + sits mid-height. */
-            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-slot-toggle { align-self: center; }
-            body.embedded.two-bets { --op-bar-h: 198px; }
-            body.embedded.two-bets .op-slot[data-mode="cashout"] .op-cashout-btn,
-            body.embedded.two-bets .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn { height: 40px; font-size: 14px; }
-            body.embedded.two-bets .op-slot[data-mode="cashed"] .op-cashed { height: 40px; }
-        }
-        /* Phones: every control at a thumb's size, nothing squeezed. Each bet takes two rows: its
-           stake and its auto cash-out side by side (half the row each, − value + at full size),
-           then AUTO BET, the wide Place Bet / Cash Out and + for a second bet. The fields stay in
-           every mode (as on wider screens), so the bar keeps its height through the round; its
-           height is measured into --op-bar-h (fitBar). Messages float above the bar for a moment
-           instead of taking a row of their own. */
-        @media (max-width: 719px) {
-            body.embedded .operator-panel { min-height: 0; row-gap: 8px; padding: 8px 10px max(14px, env(safe-area-inset-bottom)); }
-            body.embedded .op-status { position: absolute; left: 50%; bottom: calc(100% + 8px); translate: -50% 0; z-index: 2;
-                                       flex: none; width: max-content; max-width: calc(100vw - 24px); margin: 0; padding: 6px 12px;
-                                       border-radius: 999px; background: rgba(var(--panel-rgb), .92); box-shadow: 0 6px 16px rgba(0, 0, 0, .4);
-                                       font-size: 12px; text-align: center; white-space: normal; pointer-events: none; }
-            body.embedded .op-status:empty { display: none; }
-            body.embedded .op-slots { gap: 10px; }
-            body.embedded .op-bet-row { flex-wrap: wrap; overflow: visible; gap: 8px; align-items: flex-end; }
-            body.embedded .op-field,
-            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-field { display: inline-flex; flex: 1 1 calc(50% - 4px); min-width: 0; }
-            body.embedded .op-field-auto { flex-grow: 1; }
-            body.embedded .op-field .op-stepper { height: 42px; }
-            body.embedded .op-step { flex: none; width: 40px; padding: 0; font-size: 19px; }
-            body.embedded .op-stepper .op-input,
-            body.embedded .op-stepper-auto .op-input { flex: 1 1 auto; width: 0; min-width: 0; padding: 4px 0; font-size: 15px; }
-            body.embedded .op-cap { font-size: 9px; }
-            body.embedded .op-cap-state { display: inline-block; }
-            /* The player's row: the round chip is pinned right, so the balance needn't hold room. */
-            body.embedded .op-id .op-balance { min-width: 0; }
-            body.embedded .op-autobet-btn,
-            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn { flex: 0 0 auto; width: 98px; min-width: 0; height: 46px; padding: 0 6px; font-size: 11px; }
-            body.embedded .op-autobet-btn .op-autobet-label-full { display: inline; }
-            body.embedded .op-autobet-btn .op-autobet-label-short { display: none; }
-            body.embedded .op-action,
-            body.embedded .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-action { flex: 1 1 0; min-width: 0; }
-            body.embedded .op-action .op-bet-btn,
-            body.embedded .op-slot[data-mode="cashout"] .op-cashout-btn,
-            body.embedded .op-slot[data-mode="cashed"] .op-cashed { width: 100%; height: 46px; font-size: 15px; letter-spacing: 0.08em; }
-            body.embedded .op-slot-toggle { width: 46px; height: 46px; font-size: 20px; border-radius: 12px; }
-            body.embedded.two-bets .op-slot[data-mode="cashout"] .op-cashout-btn,
-            body.embedded.two-bets .op-slot:is([data-mode="cashout"], [data-mode="cashed"]) .op-autobet-btn,
-            body.embedded.two-bets .op-slot[data-mode="cashed"] .op-cashed { height: 46px; font-size: 15px; }
-        }
-
-        /* Desktop — scale the wager controls + cashout CTA ~20% larger. */
-        @media (min-width: 720px) {
-            body.embedded                                  { --op-bar-h: 62px; }
-            body.embedded .operator-panel                  { font-size: 13px; gap: 14px; padding: 0 16px; }
-            body.embedded .op-id .op-name                  { font-size: 15px; }
-            body.embedded .op-id .op-balance               { font-size: 14px; }
-            body.embedded .op-sep                          { height: 26px; }
-            /* As wide as its longest word (RUNNING), so the bets after it don't move as the phase changes. */
-            body.embedded .op-phase                        { font-size: 10px; padding: 3px 9px; min-width: 10.5em; justify-content: center; }
-            body.embedded .op-input                        { font-size: 14px; padding: 6px 10px; }
-            body.embedded .op-input[data-kind="stake"]     { width: 84px; }
-            body.embedded .op-input[data-kind="auto"]      { width: 72px; }
-            body.embedded .op-stepper-auto .op-input       { width: 66px; }
-            body.embedded .op-step                         { font-size: 17px; padding: 0 12px; }
-            body.embedded .op-btn                          { font-size: 13px; padding: 0 18px; height: 36px; }
-            /* One line: steppers, AUTO BET, Place Bet / Cash Out all 40px; + centred on it. */
-            body.embedded .op-stepper,
-            body.embedded .op-autobet-btn                  { height: 40px; }
-            /* Place Bet, Cash Out and the cashed-out result share one spot of a fixed width:
-               their texts (the live multiplier, a last win) never size it, so the buttons and
-               the − / + beside them hold still through the round and two bets line up. */
-            body.embedded .op-action                       { flex: none; width: 220px; }
-            body.embedded .op-cashout-btn,
-            body.embedded .op-action .op-bet-btn           { font-size: 14px; height: 40px; min-width: 0; padding: 0 10px; }
-            body.embedded .op-cashout-btn                  { padding: 0 6px; }
-            /* Room for a live multiplier of 10000.00× beside CASH OUT. */
-            body.embedded .op-cashout-btn .op-cashout-x    { font-size: 12px; letter-spacing: 0.04em; }
-            body.embedded .op-cashout-auto                 { font-size: 9.5px; }
-            /* The result in two lines, so the longest fits: what happened over the multiplier and the win. */
-            body.embedded .op-cashed                       { font-size: 12px; height: 40px; min-width: 0; padding: 0 10px;
-                                                             flex-wrap: wrap; align-content: center; gap: 1px 8px; line-height: 1.1; }
-            body.embedded .op-cashed-label                 { flex: 0 0 100%; text-align: center; font-size: 9px; }
-            body.embedded .op-cap                          { font-size: 9px; }
-            body.embedded .op-status                       { font-size: 11px; max-width: 260px; }
-            body.embedded .op-last                         { padding: 5px 12px; }
-            body.embedded .op-last-mult                    { font-size: 15px; }
-            body.embedded .op-last-payout                  { font-size: 14px; }
-            body.embedded .op-slot-toggle                  { width: 36px; height: 36px; font-size: 18px; margin-bottom: 2px; }
-            body.embedded.two-bets                         { --op-bar-h: 124px; }
-        }
-        /* Just wider than a phone, the bets' row is only just wide enough: AUTO BET at the
-           phones' fixed width and the steppers' − / + a little narrower. */
-        @media (min-width: 720px) and (max-width: 799px) {
-            body.embedded .op-autobet-btn                  { width: 98px; min-width: 0; padding: 0 6px; font-size: 11px; letter-spacing: 0.1em; justify-content: center; }
-            body.embedded .op-step                         { padding: 0 10px; }
-        }
-
-        /* Too narrow for the bar in one line (a tablet, a portrait kiosk, a screen scaled up):
-           two rows, the player, the round and the status above, the bets centred below. The
-           page decides by measuring (fitBar, with the last result showing, so it never changes
-           with the round) and measures the bar's height into --op-bar-h. */
-        body.embedded.bar-measure .op-last { display: inline-flex; }
-        @media (min-width: 720px) {
-            body.embedded.bar-wrap .operator-panel { flex-wrap: wrap; height: auto; row-gap: 8px; padding: 9px 16px 12px; }
-            body.embedded.bar-wrap .op-slots { order: 1; flex: 1 0 100%; align-items: center; }
-            body.embedded.bar-wrap .op-spacer { display: none; }
-            body.embedded.bar-wrap .op-last { margin-left: auto; }
-            body.embedded.bar-wrap .op-status { flex: 1 1 0; max-width: none; text-align: right; }
-        }
-
-        /* Fullscreen: the bar stays docked across the bottom, as outside fullscreen (a floating
-           pill showed the scene's bare ground around it and squeezed the phone's rows). */
-
-        /* ---------- Bet bar: the holo glass skin ----------
-           A pane of frosted glass the game shows through, in each game's theme colours: a light
-           running along its top edge, soft rounded capsules, cyan captions, and a glowing button
-           with a sheen passing over it. Only the look: no sizes, paddings or (on phones)
-           letter-spacing here, so the layout above, and the phone rules that fit the bar in one
-           row, stay as they are. Font: Sora, served from public/fonts/sora (SIL Open Font License,
-           its text beside it); its tabular digits keep amounts from jittering as they change. */
-        @font-face { font-family: "HUD Sora"; font-weight: 400 800; font-style: normal; font-display: swap;
-            src: url("{{ asset('fonts/sora/sora-latin-ext.woff2') }}") format("woff2");
-            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-        @font-face { font-family: "HUD Sora"; font-weight: 400 800; font-style: normal; font-display: swap;
-            src: url("{{ asset('fonts/sora/sora-latin.woff2') }}") format("woff2");
-            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-        body.embedded {
-            --op-f: "HUD Sora", "Segoe UI", system-ui, sans-serif;
-            --op-cyan-rgb: 103, 232, 249;
-        }
-        body.embedded .operator-panel {
-            font-family: var(--op-f);
-            font-variant-numeric: tabular-nums;
-            background:
-                linear-gradient(180deg, rgba(255,255,255,0.12), rgba(0,0,0,0.14)),
-                rgba(var(--panel-rgb),0.9);
-            border-top: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px 20px 0 0;
-            box-shadow: 0 -12px 30px -14px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.22);
-        }
-        /* The light running along the top edge: the old top line, now a moving glint. */
-        body.embedded .operator-panel::before {
-            left: 24px; right: 24px; top: -1px; height: 1px; opacity: 1;
-            background: linear-gradient(90deg, transparent, rgba(var(--hud-rgb),0.95), rgba(var(--op-cyan-rgb),0.95), transparent) 0 0 / 50% 100% no-repeat;
-            animation: op-holo-sweep 3.6s linear infinite;
-        }
-        @keyframes op-holo-sweep { from { background-position: -60% 0; } to { background-position: 160% 0; } }
-
-        body.embedded .op-id .op-name { font-weight: 600; color: rgba(255,255,255,0.82); }
-        body.embedded .op-id .op-balance { font-weight: 800; text-shadow: 0 0 18px rgba(var(--hud-rgb),0.5); }
-        body.embedded .op-sep { background: linear-gradient(transparent, rgba(255,255,255,0.22), transparent); }
-
-        body.embedded .op-phase {
-            font-weight: 700; opacity: 1;
-            background: rgba(0,0,0,0.28);
-            border-color: rgba(255,255,255,0.16);
-        }
-        body.embedded .op-phase::before { animation: op-holo-ping 1.4s ease-out infinite; }
-        @keyframes op-holo-ping {
-            from { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 70%, transparent); }
-            to   { box-shadow: 0 0 0 6px transparent; }
-        }
-
-        body.embedded .op-status { font-weight: 600; color: rgba(var(--op-cyan-rgb),0.9); }
-
-        /* Fields: cyan captions; the steppers are recessed glass capsules. */
-        body.embedded .op-cap { font-weight: 700; color: rgba(var(--op-cyan-rgb),0.85); }
-        body.embedded .op-field-auto[data-on="false"] .op-cap { color: var(--text-muted); }
-        body.embedded .op-stepper {
-            border-color: transparent;
-            border-radius: 14px;
-            background: rgba(0,0,0,0.3);
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08);
-        }
-        body.embedded .op-stepper:focus-within { border-color: transparent; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), inset 0 0 0 1px var(--hud), 0 0 12px rgba(var(--hud-rgb),0.35); }
-        body.embedded .op-field-auto[data-on="true"] .op-stepper { border-color: transparent; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(34,197,94,0.7), 0 0 10px rgba(34,197,94,0.25); }
-        body.embedded .op-stepper .op-input { background: transparent; }
-        body.embedded .op-step { background: rgba(255,255,255,0.06); }
-        body.embedded .op-step:hover { background: rgba(var(--hud-rgb),0.2); }
-        body.embedded .op-input { font-family: inherit; font-weight: 700; color: #fff; }
-
-        /* Buttons: soft capsules. Place Bet a glowing gold gradient with a sheen; a bet in, gold
-           glass; Cash Out a glowing green gradient; the result, green glass. */
-        body.embedded .op-btn { border-radius: 14px; font-family: inherit; font-weight: 800; }
-        body.embedded .op-bet-btn {
-            color: #1d1405; border-color: transparent;
-            background: linear-gradient(135deg, #fef08a, var(--hud) 45%, var(--hud-dark));
-            box-shadow: 0 0 22px rgba(var(--hud-rgb),0.42), inset 0 1px 0 rgba(255,255,255,0.6);
-        }
-        body.embedded .op-bet-btn::before,
-        body.embedded .op-cashout-btn::before { background: #fff; opacity: 0; }
-        body.embedded .op-bet-btn:hover:not(:disabled) { box-shadow: 0 0 30px rgba(var(--hud-rgb),0.65), inset 0 1px 0 rgba(255,255,255,0.6); }
-        body.embedded .op-bet-btn:hover:not(:disabled)::before,
-        body.embedded .op-cashout-btn:hover:not(:disabled)::before { opacity: 0.18; }
-        body.embedded .op-bet-btn:not(:disabled)::after {
-            content: ""; position: absolute; inset: 0; translate: -120% 0; pointer-events: none;
-            background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.55) 48%, transparent 66%);
-            animation: op-holo-sheen 2.8s ease-in-out infinite;
-        }
-        @keyframes op-holo-sheen { 60%, 100% { translate: 120% 0; } }
-        body.embedded .op-slot[data-mode="placed"] .op-bet-btn:disabled {
-            opacity: 1; filter: none; color: var(--hud); border-color: transparent;
-            background: rgba(var(--hud-rgb),0.13);
-            box-shadow: inset 0 0 0 1px rgba(var(--hud-rgb),0.65), 0 0 18px rgba(var(--hud-rgb),0.2);
-        }
-        body.embedded .op-cashout-btn {
-            color: #04220f; border-color: transparent;
-            background: linear-gradient(135deg, #bbf7d0, #4ade80 45%, #16a34a);
-            box-shadow: 0 0 26px rgba(34,197,94,0.5), inset 0 1px 0 rgba(255,255,255,0.6);
-        }
-        body.embedded .op-cashout-btn:hover:not(:disabled) { box-shadow: 0 0 34px rgba(34,197,94,0.75), inset 0 1px 0 rgba(255,255,255,0.6); }
-        @keyframes op-cashout-pulse {
-            0%, 100% { box-shadow: 0 0 18px rgba(34,197,94,0.4), inset 0 1px 0 rgba(255,255,255,0.6); }
-            50%      { box-shadow: 0 0 34px rgba(34,197,94,0.85), inset 0 1px 0 rgba(255,255,255,0.6); }
-        }
-        body.embedded .op-cashed {
-            border-color: transparent; border-radius: 14px;
-            color: #bbf7d0; background: rgba(34,197,94,0.15);
-            box-shadow: inset 0 0 0 1px rgba(34,197,94,0.6), 0 0 16px rgba(34,197,94,0.25);
-        }
-        body.embedded .op-autobet-btn {
-            border-color: transparent; background: rgba(0,0,0,0.24);
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
-        }
-        body.embedded .op-autobet-btn[data-active="true"] {
-            border-color: transparent; background: rgba(var(--hud-rgb),0.1);
-            box-shadow: inset 0 0 0 1px rgba(var(--hud-rgb),0.6), 0 0 14px rgba(var(--hud-rgb),0.3);
-        }
-        body.embedded .op-slot-toggle {
-            border-color: transparent; border-radius: 12px;
-            background: rgba(0,0,0,0.24); box-shadow: inset 0 0 0 1px rgba(var(--hud-rgb),0.5);
-            font-family: inherit;
-        }
-        body.embedded .op-last { border-radius: 12px; }
-
-        /* Wide screens: a little more room for the balance. */
-        @media (min-width: 720px) {
-            body.embedded .op-id .op-name { letter-spacing: 0.06em; }
-            body.embedded .op-id .op-balance { font-size: 17px; }
-        }
-        /* Phones: tighter capsules for the tighter row. */
-        @media (max-width: 719px) {
-            body.embedded .op-stepper,
-            body.embedded .op-btn,
-            body.embedded .op-cashed,
-            body.embedded .op-slot-toggle { border-radius: 10px; }
-            body.embedded .operator-panel { border-radius: 16px 16px 0 0; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            body.embedded .operator-panel::before,
-            body.embedded .op-phase::before,
-            body.embedded .op-bet-btn:not(:disabled)::after { animation: none; }
         }
 
         @includeIf("crash.scenes.{$scene}.styles-sonar")
@@ -2134,53 +1858,37 @@
     </script>
     @endif
 
-    {{-- Top right: one menu button; the game's controls are in its menu (#game-menu). --}}
-    <div id="top-controls" class="top-controls">
-        <button id="menu-btn" class="ctl-btn menu-btn" type="button" title="{{ __('Menu') }}" aria-label="{{ __('Menu') }}"
-                aria-haspopup="menu" aria-expanded="false" aria-controls="game-menu">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-                <path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>
-            </svg>
-        </button>
-    </div>
-    {{-- data-close: the item closes the menu; the toggles (sound, theme) leave it open, so their new state shows. --}}
-    <div id="game-menu" class="game-menu" role="menu" aria-label="{{ __('Menu') }}" hidden>
-        {{-- Back to the lobby, when the game was opened from one (player_info.home). --}}
-        <button id="home-btn" class="menu-item" type="button" role="menuitem" title="{{ __('Home') }}" data-close hidden>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2.5 7.2 8 2.6l5.5 4.6"/>
-                <path d="M4 6v7.4h3V10h2v3.4h3V6"/>
-            </svg>
-            <span class="menu-label">{{ __('Home') }}</span>
-        </button>
+    {{-- The game's buttons, each in plain sight: top right on the page by itself; in a casino's frame
+         the operator bridge moves them into the bet dock, beside the way back to the lobby. --}}
+    <div id="tools" class="tools" role="toolbar" aria-label="{{ __('Game') }}">
         @if ($liveRounds ?? null)
-        <button id="live-btn" class="menu-item live-btn" type="button" role="menuitemcheckbox" aria-checked="false" aria-controls="live-bets" title="{{ __('All bets') }}" data-close>
+        <button id="live-btn" class="tool-btn live-btn" type="button" aria-pressed="false" aria-controls="live-bets" title="{{ __('All bets') }}">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="6" cy="5.4" r="2.4"/>
                 <path d="M1.8 13.4c.4-2.4 2.1-3.8 4.2-3.8s3.8 1.4 4.2 3.8"/>
                 <path d="M10.6 3.2a2.3 2.3 0 0 1 0 4.4"/>
                 <path d="M12 9.8c1.2.5 2 1.7 2.2 3.6"/>
             </svg>
-            <span class="menu-label">{{ __('All bets') }}</span>
+            <span class="tool-label">{{ __('All bets') }}</span>
         </button>
         @endif
-        <button id="bets-btn" class="menu-item bets-btn" type="button" role="menuitem" aria-haspopup="dialog" title="{{ __('My bets') }}" data-close>
+        <button id="bets-btn" class="tool-btn bets-btn" type="button" aria-haspopup="dialog" title="{{ __('My bets') }}">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2.6 8a5.4 5.4 0 1 0 1.6-3.85"/>
                 <path d="M2.4 2.4v2.8h2.8"/>
                 <path d="M8 5v3.2l2.2 1.4"/>
             </svg>
-            <span class="menu-label">{{ __('My bets') }}</span>
+            <span class="tool-label">{{ __('My bets') }}</span>
         </button>
-        <button id="rules-btn" class="menu-item" type="button" role="menuitem" aria-haspopup="dialog" title="{{ __('Rules') }}" data-close>
+        <button id="rules-btn" class="tool-btn" type="button" aria-haspopup="dialog" title="{{ __('Rules') }}">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3.5 2.2h6.3l2.7 2.7v8.9h-9z"/>
                 <path d="M9.6 2.4v2.7h2.7"/>
                 <path d="M5.8 7.6h4.4M5.8 9.8h4.4M5.8 12h2.6"/>
             </svg>
-            <span class="menu-label">{{ __('Rules') }}</span>
+            <span class="tool-label">{{ __('Rules') }}</span>
         </button>
-        <button id="audio-btn"class="menu-item audio-btn" type="button" role="menuitem" title="{{ __('Sound') }}">
+        <button id="audio-btn" class="tool-btn audio-btn" type="button" title="{{ __('Sound') }}">
             <svg class="audio-icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 6h2l4-3v10L5 10H3V6Z"/>
                 <path d="M11 6c0.8 0.6 1.2 1.4 1.2 2s-0.4 1.4-1.2 2"/>
@@ -2190,27 +1898,24 @@
                 <path d="M3 6h2l4-3v10L5 10H3V6Z"/>
                 <path d="M11 6l4 4M15 6l-4 4"/>
             </svg>
-            <span class="menu-label">{{ __('Sound') }}</span>
+            <span class="tool-label">{{ __('Sound') }}</span>
         </button>
-        <button id="fs-btn" class="menu-item fs-btn" type="button" role="menuitem" title="{{ __('Fullscreen') }}" data-close>
+        <button id="fs-btn" class="tool-btn fs-btn" type="button" title="{{ __('Fullscreen') }}">
             <svg class="fs-icon-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>
             </svg>
             <svg class="fs-icon-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4"/>
             </svg>
-            <span class="menu-label fs-label-enter">{{ __('Fullscreen') }}</span>
-            <span class="menu-label fs-label-exit">{{ __('Exit fullscreen') }}</span>
+            <span class="tool-label fs-label-enter">{{ __('Fullscreen') }}</span>
+            <span class="tool-label fs-label-exit">{{ __('Exit fullscreen') }}</span>
         </button>
         @if (count($themes) > 1)
-        <div class="menu-sep" role="separator"></div>
-        @foreach ($themes as $key => $t)
-        <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme="{{ $key }}" title="{{ __('Theme: :name', ['name' => $t['label']]) }}">
-            <span class="theme-swatch" aria-hidden="true"
-                  style="--sw-top: {{ $t['shallow'] }}; --sw-deep: {{ $t['depth2'] }}; --sw-hud: {{ $t['hud'] }};"></span>
-            <span class="menu-label">{{ __('Theme: :name', ['name' => $t['label']]) }}</span>
+        {{-- The skin in use (its swatch); a click moves on to the next. --}}
+        <button id="theme-btn" class="tool-btn theme-btn" type="button">
+            <span class="theme-swatch" aria-hidden="true"></span>
+            <span class="tool-label"></span>
         </button>
-        @endforeach
         @endif
     </div>
 
@@ -2273,6 +1978,18 @@
         <!-- State + multiplier with cockpit gauges flanking the readout -->
         <div class="center">
             <div class="center-row">
+                {{-- Between rounds: the game's logo where the multiplier will run (.round-title). --}}
+                <div class="round-title" aria-hidden="true">
+                    @if ($brand['logo'])
+                    <img class="rt-logo" src="{{ $brand['logo'] }}" alt="">
+                    @else
+                    <div class="rt-word" data-text="{{ $brand['title'] }}">{{ $brand['title'] }}</div>
+                    @endif
+                    @if ($brand['tagline'] !== '')
+                    <div class="rt-tag"><b></b><span>{{ $brand['tagline'] }}</span><b></b></div>
+                    @endif
+                    <div class="rt-bar"><i id="rt-bar"></i></div>
+                </div>
                 @includeIf("crash.scenes.{$scene}.hud-left")
                 <div id="multiplier" class="multiplier">1.00x</div>
 
@@ -2292,88 +2009,107 @@
             </button>
         </div>
 
-        <!-- Operator HUD bar — slim, single-row. Buttons here do NOT call /v1/bets
-             directly; they postMessage their intent to the parent operator page,
-             which signs and forwards to Orange. -->
-        <div class="operator-panel" id="op-panel" data-mode="place" aria-hidden="true">
-            <div class="op-id">
-                <span class="op-name" id="op-player">—</span>
-                <span class="op-balance" id="op-balance">—</span>
+        <!-- The bet dock (only in a casino's frame). Its buttons do NOT call /v1/bets directly;
+             they postMessage their intent to the parent operator page, which signs and forwards
+             to Orange. -->
+        <div class="operator-panel" id="op-panel" aria-hidden="true">
+            <div class="op-strip">
+                <div class="op-who">
+                    {{-- Back to the lobby, when the game was opened from one (player_info.home). --}}
+                    <button id="home-btn" class="op-lobby" type="button" title="{{ __('Back to lobby') }}" aria-label="{{ __('Back to lobby') }}" hidden>
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2.2 7.4 8 2.6l5.8 4.8"/>
+                            <path d="M3.8 6.2v7.4h3.1V10.2h2.2v3.4h3.1V6.2"/>
+                        </svg>
+                        <span class="op-lobby-text" aria-hidden="true">{{ __('Lobby') }}</span>
+                    </button>
+                    <div class="op-id">
+                        <span class="op-name" id="op-player"></span>
+                        <span class="op-balance" id="op-balance" title="{{ __('Balance') }}">—</span>
+                    </div>
+                </div>
+                {{-- The game's buttons (#tools) come here. --}}
+                <div class="op-tools"></div>
             </div>
 
-            <span class="op-sep"></span>
-
-            <span class="op-phase" id="op-phase" data-phase="waiting">{{ __('waiting') }}</span>
-
-            <span class="op-sep"></span>
-
-            {{-- Bet slots: each its own stake, auto-cashout, auto-bet and bet. The second
-                 is offered when the page hosting the game takes two bets a round
-                 (player_info.bet_slots), like Aviator's second bet panel. --}}
+            {{-- A card per bet: its own stake, auto cash-out, auto bet and bet. The second is offered
+                 when the page hosting the game takes two bets a round (player_info.bet_slots).
+                 data-mode: place → placed (the bet is in, waiting for the round) → cashout (the round
+                 runs) → cashed (cashed out); queued: in for the next round. --}}
             <div class="op-slots">
                 @foreach ([0, 1] as $slot)
-                <div class="op-bet-row op-slot" data-slot="{{ $slot }}" data-mode="place"@if ($slot === 1) hidden @endif>
-                    {{-- Each field says what it is above it. data-mode: place → placed (bet
-                         in, waiting for the dive) → cashout (diving) → cashed (cashed out). --}}
-                    <div class="op-field">
-                        <span class="op-cap">{{ __('Bet') }} <span class="op-cap-currency"></span></span>
-                        <div class="op-stepper">
-                            <button class="op-step op-stake-down" type="button" aria-label="{{ $slot ? __('Decrease stake (bet 2)') : __('Decrease stake') }}">−</button>
-                            <input class="op-input op-stake" data-kind="stake" type="number" step="0.01" min="0.01" value="10.00" inputmode="decimal" aria-label="{{ $slot ? __('Stake (bet 2)') : __('Stake') }}">
-                            <button class="op-step op-stake-up" type="button" aria-label="{{ $slot ? __('Increase stake (bet 2)') : __('Increase stake') }}">+</button>
+                <section class="op-slot" data-slot="{{ $slot }}" data-mode="place" data-tab="bet"@if ($slot === 1) hidden @endif>
+                    <div class="op-card-head">
+                        <div class="op-tabs" role="tablist">
+                            <button class="op-tab" type="button" role="tab" data-tab="bet" id="op-tab-bet-{{ $slot }}" aria-controls="op-pane-bet-{{ $slot }}" aria-selected="true">{{ __('Bet') }}</button>
+                            <button class="op-tab" type="button" role="tab" data-tab="auto" id="op-tab-auto-{{ $slot }}" aria-controls="op-pane-auto-{{ $slot }}" aria-selected="false">{{ __('Auto') }}<i class="op-tab-dot" aria-hidden="true"></i></button>
+                        </div>
+                        @if ($slot === 0)
+                        <button class="op-slot-toggle op-add-slot" type="button" title="{{ __('Add a second bet') }}" aria-label="{{ __('Add a second bet') }}" hidden>+</button>
+                        @else
+                        <button class="op-slot-toggle op-remove-slot" type="button" title="{{ __('Remove the second bet') }}" aria-label="{{ __('Remove the second bet') }}">−</button>
+                        @endif
+                    </div>
+                    <div class="op-card-body">
+                        <div class="op-panes">
+                            {{-- Bet: the stake, and four quick amounts from the player's limits. --}}
+                            <div class="op-pane op-pane-bet" id="op-pane-bet-{{ $slot }}" role="tabpanel" aria-labelledby="op-tab-bet-{{ $slot }}">
+                                <div class="op-stepper">
+                                    <button class="op-step op-stake-down" type="button" aria-label="{{ $slot ? __('Decrease stake (bet 2)') : __('Decrease stake') }}">−</button>
+                                    <label class="op-value">
+                                        <span class="op-cap">{{ __('Bet') }} <span class="op-cap-currency"></span></span>
+                                        <input class="op-input op-stake" data-kind="stake" type="number" step="0.01" min="0.01" value="10.00" inputmode="decimal" aria-label="{{ $slot ? __('Stake (bet 2)') : __('Stake') }}">
+                                    </label>
+                                    <button class="op-step op-stake-up" type="button" aria-label="{{ $slot ? __('Increase stake (bet 2)') : __('Increase stake') }}">+</button>
+                                </div>
+                                <div class="op-chips" role="group" aria-label="{{ __('Quick amounts') }}">
+                                    @for ($c = 0; $c < 4; $c++)<button class="op-chip" type="button" aria-pressed="false"></button>@endfor
+                                </div>
+                            </div>
+                            {{-- Auto: auto cash-out (its caption is its switch; − / + or typing a value turns it on) and auto bet. --}}
+                            <div class="op-pane op-pane-auto" id="op-pane-auto-{{ $slot }}" role="tabpanel" aria-labelledby="op-tab-auto-{{ $slot }}">
+                                <div class="op-stepper op-field-auto" data-on="false">
+                                    <button class="op-step op-auto-down" type="button" aria-label="{{ $slot ? __('Decrease auto cash out (bet 2)') : __('Decrease auto cash out') }}">−</button>
+                                    <div class="op-value">
+                                        <button class="op-cap op-switch" type="button" role="switch" aria-checked="false"
+                                                aria-label="{{ $slot ? __('Auto cash out (bet 2)') : __('Auto cash out') }}">
+                                            <i class="op-switch-track" aria-hidden="true"><i></i></i>
+                                            <span class="op-cap-text" aria-hidden="true">{{ __('Auto cash out') }}</span>
+                                        </button>
+                                        <input class="op-input op-auto" data-kind="auto" type="number" step="0.01" min="1.01" placeholder="{{ __('Off') }}" inputmode="decimal" aria-label="{{ $slot ? __('Auto cash out at (bet 2)') : __('Auto cash out at') }}">
+                                    </div>
+                                    <button class="op-step op-auto-up" type="button" aria-label="{{ $slot ? __('Increase auto cash out (bet 2)') : __('Increase auto cash out') }}">+</button>
+                                </div>
+                                <button class="op-autobet-btn" type="button" data-active="false" aria-pressed="false" aria-haspopup="dialog"
+                                        title="{{ __('Auto bet: place this bet for a number of rounds') }}">
+                                    <span class="op-autobet-dot" aria-hidden="true"></span>
+                                    <span>{{ __('AUTO BET') }}</span>
+                                    <span class="op-autobet-count"></span>
+                                </button>
+                            </div>
+                        </div>
+                        {{-- Place Bet, Cash Out and the cashed-out result share one spot, so the button
+                             the player needs is always under the finger when the round flips. --}}
+                        <div class="op-action">
+                            <button class="op-act op-bet-btn" type="button" disabled>
+                                <span class="op-act-label">{{ __('Place Bet') }}</span>
+                                <span class="op-act-amount op-bet-amount"></span>
+                                <span class="op-act-aux op-bet-aux"></span>
+                            </button>
+                            <button class="op-act op-cashout-btn" type="button" disabled>
+                                <span class="op-act-label">{{ __('Cash Out') }}</span>
+                                <span class="op-act-amount op-cashout-amt"></span>
+                                <span class="op-act-aux op-cashout-auto"></span>
+                            </button>
+                            <div class="op-act op-cashed" role="status">
+                                <span class="op-act-label op-cashed-label">{{ __('Cashed out') }}</span>
+                                <span class="op-act-amount op-cashed-win"></span>
+                                <span class="op-act-aux op-cashed-x"></span>
+                            </div>
                         </div>
                     </div>
-                    {{-- Auto cash-out: the switch turns it on and off; − / + or typing a value turns it on. --}}
-                    <div class="op-field op-field-auto" data-on="false">
-                        <button class="op-cap op-switch" type="button" role="switch" aria-checked="false"
-                                aria-label="{{ $slot ? __('Auto cash out (bet 2)') : __('Auto cash out') }}">
-                            <i class="op-switch-track" aria-hidden="true"><i></i></i>
-                            <span class="op-cap-text" aria-hidden="true">{{ __('Auto cash out') }}</span>
-                            <b class="op-cap-state" aria-hidden="true">{{ __('Off') }}</b>
-                        </button>
-                        <div class="op-stepper op-stepper-auto">
-                            <button class="op-step op-auto-down" type="button" aria-label="{{ $slot ? __('Decrease auto cash out (bet 2)') : __('Decrease auto cash out') }}">−</button>
-                            <input class="op-input op-auto" data-kind="auto" type="number" step="0.01" min="1.01" placeholder="{{ __('off') }}" inputmode="decimal" aria-label="{{ $slot ? __('Auto cash out at (bet 2)') : __('Auto cash out at') }}">
-                            <button class="op-step op-auto-up" type="button" aria-label="{{ $slot ? __('Increase auto cash out (bet 2)') : __('Increase auto cash out') }}">+</button>
-                        </div>
-                    </div>
-                    <button class="op-btn op-autobet-btn" type="button"
-                            data-active="false" aria-pressed="false" aria-haspopup="dialog"
-                            title="{{ __('Auto bet: place this bet for a number of rounds') }}">
-                        <span class="op-autobet-label-full">{{ __('AUTO BET') }}</span>
-                        <span class="op-autobet-label-short">{{ __('AUTO') }}</span>
-                        <span class="op-autobet-count"></span>
-                        <span class="op-autobet-dot" aria-hidden="true"></span>
-                    </button>
-                    {{-- Place Bet, Cash Out and the cashed-out result share one spot so the
-                         button the player needs is always under the cursor when the round flips. --}}
-                    <div class="op-action">
-                        <button class="op-btn op-bet-btn" disabled>{{ __('Place Bet') }}</button>
-                        <button class="op-btn op-cashout-btn" disabled>
-                            <span class="op-cashout-main">{{ __('Cash Out') }} <span class="op-cashout-x"></span></span>
-                            <span class="op-cashout-auto"></span>
-                        </button>
-                        <div class="op-cashed" role="status">
-                            <span class="op-cashed-label">{{ __('Cashed out') }}</span>
-                            <b class="op-cashed-x"></b>
-                            <span class="op-cashed-win"></span>
-                        </div>
-                    </div>
-                    @if ($slot === 0)
-                    <button class="op-slot-toggle op-add-slot" type="button" title="{{ __('Add a second bet') }}" aria-label="{{ __('Add a second bet') }}" hidden>+</button>
-                    @else
-                    <button class="op-slot-toggle op-remove-slot" type="button" title="{{ __('Remove the second bet') }}" aria-label="{{ __('Remove the second bet') }}">−</button>
-                    @endif
-                </div>
+                </section>
                 @endforeach
-            </div>
-
-            <div class="op-spacer"></div>
-
-            <div id="op-last" class="op-last">
-                <span class="op-last-label">{{ __('Last') }}</span>
-                <span class="op-last-mult" id="op-last-mult">—</span>
-                <span class="op-last-payout" id="op-last-payout">—</span>
             </div>
 
             <div id="op-status" class="op-status" role="status"></div>
@@ -2495,15 +2231,17 @@
         }
         renderHistory();
 
-        // The rail keeps clear of the top-right buttons, whichever of them are shown:
-        // their row's width plus its margin, on both sides (the rail is centred).
-        const $controls = document.getElementById('top-controls');
-        new ResizeObserver(() => {
-            const r = $controls.getBoundingClientRect();
-            const reserve = r.width + 2 * (window.innerWidth - r.right);
+        // The rail keeps clear of the game's buttons at the top right, whichever of them are
+        // shown: their row's width plus its margin, on both sides (the rail is centred). In a
+        // casino's frame they are in the bet dock instead, and the rail has the width to itself.
+        const $tools = document.getElementById('tools');
+        function reserveRail() {
+            const r = $tools.getBoundingClientRect();
+            const reserve = $tools.classList.contains('in-dock') ? 14 : r.width + 2 * (window.innerWidth - r.right);
             document.documentElement.style.setProperty('--ctl-reserve', `${Math.ceil(reserve)}px`);
             fitHistory();
-        }).observe($controls);
+        }
+        new ResizeObserver(reserveRail).observe($tools);
 
         // ---------- Round details and My bets (one dialog over the game) ----------
         // Round details come from the public GET /v1/rounds/{uuid}; My bets from the page
@@ -3091,7 +2829,7 @@
 
             function setOpen(open, remember = false) {
                 $panel.hidden = !open;
-                $btn.setAttribute('aria-checked', String(open));
+                $btn.setAttribute('aria-pressed', String(open));
                 // Only the docked panel's state is kept: over the game it starts closed.
                 if (remember && docked.matches) {
                     try { localStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch (_) {}
@@ -3222,7 +2960,20 @@
             if (tiers.join(' ') !== stageKey) setStage(tiers);
         }
 
-        // ---------- Countdown helper (state text only) ----------
+        // ---------- Countdown helper (the state text, and the round title's bar) ----------
+        // The bar under the game's logo runs down over the countdown: a transform, eased by the
+        // browser on its own (nothing redrawn each second).
+        const $rtBar = document.getElementById('rt-bar');
+        function roundBar(seconds) {
+            if (!$rtBar) return;
+            $rtBar.parentElement.classList.toggle('on', seconds > 0);
+            $rtBar.style.transition = 'none';
+            $rtBar.style.transform = 'scaleX(1)';
+            if (seconds <= 0) return;
+            void $rtBar.offsetWidth; // start from full, then run down
+            $rtBar.style.transition = `transform ${seconds}s linear`;
+            $rtBar.style.transform = 'scaleX(0)';
+        }
         let countdownTimer = null;
         function cancelCountdown() {
             if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
@@ -3230,9 +2981,11 @@
         function startCountdown(seconds, label, onZero) {
             cancelCountdown();
             let remaining = Math.max(0, Math.floor(seconds));
+            roundBar(remaining);
             const render = () => {
                 if (remaining <= 0) {
                     cancelCountdown();
+                    roundBar(0);
                     if (onZero) onZero();
                     return;
                 }
@@ -3516,58 +3269,32 @@
             document.addEventListener('webkitfullscreenchange', syncState);
         })();
 
-        // ---- Menu (☰) and theme -------------------------------------------------
-        // The top-right button opens the game's menu; an item marked data-close closes
-        // it after doing its thing (the sound and theme toggles leave it open, so their
-        // new state shows). Skins are `:root[data-theme]` token blocks in the <style>
-        // above: the <head> bootstrap already applied the saved one before first paint;
-        // this wires the theme list, persistence and the active marker.
-        (function gameMenu() {
-            const $btn  = document.getElementById('menu-btn');
-            const $menu = document.getElementById('game-menu');
-            if (!$btn || !$menu) return;
-
-            function open()  { $menu.hidden = false; $btn.setAttribute('aria-expanded', 'true'); }
-            function close() { $menu.hidden = true;  $btn.setAttribute('aria-expanded', 'false'); }
-
-            $btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if ($menu.hidden) open(); else close();
-            });
-            $menu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (e.target.closest('[data-close]')) close();
-            });
-            document.addEventListener('click', () => { if (!$menu.hidden) close(); });
-            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$menu.hidden) close(); });
-
+        // ---- Skin -----------------------------------------------------------------
+        // Skins are `:root[data-theme]` token blocks in the <style> above: the <head> bootstrap
+        // already applied the saved one before first paint. The skin button shows the one in use
+        // (its swatch is drawn in the page's own colours) and moves on to the next, remembered.
+        (function themeButton() {
+            const $btn = document.getElementById('theme-btn');
+            if (!$btn) return;
             const THEME_KEY = @json('orange.ui.theme'.$storeSuffix);
-            const $opts = [...$menu.querySelectorAll('.theme-opt')];
-
-            function current() {
-                return document.documentElement.getAttribute('data-theme') || $opts[0]?.dataset.theme;
+            const LABELS = @json(array_map(static fn (array $t): string => (string) $t['label'], $themes));
+            const keys = Object.keys(LABELS);
+            const current = () => {
+                const t = document.documentElement.getAttribute('data-theme');
+                return keys.includes(t) ? t : keys[0];
+            };
+            function sync() {
+                const label = __('Theme: :name', { name: LABELS[current()] });
+                $btn.title = label;
+                $btn.querySelector('.tool-label').textContent = label;
             }
-
-            function syncActive() {
-                const active = current();
-                for (const $o of $opts) {
-                    const on = $o.dataset.theme === active;
-                    $o.classList.toggle('is-active', on);
-                    $o.setAttribute('aria-checked', on ? 'true' : 'false');
-                }
-            }
-
-            function apply(theme) {
-                document.documentElement.setAttribute('data-theme', theme);
-                try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
-                syncActive();
-            }
-
-            for (const $o of $opts) {
-                $o.addEventListener('click', () => apply($o.dataset.theme));
-            }
-
-            syncActive();
+            $btn.addEventListener('click', () => {
+                const next = keys[(keys.indexOf(current()) + 1) % keys.length];
+                document.documentElement.setAttribute('data-theme', next);
+                try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+                sync();
+            });
+            sync();
         })();
 
         // ----------------------------------------------------------------------
@@ -3973,41 +3700,58 @@
 
             document.body.classList.add('embedded');
 
-            // The bar in one line where everything fits, else in two rows (body.bar-wrap): measured
-            // as wide as it gets (the last result showing), so the layout follows the screen, not
-            // the round. In two rows the bar's height is measured into --op-bar-h, which the
-            // multiplier and the All bets panel keep clear of. Phones have their own rows.
-            const $bar = document.getElementById('op-panel');
-            const phoneBar = window.matchMedia('(max-width: 719px)');
-            function fitBar() {
-                const body = document.body;
-                body.classList.remove('bar-wrap');
-                if (!phoneBar.matches) {
-                    body.classList.add('bar-measure');
-                    const over = $bar.scrollWidth > $bar.clientWidth + 1;
-                    body.classList.remove('bar-measure');
-                    body.classList.toggle('bar-wrap', over);
-                }
-                barHeight();
+            const $panel = document.getElementById('op-panel');
+            const $strip = $panel.querySelector('.op-strip');
+            // The game's buttons join the dock, beside the way back to the lobby.
+            $panel.querySelector('.op-tools').append($tools);
+            $tools.classList.add('in-dock');
+            reserveRail();
+
+            // The dock in one band where it fits (body.dock-row), else its strip over the cards; the
+            // strip's words as they fit (the player's name goes first, then the lobby's word, its
+            // house staying: strip-tight, strip-tighter). Nothing in the dock changes width with the
+            // round, so this follows the screen, a second bet and the language, never the play. The
+            // dock's height goes into --op-bar-h, which the multiplier and the panels keep clear of.
+            const $name = document.getElementById('op-player');
+            const $who = $panel.querySelector('.op-who');
+            const STRIP = ['strip-tight', 'strip-tighter', 'strip-tightest', 'strip-wrap'];
+            const overflows = (el) => el.scrollWidth > el.clientWidth + 1;
+            // One band fits when its three parts stand apart, the cards at their full width: a
+            // squeezed flex row overlaps its parts rather than overflowing, so their edges are measured.
+            function rowFits() {
+                const cards = [...$panel.querySelectorAll('.op-slot')].filter((s) => !s.hidden).map((s) => s.getBoundingClientRect());
+                if (!cards.length || overflows($panel) || overflows($who)) return false;
+                const who = $who.getBoundingClientRect(), tools = $tools.getBoundingClientRect();
+                const left = Math.min(...cards.map((r) => r.left)), right = Math.max(...cards.map((r) => r.right));
+                return who.right <= left - 8 && right <= tools.left - 8 && cards.every((r) => r.width >= 360);
             }
-            function barHeight() {
-                // Two rows, or a phone's rows: the bar's real height (a one-line bar's is set in CSS).
-                if (document.body.classList.contains('bar-wrap') || phoneBar.matches) {
-                    document.body.style.setProperty('--op-bar-h', `${Math.ceil($bar.getBoundingClientRect().height)}px`);
-                } else {
-                    document.body.style.removeProperty('--op-bar-h');
+            function fitDock() {
+                const body = document.body;
+                body.classList.remove(...STRIP);
+                body.classList.add('dock-row');
+                if (window.innerWidth < 720 || !rowFits()) body.classList.remove('dock-row');
+                if (!body.classList.contains('dock-row')) {
+                    // The lobby and the player give way to the buttons, a step at a time, until they fit.
+                    for (const step of STRIP) {
+                        if (!overflows($who) && !(step === 'strip-tight' && overflows($name))) break;
+                        body.classList.add(step);
+                    }
                 }
+                dockHeight();
+            }
+            function dockHeight() {
+                document.body.style.setProperty('--op-bar-h', `${Math.ceil($panel.getBoundingClientRect().height)}px`);
             }
             let fitFrame = 0;
-            const scheduleFit = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitBar); };
+            const scheduleFit = () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitDock); };
             window.addEventListener('resize', scheduleFit);
-            new ResizeObserver(barHeight).observe($bar);
-            // A second bet or fullscreen changes the bar: measure again (only then: fitBar sets
+            new ResizeObserver(dockHeight).observe($panel);
+            // A second bet or fullscreen changes the dock: measure again (only then: fitDock sets
             // classes of its own on the body).
-            let barKey = '';
+            let dockKey = '';
             new MutationObserver(() => {
                 const key = ['two-bets', 'is-fullscreen'].map((c) => document.body.classList.contains(c)).join();
-                if (key !== barKey) { barKey = key; scheduleFit(); }
+                if (key !== dockKey) { dockKey = key; scheduleFit(); }
             }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
             document.addEventListener('fullscreenchange', scheduleFit);
             document.fonts?.ready.then(scheduleFit);
@@ -4017,26 +3761,12 @@
             // Orange's own host pages (/play, /lobby) drive the game from the same origin.
             const allowedParentOrigins = [...@json(array_values((array) config('embed.allowed_origins', []))), window.location.origin];
 
-            const $panel    = document.getElementById('op-panel');
-            const $player   = document.getElementById('op-player');
             const $balance  = document.getElementById('op-balance');
-            const $phaseChip = document.getElementById('op-phase');
             const $status   = document.getElementById('op-status');
-            const $last     = document.getElementById('op-last');
-            const $lastMult = document.getElementById('op-last-mult');
-            const $lastPay  = document.getElementById('op-last-payout');
             const $addSlot  = $panel.querySelector('.op-add-slot');
             const $removeSlot = $panel.querySelector('.op-remove-slot');
             const $home     = document.getElementById('home-btn');
             $panel.setAttribute('aria-hidden', 'false');
-
-            function showLast(kind, multiplier, payout) {
-                $last.classList.add('visible');
-                $last.classList.toggle('loss', kind === 'loss');
-                const m = Number(multiplier);
-                $lastMult.textContent = Number.isFinite(m) ? m.toFixed(2) + '×' : '—';
-                $lastPay.textContent = kind === 'win' ? '+' + money(payout) : __('lost');
-            }
 
             // Money is always shown with two decimals: "673.99000000" → "673.99",
             // "10" → "10.00". Wallets answer with 8-decimal precision; the extra
@@ -4047,6 +3777,11 @@
                 const m = /^(-?\d+)(?:\.(\d*))?$/.exec(s);
                 if (!m) return Number.isFinite(Number(s)) ? Number(s).toFixed(2) : s;
                 return `${m[1]}.${((m[2] || '') + '00').slice(0, 2)}`;
+            }
+            // The same, as the player reads it: thousands apart ("125000.5" → "125,000.50").
+            function show(value) {
+                const m = /^(-?)(\d+)(\.\d{2})$/.exec(money(value));
+                return m ? `${m[1]}${m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ',')}${m[3]}` : money(value);
             }
 
             // Spawn a "× 1.30   +10.30 EUR" toast over the stage that drifts
@@ -4062,17 +3797,10 @@
                 multSpan.textContent = `× ${m.toFixed(2)}`;
                 const amtSpan = document.createElement('div');
                 amtSpan.className = 'fly-win-amount';
-                amtSpan.textContent = `+${money(payout)}${opState.currency ? ' ' + opState.currency : ''}`;
+                amtSpan.textContent = `+${show(payout)}${unit()}`;
                 node.append(multSpan, amtSpan);
                 $stage.appendChild(node);
                 node.addEventListener('animationend', () => node.remove(), { once: true });
-            }
-
-            // The phase chip names the round's phase (its data-phase stays the phase itself).
-            const PHASES = { waiting: __('waiting'), betting: __('betting'), running: __('running'), crashed: __('crashed') };
-            function applyPhaseChip(phase) {
-                $phaseChip.dataset.phase = phase;
-                $phaseChip.textContent = Object.hasOwn(PHASES, phase) ? PHASES[phase] : phase;
             }
 
             // An error code from the page hosting the game (a bet or cash-out it couldn't make),
@@ -4108,12 +3836,13 @@
                 balance: null,             // the last balance the host gave, for auto bet's total
                 maxSlots: 1,               // 2 once the host takes two bets a round (player_info.bet_slots)
                 placing: [],               // slots whose place_bet awaits its result, in the order sent
+                multiplier: 1,             // the running round's, for what a bet is worth
             };
             const unit = () => (opState.currency ? ' ' + opState.currency : '');
 
             function setBalance(value) {
                 opState.balance = value === null || value === undefined || value === '' ? null : String(value);
-                $balance.textContent = money(value) + unit();
+                $balance.replaceChildren(show(value), ...(opState.currency ? [Object.assign(document.createElement('small'), { textContent: opState.currency })] : []));
             }
 
             // The player's bet limits (player_info.limits) as numbers, null for none. Until the
@@ -4131,6 +3860,7 @@
                     const v = parseFloat(slot.$stake.value);
                     if (Number.isFinite(v)) slot.$stake.value = clampStake(v).toFixed(2);
                 }
+                renderChips();
             }
             // Why a stake can't be bet, or null.
             function stakeProblem(value) {
@@ -4157,33 +3887,83 @@
                 return Math.min(Math.max(v, limits.min), top);
             }
 
-            // A bet slot: its own stake, auto cash-out, AUTO BET and bet. Slot 0 is the bar
-            // as it always was; slot 1 is the second bet.
+            // The quick amounts, from the player's limits: the 1-2-5 amounts from five minimum bets
+            // (and at least 1) up, four of them, none over the biggest stake allowed (when that cuts
+            // them short, the four biggest under it).
+            function chipAmounts() {
+                const top = clampStake(Infinity);
+                const allowed = [];
+                for (let e = -2; e <= 9; e++) {
+                    for (const n of [1, 2, 5]) {
+                        const v = Math.round(n * 10 ** e * 100) / 100;
+                        if (v >= limits.min && v <= top) allowed.push(v);
+                    }
+                }
+                const from = Math.max(1, limits.min * 5);
+                let first = allowed.findIndex((v) => v >= from);
+                if (first < 0) first = allowed.length;
+                first = Math.max(0, Math.min(first, allowed.length - 4));
+                return allowed.slice(first, first + 4);
+            }
+            const chipText = (v) => (v >= 1000 && v % 1000 === 0 ? `${v / 1000}k` : String(v));
+            function renderChips() {
+                const amounts = chipAmounts();
+                for (const slot of slots) {
+                    slot.$chips.forEach(($c, i) => {
+                        const v = amounts[i];
+                        $c.hidden = v === undefined;
+                        $c.dataset.value = v === undefined ? '' : String(v);
+                        $c.textContent = v === undefined ? '' : chipText(v);
+                        $c.setAttribute('aria-label', v === undefined ? '' : __('Bet :amount', { amount: money(String(v)) + unit() }));
+                    });
+                    renderStake(slot);
+                }
+            }
+            // The stake as it now is: the lit quick amount, and the amount on Place Bet.
+            function renderStake(slot) {
+                const v = Number(slot.$stake.value);
+                for (const $c of slot.$chips) $c.setAttribute('aria-pressed', String($c.dataset.value !== '' && Number($c.dataset.value) === v));
+                if (slot.$root.dataset.mode !== 'placed') slot.$betAmount.textContent = `${show(slot.$stake.value)}${unit()}`;
+            }
+
+            // A bet slot: its own stake, auto cash-out, auto bet and bet. Slot 0 is the first card;
+            // slot 1 is the second bet.
             function makeSlot(index) {
                 const $root = $panel.querySelector(`.op-slot[data-slot="${index}"]`);
                 const q = (selector) => $root.querySelector(selector);
                 return {
                     index,
                     $root,
+                    $tabs: [...$root.querySelectorAll('.op-tab')],
                     $stake: q('.op-stake'),
                     $currency: q('.op-cap-currency'),
+                    $chips: [...$root.querySelectorAll('.op-chip')],
                     $auto: q('.op-auto'),
                     $autoField: q('.op-field-auto'),
                     $switch: q('.op-switch'),
                     $bet: q('.op-bet-btn'),
+                    $betLabel: q('.op-bet-btn .op-act-label'),
+                    $betAmount: q('.op-bet-amount'),
+                    $betAux: q('.op-bet-aux'),
                     $co: q('.op-cashout-btn'),
-                    $coX: q('.op-cashout-x'),
+                    $coAmt: q('.op-cashout-amt'),
                     $coAuto: q('.op-cashout-auto'),
                     $cashed: q('.op-cashed'),
                     $autoBet: q('.op-autobet-btn'),
                     $autoCount: q('.op-autobet-count'),
+                    // What locks while the bet is in, waiting for the next round, or repeated by auto bet.
+                    $locks: [...$root.querySelectorAll('.op-pane input, .op-pane .op-step, .op-chip, .op-switch')],
+                    tab: 'bet',
+                    tabKey: `orange.embed.tab.${index}` + @json($storeSuffix),
                     betId: null,
                     betRoundUuid: null,
+                    betAmount: null,           // the stake of the bet in play
                     autoCashoutAt: null,       // threshold sent with the active bet
                     autoCashoutFired: false,   // local guard: already asked parent to cashout
                     cashingOut: false,         // a cashout is on its way to the parent
                     clicked: false,            // the player pressed Cash Out (else the cash-out was automatic)
                     won: null,                 // { betId } once the round's bet is cashed out, until the next betting
+                    queued: false,             // in for the next round: placed when its betting opens
                     autoOn: false,             // auto cash-out switched on, at the multiplier in $auto
                     autoLast: '',              // its multiplier while switched off, back when it's on again
                     autoBet: false,            // AUTO BET running: a bet on every betting_opened…
@@ -4204,10 +3984,21 @@
             function forgetBet(slot) {
                 slot.betId = null;
                 slot.betRoundUuid = null;
+                slot.betAmount = null;
                 slot.autoCashoutAt = null;
                 slot.autoCashoutFired = false;
                 slot.cashingOut = false;
                 slot.clicked = false;
+            }
+
+            // A card's tab: Bet or Auto, remembered.
+            function setTab(slot, tab, remember = true) {
+                slot.tab = tab === 'auto' ? 'auto' : 'bet';
+                slot.$root.dataset.tab = slot.tab;
+                for (const $t of slot.$tabs) $t.setAttribute('aria-selected', String($t.dataset.tab === slot.tab));
+                if (remember) {
+                    try { localStorage.setItem(slot.tabKey, slot.tab); } catch (_) {}
+                }
             }
 
             // AUTO BET places the slot's bet every round until autoDone reaches autoRounds. While
@@ -4223,7 +4014,7 @@
                     ? __('Auto bet: :done of :rounds bets placed. Click to stop.', { done: slot.autoDone, rounds: slot.autoRounds })
                     : __('Auto bet: place this bet for a number of rounds');
                 slot.$root.dataset.auto = String(on);
-                for (const $c of slot.$root.querySelectorAll('.op-field input, .op-field button')) $c.disabled = on;
+                updateButtons();
             }
             function saveAutoBet(slot) {
                 try {
@@ -4233,6 +4024,7 @@
             }
             function startAutoBet(slot, rounds, done = 0) {
                 slot.autoBet = true;
+                slot.queued = false; // auto bet places this round's bet itself
                 slot.autoRounds = rounds;
                 slot.autoDone = done;
                 renderAutoBet(slot);
@@ -4258,8 +4050,8 @@
             // field empty. The switch flips it; − / + or typing a multiplier turns it on.
             function renderAutoCashout(slot) {
                 slot.$autoField.dataset.on = String(slot.autoOn);
+                slot.$root.dataset.autoOn = String(slot.autoOn);
                 slot.$switch.setAttribute('aria-checked', String(slot.autoOn));
-                slot.$switch.querySelector('.op-cap-state').textContent = slot.autoOn ? __('On') : __('Off');
             }
             function setAutoCashout(slot, on) {
                 if (!on && slot.$auto.value) slot.autoLast = slot.$auto.value;
@@ -4269,22 +4061,22 @@
             }
 
             // The second bet opens and closes with + / −. It closes only without a bet
-            // in play, and closing it stops its AUTO BET.
+            // in play, and closing it stops its AUTO BET (and a bet waiting for the next round).
             function setTwo(open) {
                 if (!open && (slots[1].betId || opState.placing.includes(slots[1]))) return;
                 slots[1].$root.hidden = !open;
-                $addSlot.hidden = opState.maxSlots < 2;
-                // Open: + only holds its place, so the two rows line up.
-                $addSlot.classList.toggle('is-placeholder', open);
-                $addSlot.disabled = open;
-                $addSlot.setAttribute('aria-hidden', String(open));
+                $addSlot.hidden = opState.maxSlots < 2 || open;
                 document.body.classList.toggle('two-bets', open);
-                if (!open) stopAutoBet(slots[1]);
+                if (!open) {
+                    slots[1].queued = false;
+                    stopAutoBet(slots[1]);
+                }
                 if (open && !slots[1].autoBet) restoreAutoBet(slots[1]);
                 try { localStorage.setItem(SLOTS_KEY, open ? '2' : '1'); } catch (_) {}
                 updateButtons();
             }
 
+            // A moment's word at the top of the game: what went wrong, or what auto bet did.
             let statusTimer = 0;
             function setStatus(msg, kind = '') {
                 clearTimeout(statusTimer);
@@ -4299,27 +4091,56 @@
                 window.parent.postMessage(payload, target);
             }
 
+            // What the bet is worth at the multiplier: its stake times it, cut to the cent (as the
+            // payout is), and never over the max win.
+            function showWorth(slot) {
+                const stake = Number(slot.betAmount);
+                if (!Number.isFinite(stake) || stake <= 0) { slot.$coAmt.textContent = ''; return; }
+                let worth = Math.floor(stake * opState.multiplier * 100 + 1e-6) / 100;
+                if (limits.maxWin !== null) worth = Math.min(worth, limits.maxWin);
+                slot.$coAmt.textContent = `${show(worth.toFixed(2))}${unit()}`;
+            }
+
             function updateButtons() {
+                const betting = opState.phase === 'betting';
                 for (const slot of slots) {
                     const held = !!slot.betId && slot.betRoundUuid === opState.roundUuid;
-                    const canBet = opState.phase === 'betting' && !slot.betId && !opState.placing.includes(slot)
-                        && !!opState.parentOrigin && !slot.$root.hidden;
-                    const canCashout = opState.phase === 'running' && held;
-                    slot.$bet.disabled = !canBet;
-                    slot.$co.disabled = !canCashout || slot.cashingOut;
-                    // One action at a time: Place Bet → Bet placed (until the dive) → Cash Out while
-                    // diving (inputs hidden, the button blown up) → the cashed-out result.
+                    const placing = opState.placing.includes(slot);
+                    const connected = !!opState.parentOrigin && !slot.$root.hidden;
+                    // One action at a time, in one spot: Place Bet → Bet placed (until the round) →
+                    // Cash Out while it runs → the cashed-out result. Betting closed, Place Bet takes a
+                    // bet for the next round (queued: Cancel, until its betting opens).
                     const mode = slot.won && ['running', 'crashed'].includes(opState.phase) ? 'cashed'
                         : slot.betId && opState.phase === 'running' ? 'cashout'
                         : held && ['betting', 'waiting'].includes(opState.phase) ? 'placed'
+                        : slot.queued ? 'queued'
                         : 'place';
+                    const next = mode === 'place' && !betting;
                     slot.$root.dataset.mode = mode;
-                    slot.$bet.textContent = mode === 'placed' ? __('Bet placed') : __('Place Bet');
-                    slot.$coAuto.textContent = slot.autoCashoutAt ? __('auto at :x', { x: `${Number(slot.autoCashoutAt).toFixed(2)}×` }) : '';
+                    slot.$root.dataset.next = String(next);
+                    // Auto bet places every round's bet itself: nothing to take for the next round then.
+                    slot.$bet.disabled = !connected || placing || mode === 'placed' || (next && slot.autoBet);
+                    slot.$betLabel.textContent = mode === 'queued' ? __('Cancel') : mode === 'placed' ? __('Bet placed') : __('Place Bet');
+                    slot.$betAmount.textContent = `${show(mode === 'placed' && slot.betAmount ? slot.betAmount : slot.$stake.value)}${unit()}`;
+                    slot.$betAux.textContent = placing ? __('Placing…')
+                        : mode === 'queued' ? __('Waiting for next round')
+                        : next ? (slot.autoBet ? __('Auto bet on') : __('Next round'))
+                        : '';
+                    const canCashout = opState.phase === 'running' && held;
+                    slot.$co.disabled = !canCashout || slot.cashingOut;
                     slot.$co.classList.toggle('pulse', canCashout && !slot.cashingOut);
+                    slot.$coAuto.textContent = slot.cashingOut ? __('Cashing out…')
+                        : slot.autoCashoutAt ? __('auto at :x', { x: `${Number(slot.autoCashoutAt).toFixed(2)}×` })
+                        : '';
+                    if (mode === 'cashout') showWorth(slot);
+                    // The stake and auto cash-out hold still while the bet is in, waiting for the next
+                    // round, or repeated by auto bet.
+                    const locked = slot.autoBet || placing || ['placed', 'cashout', 'queued'].includes(mode);
+                    slot.$root.dataset.locked = String(locked);
+                    for (const $c of slot.$locks) $c.disabled = locked;
+                    renderStake(slot);
                 }
                 $removeSlot.disabled = !!(slots[1].betId || opState.placing.includes(slots[1]));
-                applyPhaseChip(opState.phase);
             }
 
             // One of the slot's bets was cashed out: by the player, its auto cash-out or its max
@@ -4330,13 +4151,9 @@
                 slot.won = { betId };
                 forgetBet(slot);
                 const m = Number(multiplier);
-                const x = Number.isFinite(m) ? `${m.toFixed(2)}×` : '';
                 slot.$cashed.querySelector('.op-cashed-label').textContent = auto ? __('Auto cashed out') : __('Cashed out');
-                slot.$cashed.querySelector('.op-cashed-x').textContent = x;
-                slot.$cashed.querySelector('.op-cashed-win').textContent = payout ? `+${money(payout)}` : '';
-                const won = { x, amount: money(payout) + unit() };
-                setStatus(tag(slot) + (auto ? __('auto cashed out @ :x · won :amount', won) : __('cashed out @ :x · won :amount', won)), 'ok');
-                showLast('win', multiplier, payout);
+                slot.$cashed.querySelector('.op-cashed-win').textContent = payout ? `+${show(payout)}${unit()}` : '';
+                slot.$cashed.querySelector('.op-cashed-x').textContent = Number.isFinite(m) ? `@ ${m.toFixed(2)}×` : '';
                 spawnFlyWin(multiplier, payout);
                 audio.sfx('win');
                 sheet.betsChanged();
@@ -4439,6 +4256,22 @@
             const slotOfBet = (betId) => (betId === undefined || betId === null ? undefined
                 : slots.find((s) => (s.betId !== null && String(s.betId) === String(betId)) || (s.won && String(s.won.betId) === String(betId))));
 
+            // Betting has opened: the bets waiting for it go in (auto bet's, and those taken for
+            // the next round). lastAutoBetRound de-dupes against the rare case where betting_opened
+            // arrives twice (e.g. reconnect).
+            function bettingOpened(roundUuid) {
+                for (const slot of slots) {
+                    if (slot.$root.hidden || slot.betId || !opState.parentOrigin) continue;
+                    if (slot.autoBet && slot.lastAutoBetRound !== roundUuid) {
+                        slot.lastAutoBetRound = roundUuid;
+                        triggerBet(slot);
+                    } else if (slot.queued) {
+                        slot.queued = false;
+                        triggerBet(slot);
+                    }
+                }
+            }
+
             // Mirror the in-page Echo state machine onto our buttons.
             window.addEventListener('message', (event) => {
                 if (!allowedParentOrigins.includes(event.origin)) return;
@@ -4452,26 +4285,27 @@
                 switch (type) {
                     case 'player_info': {
                         opState.playerId = payload.id;
-                        opState.currency = payload.currency;
+                        opState.currency = payload.currency || '';
                         // The player's name when the page knows one (Orange's host sends the id
                         // twice when it doesn't); the id stays in the tooltip.
-                        $player.textContent = payload.username && payload.username !== String(payload.id)
+                        const hasId = payload.id !== undefined && payload.id !== null && payload.id !== '';
+                        $name.textContent = payload.username && payload.username !== String(payload.id)
                             ? payload.username
-                            : `#${payload.id}`;
-                        $player.title = `#${payload.id}`;
+                            : hasId ? `#${payload.id}` : '';
+                        $name.title = hasId ? `#${payload.id}` : '';
                         setBalance(payload.balance);
-                        for (const slot of slots) slot.$currency.textContent = payload.currency || '';
+                        for (const slot of slots) slot.$currency.textContent = opState.currency;
                         // The limits the player's bets are played with, when the page knows them.
                         if (payload.limits) setLimits(payload.limits);
-                        rules.configure({ limits: payload.limits ?? null, currency: payload.currency || '', money });
+                        else renderChips();
+                        rules.configure({ limits: payload.limits ?? null, currency: opState.currency, money });
                         // Pages that answer bet_history say so (Orange's own host pages do).
                         if (payload.bet_history === true && !document.documentElement.classList.contains('has-bets')) {
                             sheet.enableBets({ request: () => postToParent({ type: 'bet_history', payload: {} }), money });
                             document.documentElement.classList.add('has-bets');
-                            fitHistory();
                         }
-                        // In a lobby, the menu's Home goes back to it (the lobby hides its own
-                        // bar for a game that says it has one: see embed_ready below).
+                        // In a lobby, the dock's Lobby button goes back to it (the lobby hides its
+                        // own bar for a game that says it has one: see embed_ready below).
                         if (payload.home === true) $home.hidden = false;
                         // Pages that take two bets a round say so (Orange's own host pages do).
                         if (Number(payload.bet_slots) >= 2 && opState.maxSlots < 2) {
@@ -4482,6 +4316,7 @@
                             setTwo(two);
                         }
                         updateButtons();
+                        scheduleFit();
                         break;
                     }
 
@@ -4498,25 +4333,24 @@
                         if (payload.success) {
                             slot.betId = payload.bet_id;
                             slot.betRoundUuid = payload.round_uuid;
+                            slot.betAmount = payload.amount ?? slot.betAmount;
                             slot.autoCashoutAt = payload.auto_cashout_at ?? slot.autoCashoutAt ?? null;
                             slot.autoCashoutFired = false;
                             slot.cashingOut = false;
-                            const placed = __('bet #:id placed @ :amount', { id: payload.bet_id, amount: money(payload.amount) });
                             if (slot.autoBet) {
                                 // Every bet placed while auto bet runs is one of its own.
                                 slot.autoDone += 1;
                                 if (slot.autoDone >= slot.autoRounds) {
+                                    const placed = __('bet #:id placed @ :amount', { id: payload.bet_id, amount: money(payload.amount) });
                                     stopAutoBet(slot, __('auto bet done (:rounds/:rounds) · :placed', { rounds: slot.autoRounds, placed }), 'ok');
                                 } else {
                                     renderAutoBet(slot);
                                     saveAutoBet(slot);
-                                    setStatus(tag(slot) + __('auto bet :done/:rounds · :placed', { done: slot.autoDone, rounds: slot.autoRounds, placed }), 'ok');
                                 }
-                            } else {
-                                setStatus(tag(slot) + placed, 'ok');
                             }
                         } else {
                             slot.autoCashoutAt = null;
+                            slot.betAmount = null;
                             // Stop auto bet on failure — otherwise an insufficient-balance
                             // error (or any structural reject) would loop every round
                             // and spam the operator with rejected calls.
@@ -4549,7 +4383,6 @@
                         }
                         if (payload.error === 'round_crashed') {
                             setStatus(tag(slot) + __('round crashed — bet #:id lost', { id: payload.bet_id }), 'err');
-                            showLast('loss', payload.error_message?.replace(/[^0-9.]/g, ''), null);
                             forgetBet(slot);
                         } else if (payload.error === 'already_in_flight') {
                             /* parent already cashing out — ignore the duplicate response */
@@ -4575,8 +4408,7 @@
                         if (!slot) break;
                         slot.autoCashoutFired = true;
                         slot.cashingOut = true;
-                        setStatus(tag(slot) + __('auto-cashout @ :x…', { x: `${Number(payload.multiplier).toFixed(2)}×` }), 'ok');
-                        slot.$co.disabled = true;
+                        updateButtons();
                         break;
                     }
 
@@ -4590,6 +4422,7 @@
                             if (payload.phase === 'betting') slot.won = null;
                         }
                         updateButtons();
+                        if (payload.phase === 'betting') bettingOpened(payload.round_uuid);
                         break;
                 }
             });
@@ -4607,28 +4440,19 @@
                         slot.won = null; // the last round's result gives way to the new bet
                     }
                     updateButtons();
-
-                    // AUTO BET: each armed slot without a bet for this round fires one.
-                    // lastAutoBetRound de-dupes against the rare case where
-                    // betting_opened arrives twice (e.g. reconnect).
-                    for (const slot of slots) {
-                        if (
-                            slot.autoBet &&
-                            !slot.$root.hidden &&
-                            !slot.betId &&
-                            opState.parentOrigin &&
-                            slot.lastAutoBetRound !== e.round_uuid
-                        ) {
-                            slot.lastAutoBetRound = e.round_uuid;
-                            triggerBet(slot);
-                        }
-                    }
+                    bettingOpened(e.round_uuid);
                 })
-                .listen('.round.started',   () => { opState.phase = 'running'; opState.placing = []; updateButtons(); })
+                .listen('.round.started', () => {
+                    opState.phase = 'running';
+                    opState.multiplier = 1;
+                    opState.placing = [];
+                    updateButtons();
+                })
                 .listen('.round.tick', (e) => {
                     const m = Number(e.multiplier);
+                    if (Number.isFinite(m)) opState.multiplier = m;
                     for (const slot of slots) {
-                        if (Number.isFinite(m)) slot.$coX.textContent = '@ ' + m.toFixed(2) + '×';
+                        if (slot.$root.dataset.mode === 'cashout') showWorth(slot);
 
                         // Local auto-cashout safety net: if the parent is slow, the
                         // iframe also fires once when the threshold is crossed. The
@@ -4644,9 +4468,8 @@
                         ) {
                             slot.autoCashoutFired = true;
                             slot.cashingOut = true;
-                            setStatus(tag(slot) + __('auto-cashout @ :x…', { x: `${m.toFixed(2)}×` }), 'ok');
-                            slot.$co.disabled = true;
                             postToParent({ type: 'cashout', payload: { bet_id: slot.betId } });
+                            updateButtons();
                         }
                     }
                 })
@@ -4660,15 +4483,11 @@
                 })
                 .listen('.round.crashed', () => {
                     opState.phase = 'crashed';
-                    for (const slot of slots) slot.$coX.textContent = '—';
                     updateButtons();
                 })
                 .listen('.round.settled', () => {
                     opState.phase = 'waiting';
-                    for (const slot of slots) {
-                        forgetBet(slot);
-                        slot.$coX.textContent = '—';
-                    }
+                    for (const slot of slots) forgetBet(slot);
                     updateButtons();
                 });
 
@@ -4685,9 +4504,8 @@
                 const autoAt = slot.autoOn ? Number(slot.$auto.value) : null;
                 slot.autoCashoutAt = Number.isFinite(autoAt) && autoAt > 1 ? autoAt : null;
                 slot.autoCashoutFired = false;
-                slot.$bet.disabled = true;
+                slot.betAmount = money(slot.$stake.value);
                 opState.placing.push(slot);
-                setStatus(tag(slot) + (slot.autoBet ? __('auto bet :done/:rounds · placing…', { done: slot.autoDone + 1, rounds: slot.autoRounds }) : __('placing bet…')));
                 const payload = {
                     amount: money(slot.$stake.value),
                     auto_cashout_at: slot.autoCashoutAt,
@@ -4701,6 +4519,11 @@
 
             for (const slot of slots) {
                 const { $stake, $auto } = slot;
+
+                for (const $t of slot.$tabs) $t.addEventListener('click', () => setTab(slot, $t.dataset.tab));
+                let savedTab = null;
+                try { savedTab = localStorage.getItem(slot.tabKey); } catch (_) {}
+                setTab(slot, savedTab ?? 'bet', false);
 
                 // Stake stepper — − / + move to the previous / next multiple of 5 (12 → 15 →
                 // 20, 12 → 10 → 5); − stops at 5 (and leaves a typed stake under 5 as it is).
@@ -4717,6 +4540,7 @@
                 $stake.addEventListener('input', () => {
                     const cut = $stake.value.replace(/^(\d*\.\d{2})\d+$/, '$1');
                     if (cut !== $stake.value) $stake.value = cut;
+                    renderStake(slot);
                 });
                 $stake.addEventListener('change', () => {
                     const v = parseFloat($stake.value);
@@ -4724,9 +4548,19 @@
                     const allowed = clampStake(v);
                     if (allowed !== v) setStatus(tag(slot) + stakeProblem(v), 'err');
                     $stake.value = allowed.toFixed(2);
+                    renderStake(slot);
                 });
                 slot.$root.querySelector('.op-stake-down').addEventListener('click', () => stepStake(-1));
                 slot.$root.querySelector('.op-stake-up').addEventListener('click', () => stepStake(+1));
+                // A quick amount sets the stake.
+                for (const $c of slot.$chips) {
+                    $c.addEventListener('click', () => {
+                        const v = Number($c.dataset.value);
+                        if (!Number.isFinite(v) || v <= 0) return;
+                        $stake.value = clampStake(v).toFixed(2);
+                        $stake.dispatchEvent(new Event('input', { bubbles: true }));
+                    });
+                }
 
                 // Auto cash-out stepper — 0.10× per click. From off, the first click
                 // turns it on at its last multiplier, or 1.50× (a sensible default);
@@ -4756,7 +4590,26 @@
                     if (Number.isFinite(v)) $auto.value = Math.max(1.01, v).toFixed(2);
                 });
 
-                slot.$bet.addEventListener('click', () => triggerBet(slot));
+                // Place Bet: betting open, the bet goes in; closed, it is taken for the next round
+                // (nothing is sent until that round's betting opens) and the same spot cancels it.
+                slot.$bet.addEventListener('click', () => {
+                    if (slot.queued) {
+                        slot.queued = false;
+                        updateButtons();
+                        return;
+                    }
+                    if (opState.phase === 'betting') {
+                        triggerBet(slot);
+                        return;
+                    }
+                    const problem = stakeProblem(slot.$stake.value);
+                    if (problem) {
+                        setStatus(tag(slot) + problem, 'err');
+                        return;
+                    }
+                    slot.queued = true;
+                    updateButtons();
+                });
 
                 // AUTO BET: off, it asks for how many rounds (and shows the total); on, it stops.
                 slot.$autoBet.addEventListener('click', () => {
@@ -4768,8 +4621,6 @@
                     if (!slot.betId || !opState.parentOrigin) return;
                     slot.cashingOut = true;
                     slot.clicked = true;
-                    slot.$co.disabled = true;
-                    setStatus(tag(slot) + __('cashing out…'));
                     postToParent({
                         type: 'cashout',
                         payload: { bet_id: slot.betId },
@@ -4778,9 +4629,11 @@
                 });
 
             }
+            renderChips();
             // Restore the first bet's AUTO BET; the second's is restored when that bet
             // opens (setTwo).
             restoreAutoBet(slots[0]);
+            updateButtons();
 
             $home.addEventListener('click', () => postToParent({ type: 'back_to_lobby', payload: {} }));
 
@@ -4791,8 +4644,8 @@
             // Announce readiness so the parent can replay player_info / round_state.
             // We don't know the parent origin yet, so use '*' for this one beacon;
             // the parent must still verify *our* origin on its side.
-            // home: the game has its own way back to a lobby (the menu's Home), so a lobby
-            // hosting it can drop its bar.
+            // home: the game has its own way back to a lobby (the dock's Lobby button), so a
+            // lobby hosting it can drop its bar.
             if (window.parent) {
                 window.parent.postMessage({ type: 'embed_ready', payload: { home: true } }, '*');
             }

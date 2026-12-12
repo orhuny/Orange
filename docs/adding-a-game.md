@@ -114,7 +114,7 @@ outcome, and how relay operators answer `place_bet` for it.
 
 A second crash game with its own look, like Lucky Duck next to Orange Crash, is **not** a new
 game type: it is a crash game (`type=crash`) with its own code, rounds and limits, played in its
-own **scene**. The engine, the maths, the bet bar, the menu, history, All bets, rules and the
+own **scene**. The engine, the maths, the bet bar and its buttons, history, All bets, rules and the
 audio engine are shared; a scene brings the art, the motion, the words and the sounds.
 
 ## How a game picks its scene
@@ -133,7 +133,8 @@ audio engine are shared; a scene brings the art, the motion, the words and the s
 
 | Key | What |
 |---|---|
-| `themes` | its skins, each a label and the colour tokens (see the dive's for the keys); the first is the default, and with one skin the menu shows no picker |
+| `themes` | its skins, each a label and the colour tokens (see the dive's for the keys); the first is the default, and with one skin the bar shows no skin button |
+| `logo` | optional: the game's logo, shown over the scene between rounds, above the countdown. Without one, the game's name in letters; the skins may letter it (`--rt-font`, `--rt-fill`, `--rt-stroke`, `--rt-depth`), and the scene may lift it clear of its characters (`--rt-lift`) |
 | `titlePrefix` | put before the game's name in the `<title>` |
 | `packs` | skin → sound pack (`window.OrangeSound.<pack>`, from `js/orange/sound-<pack>.js`) |
 | `text` | the round's words: `round`, `rise`, `lose` (the rules), `bettingIn`, `liftOff`, `running`, `crashed`, `nextIn`, `awaiting`, `banner` |

@@ -6,7 +6,7 @@
 
 return (static function (): array {
     // Colour skins. Each entry becomes a `:root[data-theme=…]` token block in
-    // the page's <style> and a row in the top-right theme picker. The first
+    // the page's <style> and a stop on the skin button (bottom bar). The first
     // entry is the default. Water column runs shallow → mid → depth1 →
     // depth2 → abyss; hud* drive every accent/glow; panel tints the HUD
     // chrome; text/muted are body copy.
@@ -70,6 +70,9 @@ return (static function (): array {
     return [
         // The page's <title> is this, then the game's name.
         'titlePrefix' => 'Deep Dive — ',
+        // No logo art yet (docs/art/deep-dive-prompts.md, "The logo"): between rounds the page shows
+        // the game's name in letters, styled per skin (styles-skins).
+        'logo' => null,
         'themes' => $themes,
         // Each skin's sound pack (js/orange/sound-*.js, loaded by sounds.blade.php); other
         // skins play the built-in underwater set.
