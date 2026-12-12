@@ -493,6 +493,24 @@
          * nearest one passing, which snaps its chain and lunges at the hull; with none near, one
          * darts in from a side (any but below, where the bet bar is).
          */
+        // The blast's and the torn hull's flipbooks are big pictures (12 and 18 MB decoded): left
+        // to the crash, decoding them held up the explosion's first frames on a slow kiosk. They
+        // are decoded ahead instead, while the page is quiet: once it has loaded, when the skin
+        // changes and before each round (a decoded picture can be let go in between).
+        const flipbooks = new Map(); // url → its Image, kept so its decoded picture is shared
+        function decodeFlipbooks() {
+            for (const $el of document.querySelectorAll('.mine-blast span, .sub-boom span')) {
+                if (getComputedStyle($el.parentElement).display === 'none') continue; // not in this skin
+                const url = /url\("?([^")]+)"?\)/.exec(getComputedStyle($el).backgroundImage)?.[1];
+                if (!url) continue;
+                if (!flipbooks.has(url)) { const img = new Image(); img.src = url; flipbooks.set(url, img); }
+                flipbooks.get(url).decode().catch(() => {});
+            }
+        }
+        const whenQuiet = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 500));
+        whenQuiet(decodeFlipbooks);
+        new MutationObserver(() => whenQuiet(decodeFlipbooks)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
         function strike() {
             if (getComputedStyle($strike).display === 'none') return; // a skin without mines
             $sub.style.top = getComputedStyle($sub).top;
@@ -579,6 +597,7 @@
             },
             reset() {
                 resetMines();
+                whenQuiet(decodeFlipbooks);
                 setScenery(1); // glides back up to the surface
                 setDepth(1);
                 say($pressVal, '0');

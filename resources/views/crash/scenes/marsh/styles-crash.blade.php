@@ -5,12 +5,13 @@
         :root[data-theme="luckyduck"] .crashed .crash-flash { animation: crash-flash-soft 0.4s ease-out var(--boom-at) forwards; }
         :root[data-theme="luckyduck"] .shockwave,
         :root[data-theme="luckyduck"] .crash-debris { left: var(--hero-x, 50%); top: var(--hero-y, 40%); }
-        :root[data-theme="luckyduck"] .shockwave { border-color: #fff7d6; box-shadow: 0 0 30px #fde68a, inset 0 0 30px #fde68a; }
+        /* The ring: cream with a golden glow, about 540px across at its widest (crash.blade.php .shockwave). */
+        :root[data-theme="luckyduck"] .shockwave { --ring: 255, 247, 214; --ring-glow: 253, 230, 138; }
         :root[data-theme="luckyduck"] .crashed .shockwave { animation: marsh-ring 0.8s cubic-bezier(0.2, 0.8, 0.4, 1) var(--boom-at) forwards; }
         @keyframes marsh-ring {
-            0%   { transform: translate(-50%, -50%) scale(0); opacity: 0; border-width: 6px; }
+            0%   { transform: translate(-50%, -50%) scale(0); opacity: 0; }
             10%  { opacity: 0.9; }
-            100% { transform: translate(-50%, -50%) scale(9); opacity: 0; border-width: 1px; }
+            100% { transform: translate(-50%, -50%) scale(4.6); opacity: 0; }
         }
         /* The debris is feathers: they burst out, then drift down. */
         :root[data-theme="luckyduck"] .frag {

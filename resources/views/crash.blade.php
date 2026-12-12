@@ -353,10 +353,13 @@
             text-shadow: 0 0 70px rgba(239,68,68,0.85);
             animation: pulse 0.6s ease-in-out infinite;
         }
+        /* No transition into it: easing the glow (from critical's, the same red) would repaint the
+           figure and its blur every frame for half a second, at the crash's busiest moment. */
         .crashed .multiplier {
             color: var(--warn) !important;
             background: none !important; -webkit-background-clip: initial; background-clip: initial;
             text-shadow: 0 0 60px var(--warn);
+            transition: none;
             animation: shatter 0.6s forwards;
         }
         @keyframes pulse { 50% { transform: scale(1.04); } }
@@ -1579,26 +1582,31 @@
             100% { opacity: 0; }
         }
 
-        /* (2) Expanding shockwave ring */
+        /* (2) Expanding shockwave ring: a bright band with a soft glow either side and a faint
+           core, all one gradient (--ring the band's colour, --ring-glow the glow's). It grows by
+           transform and fades by opacity only, so the compositor plays it from one raster: a
+           border-width or box-shadow keyframe would repaint the ring and its blurs, at up to
+           45x, every frame (a slow kiosk's GPU dropped to 20 fps for it). The band (74% of the
+           radius) ends about 2700px across, as the old 60px ring at 45x did. */
         .shockwave {
+            --ring: 255, 255, 255; --ring-glow: 255, 255, 255;
             position: absolute; left: 50%; top: 50%;
-            width: 60px; height: 60px;
+            width: 160px; height: 160px;
             border-radius: 50%;
-            border: 4px solid white;
-            background: radial-gradient(circle, rgba(255,255,255,0.55) 0%, transparent 65%);
+            background: radial-gradient(closest-side, rgba(var(--ring-glow), 0.45), rgba(var(--ring-glow), 0.12) 40%, rgba(var(--ring-glow), 0.3) 62%,
+                                        rgba(var(--ring), 1) 71%, rgba(var(--ring), 1) 76%, rgba(var(--ring-glow), 0.35) 85%, rgba(var(--ring-glow), 0));
             transform: translate(-50%, -50%) scale(0);
             opacity: 0;
             pointer-events: none;
             z-index: 49;
-            box-shadow: 0 0 60px white, inset 0 0 60px white;
         }
         .crashed .shockwave {
             animation: shockwave 1.1s cubic-bezier(0.2, 0.8, 0.4, 1) var(--boom-at) forwards;
         }
         @keyframes shockwave {
-            0%   { transform: translate(-50%, -50%) scale(0); opacity: 0; border-width: 6px; }
+            0%   { transform: translate(-50%, -50%) scale(0); opacity: 0; }
             10%  { opacity: 1; }
-            100% { transform: translate(-50%, -50%) scale(45); opacity: 0; border-width: 1px; }
+            100% { transform: translate(-50%, -50%) scale(23); opacity: 0; }
         }
 
         /* (3) Debris — 24 fragments shooting outward */
