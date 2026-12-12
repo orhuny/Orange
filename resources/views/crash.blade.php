@@ -656,7 +656,7 @@
         .lb-win { color: var(--good); font-weight: 700; }
         .lb-note { padding: 14px 8px; text-align: center; font-size: 11px; color: var(--text-muted); }
 
-        /* Where the panel isn't docked: the round's bets as circles down the right edge,
+        /* Whenever the panel isn't open: the round's bets as circles down the right edge,
            below the buttons and above the multiplier row. A circle that cashes out steps
            inward as its multiplier grows in beside it; those that didn't grey out at the
            crash. --y is each circle's place, so a reorder glides. */
@@ -3034,9 +3034,10 @@
                 $rows.replaceChildren(...children);
             }
 
-            // Where the panel isn't docked: the current round's bets as circles down the
-            // right edge (the player's own first, then the biggest stakes; as many as fit,
-            // then "+N"). One that cashes out steps inward, its multiplier beside it.
+            // Whenever the panel isn't open (phones; on wide screens once it's closed): the
+            // current round's bets as circles down the right edge (the player's own first, then
+            // the biggest stakes; as many as fit, then "+N"). One that cashes out steps inward,
+            // its multiplier beside it.
             const $mini = document.getElementById('lb-mini');
             const $miniMore = document.getElementById('lb-mini-more');
             const DOT = 28;
@@ -3044,7 +3045,7 @@
             const DOT_SLOTS = 9; // at most 8 circles and "+N": a light touch, the panel has the rest
             const dots = new Map(); // bet id → its circle
             function renderMini() {
-                const shownMini = !docked.matches && $panel.hidden;
+                const shownMini = $panel.hidden;
                 $mini.hidden = !shownMini;
                 if (!shownMini) return;
                 const r = current ? round(current) : null;
