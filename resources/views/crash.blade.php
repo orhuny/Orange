@@ -1613,7 +1613,8 @@
             body.embedded .op-id .op-name                  { font-size: 15px; }
             body.embedded .op-id .op-balance               { font-size: 14px; }
             body.embedded .op-sep                          { height: 26px; }
-            body.embedded .op-phase                        { font-size: 10px; padding: 3px 9px; }
+            /* As wide as its longest word (RUNNING), so the bets after it don't move as the phase changes. */
+            body.embedded .op-phase                        { font-size: 10px; padding: 3px 9px; min-width: 10.5em; justify-content: center; }
             body.embedded .op-input                        { font-size: 14px; padding: 6px 10px; }
             body.embedded .op-input[data-kind="stake"]     { width: 84px; }
             body.embedded .op-input[data-kind="auto"]      { width: 72px; }
@@ -1623,11 +1624,20 @@
             /* One line: steppers, AUTO BET, Place Bet / Cash Out all 40px; + centred on it. */
             body.embedded .op-stepper,
             body.embedded .op-autobet-btn                  { height: 40px; }
+            /* Place Bet, Cash Out and the cashed-out result share one spot of a fixed width:
+               their texts (the live multiplier, a last win) never size it, so the buttons and
+               the − / + beside them hold still through the round and two bets line up. */
+            body.embedded .op-action                       { flex: none; width: 220px; }
             body.embedded .op-cashout-btn,
-            body.embedded .op-action .op-bet-btn           { font-size: 14px; height: 40px; min-width: 180px; }
-            body.embedded .op-cashout-btn .op-cashout-x    { font-size: 12px; }
+            body.embedded .op-action .op-bet-btn           { font-size: 14px; height: 40px; min-width: 0; padding: 0 10px; }
+            body.embedded .op-cashout-btn                  { padding: 0 6px; }
+            /* Room for a live multiplier of 10000.00× beside CASH OUT. */
+            body.embedded .op-cashout-btn .op-cashout-x    { font-size: 12px; letter-spacing: 0.04em; }
             body.embedded .op-cashout-auto                 { font-size: 9.5px; }
-            body.embedded .op-cashed                       { font-size: 12px; height: 40px; }
+            /* The result in two lines, so the longest fits: what happened over the multiplier and the win. */
+            body.embedded .op-cashed                       { font-size: 12px; height: 40px; min-width: 0; padding: 0 10px;
+                                                             flex-wrap: wrap; align-content: center; gap: 1px 8px; line-height: 1.1; }
+            body.embedded .op-cashed-label                 { flex: 0 0 100%; text-align: center; font-size: 9px; }
             body.embedded .op-cap                          { font-size: 9px; }
             body.embedded .op-status                       { font-size: 11px; max-width: 260px; }
             body.embedded .op-last                         { padding: 5px 12px; }
@@ -1635,6 +1645,12 @@
             body.embedded .op-last-payout                  { font-size: 14px; }
             body.embedded .op-slot-toggle                  { width: 36px; height: 36px; font-size: 18px; margin-bottom: 2px; }
             body.embedded.two-bets                         { --op-bar-h: 124px; }
+        }
+        /* Just wider than a phone, the bets' row is only just wide enough: AUTO BET at the
+           phones' fixed width and the steppers' − / + a little narrower. */
+        @media (min-width: 720px) and (max-width: 799px) {
+            body.embedded .op-autobet-btn                  { width: 98px; min-width: 0; padding: 0 6px; font-size: 11px; letter-spacing: 0.1em; justify-content: center; }
+            body.embedded .op-step                         { padding: 0 10px; }
         }
 
         /* Too narrow for the bar in one line (a tablet, a portrait kiosk, a screen scaled up):
