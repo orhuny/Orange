@@ -40,7 +40,7 @@
             .layout-classic .ante-desc:not(:last-child) { display: none; }
             .layout-classic .side > .feature { padding-block: 4px; }
             .layout-classic .buy { min-height: 38px; }
-            .layout-classic .bar { row-gap: 2px; padding-top: 2px; }
+            .layout-classic .bar { row-gap: 2px; padding-top: calc(2px + var(--who-room)); } /* and the player's name's room (slot.blade.php .who) */
             .layout-classic .bar { --btn: clamp(32px, 9.4vw, 40px); }
             .layout-classic .tool svg { width: 16px; height: 16px; }
             .layout-classic .winm { padding-block: 3px 4px; }

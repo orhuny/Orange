@@ -373,6 +373,16 @@
         .bar .meter { min-height: var(--mh); align-content: center; }
         .tools, .winm, .bal, .bet > * { translate: 0 calc(var(--spin) * var(--reach) / -2); }
         .bal { grid-area: bal; justify-self: start; width: var(--balw); min-width: 0; }
+        /* The player (the casino's name for them, else #id) just above the balance: out of the
+           bar's flow, so nothing in the bar moves for it, and never wider than the balance. */
+        .bar { --who-room: 20px; } /* its height and gap: the room upright bars keep for it */
+        .bal .who { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; margin-bottom: 3px; z-index: 1; max-width: 100%;
+                    display: flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 999px;
+                    background: rgba(12, 5, 0, .72); border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+                    color: #fff; font: 700 10px/1.25 var(--num); letter-spacing: .02em; white-space: nowrap; pointer-events: none; }
+        .bal .who[hidden] { display: none; }
+        .bal .who svg { flex: none; width: 11px; height: 11px; color: var(--gold); }
+        .bal .who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: inherit; }
         .bet { display: contents; }
         .bet .meter { grid-area: betm; justify-self: end; width: var(--betw); min-width: 0; }
         #bet-minus { grid-area: minus; } #bet-plus { grid-area: plus; }
@@ -695,6 +705,8 @@
             .bar { grid-template-columns: 1fr auto auto auto auto auto auto;
                    grid-template-areas: "win bal minus spin plus betm tools"; }
             .bar .tools { margin-left: var(--g); }
+            /* The side panels sit right on the bar here: the player's name goes under the balance. */
+            .bal .who { top: 100%; bottom: auto; margin: 3px 0 0; }
         }
 
         @media (orientation: portrait) {
@@ -747,13 +759,14 @@
             .frame-art { display: block; }
             /* Upright, the bar is symmetric about the spin button: either side a figure over three
                round buttons (BALANCE over − BET +, WIN over autoplay · turbo · sound), both sides the
-               same width; the history, the rules and the lobby in a row of their own under it.
+               same width; the history, the rules and the lobby in a row of their own under it. The
+               top padding is the player's name's room, over the balance (.bal .who).
                Each side's buttons sit at its ends and the bet keeps one width, so no button moves
                as a figure changes (fitMeters shrinks a long one). */
             .bar { --btn: clamp(34px, 10vw, 44px); --grp: min(100%, 184px);
                    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools" "util util util";
                    row-gap: 6px; column-gap: 8px; width: calc(100% + 16px); max-width: 560px; margin-inline: max(-8px, calc((100% - 560px) / 2));
-                   padding: 6px 4px max(16px, env(safe-area-inset-bottom)); }
+                   padding: calc(6px + var(--who-room)) 4px max(16px, env(safe-area-inset-bottom)); }
             .spin { margin-top: 0; justify-self: center; }
             .bal, .winm { justify-self: center; width: var(--grp); text-align: center; }
             .tools { display: contents; }
@@ -958,7 +971,7 @@
     </section>
 
     <footer class="bar">
-        <div class="meter bal"><small>{{ __('BALANCE') }}</small><span><span id="balance">—</span> <span data-currency></span></span></div>
+        <div class="meter bal"><div class="who" id="player" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><b id="player-name"></b></div><small>{{ __('BALANCE') }}</small><span><span id="balance">—</span> <span data-currency></span></span></div>
         <div class="bet">
             <button id="bet-minus" class="round" aria-label="{{ __('Lower bet') }}">−</button>
             <button id="bet-pick" type="button" class="meter bet-pick" aria-haspopup="dialog" aria-expanded="false" aria-controls="bet-list"

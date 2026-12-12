@@ -1934,6 +1934,17 @@ export function startSlot(cfg) {
         }
     }
 
+    // The player on the balance: the casino's name for them, as the crash games show it, else
+    // their id (Orange's host sends the id as the name when the casino gave none).
+    function showPlayer({ id, username } = {}) {
+        const $who = $('player');
+        if (!$who) return;
+        const hasId = id !== undefined && id !== null && id !== '';
+        const name = username && String(username) !== String(id) ? String(username) : hasId ? `#${id}` : '';
+        $('player-name').textContent = name;
+        $who.hidden = !name;
+    }
+
     // ---- Wiring ---------------------------------------------------------------------------------
 
     const bridge = createGameBridge({
@@ -1947,6 +1958,7 @@ export function startSlot(cfg) {
                 if (!state.steps.includes(state.bet)) state.bet = state.steps[0];
                 $('history-btn').hidden = payload.bet_history !== true;
                 $('home-btn').hidden = payload.home !== true;
+                showPlayer(payload);
                 $('status').hidden = true;
                 balance();
                 controls();

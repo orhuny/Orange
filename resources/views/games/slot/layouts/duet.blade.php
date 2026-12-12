@@ -209,7 +209,8 @@
             .hostess-peek .hostess-fig { left: 50%; bottom: calc(100% - 100% / .5); height: calc(100% / .5 * var(--k, 1)); }
             .layout-duet .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools" "util util util";
                                 column-gap: 8px; /* as slot.blade.php's portrait .bar: symmetric about the spin button */
-                                padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
+                                padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */
+                                padding-top: var(--who-room); /* the player's name's room, over the balance (slot.blade.php .who) */ }
             .layout-duet .bar .meter { display: grid; gap: 2px; text-align: center; }
             /* Symmetric, as slot.blade.php's upright bar: each figure centred over its side; its
                spin button and its ends as the other slots' upright (not the landscape ones). */

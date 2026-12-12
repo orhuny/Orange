@@ -235,7 +235,8 @@
                                                    translate: none; transform-origin: 60% 100%; }
             .layout-throne .bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "bal spin win" "bet spin tools" "util util util";
                                   column-gap: 8px; /* as slot.blade.php's portrait .bar: symmetric about the spin button */
-                                  padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */ }
+                                  padding-bottom: max(16px, env(safe-area-inset-bottom)); /* as slot.blade.php's portrait .bar */
+                                  padding-top: var(--who-room); /* the player's name's room, over the balance (slot.blade.php .who) */ }
             .layout-throne .bar .meter { display: grid; gap: 2px; text-align: center; }
             /* Symmetric, as slot.blade.php's upright bar: each figure centred over its side. */
             .layout-throne .bal, .layout-throne .winm { justify-self: center; width: var(--grp); max-width: none; justify-items: center; text-align: center; }
@@ -253,7 +254,7 @@
             .layout-throne .ante-desc { display: none; }
             .layout-throne .side > .feature { padding-block: 4px; }
             /* A tighter bar: smaller tools, less space between its rows. */
-            .layout-throne .bar { row-gap: 2px; padding-top: 2px; }
+            .layout-throne .bar { row-gap: 2px; padding-top: calc(2px + var(--who-room)); } /* and the player's name's room (slot.blade.php .who) */
             .layout-throne .bar { --btn: clamp(32px, 9.4vw, 40px); }
             .layout-throne .tool svg { width: 16px; height: 16px; }
             .layout-throne .winm #win { font-size: 19px; }
