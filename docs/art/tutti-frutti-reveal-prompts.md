@@ -2,10 +2,7 @@
 
 Audience: whoever generates the art for Tutti Frutti. Each prompt is complete once you paste in the girl's lines from the table.
 
-**Status (2026-12-12): delivered and in the game.** All 10 are in `round3/`. Redo before launch:
-- **Celeste:** her chest came out as a blurred smear, in a skin tone that doesn't match her arms, with a scrap of pink dress left at her armpit.
-- **Jade (better):** her stars are small, and her chest is waxy and has no detail next to the rest of her.
-A replaced file goes live with `python -I scripts/art/process-tutti-frutti.py --only-girls` (about 5 minutes).
+**Status (2026-12-15): all 10 delivered, checked and in the game.** Celeste's and Jade's first takes were redone by inpainting their torsos again (Celeste's was a blurred smear, Jade's had small stars and a waxy chest). A replaced file goes live with `python -I scripts/art/process-tutti-frutti.py --only-girls` (about 5 minutes).
 
 ## The feature
 
