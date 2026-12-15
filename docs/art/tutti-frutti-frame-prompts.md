@@ -15,7 +15,10 @@ The game plays these clips exactly like video clips. Its side is already built.
 
 **Start small.** Make Bella's and Marina's idle drawings first (`bella-idle-1` to `-4`, `marina-idle-1` to `-4`) and deliver them. I build the combiner on them and show you the result before you make the rest.
 
-**Status (2026-12-15):** all 10 girls' idle drawings are in, and every girl's idle clip plays in the game. Each drawing was edited in place: nothing but the named part changed. Bella's and Marina's first smiles were barely visible, so idle-3 and idle-4 ask for a clearer change, and their idle-3 was redone with it. Next: win and kiss for every girl.
+**Status (2026-12-15):**
+- All 10 girls' idle drawings are in, and every girl's idle clip plays in the game. Each drawing was edited in place: nothing but the named part changed. Bella's and Marina's first smiles were barely visible, so idle-3 and idle-4 ask for a clearer change, and their idle-3 was redone with it.
+- **Her gestures** are built: now and then, between her idle loops, she does one. The first, the breeze (she closes her eyes in the sea breeze), uses the idle drawings and plays for every girl. The others wait for their drawings (idle-5 to idle-15, [below](#her-gestures--girl-idle-5-to--15)).
+- Next: the gesture drawings, then win and kiss for every girl.
 
 **Order after that:** the idle drawings of the other 8 girls, then win and kiss for every girl (the poses players see most), then dance and party, then tease and waiting. The 18+ reveal stays a still: mainstream tools refuse it.
 
@@ -151,11 +154,64 @@ These come from round 1, so some differ from the main tables. Use these lines in
 
 That is 23 drawings a girl, 230 in all. Idle is 4 a girl, 40 in all.
 
+### Her gestures · `{girl}-idle-5` to `-15`
+
+More drawings of her **idle** picture (`video-in/{girl}-idle.png`, the same picture as idle-1 to -4), for her gestures. Now and then, between her idle loops, she does one of them, each a short clip of its own: she winks, blows an air kiss, giggles, glances at the reels, bites her lip, sips her drink, or dances a little on the spot. A gesture appears in the game for a girl once all of its drawings are in.
+
+Drawings 5 to 11 use the usual prompt and rules:
+
+| Drawing | {CHANGE} | Gesture |
+|---|---|---|
+| `{girl}-idle-5` | `she winks at the viewer: one eye closed, the other open, with a playful smile.` | wink (also ends the glance) |
+| `{girl}-idle-6` | `her lips are puckered in a small air kiss toward the viewer, her eyes still on the viewer.` | air kiss |
+| `{girl}-idle-7` | `she laughs with delight: her mouth open in a bright laugh showing her teeth, her eyes crinkled with joy.` | giggle |
+| `{girl}-idle-8` | `her eyes glance toward the {SIDE} edge of the picture, as if something there caught her attention; her head stays exactly where it is.` | glance |
+| `{girl}-idle-9` | `she bites her lower lip playfully and raises one eyebrow, her eyes on the viewer.` | lip bite |
+| `{girl}-idle-10` | `the hand holding her drink is raised halfway toward her lips, the glass upright; nothing spills.` | sip |
+| `{girl}-idle-11` | `she takes a small sip: the rim of her glass is at her lips and her eyes are half closed with pleasure; nothing spills.` | sip |
+
+Marina holds no drink: her 10 and 11 shake the shaker on her shoulder instead.
+
+| Drawing | {CHANGE} |
+|---|---|
+| `marina-idle-10` | `the gold shaker on her shoulder is lifted off it and tilted up, mid-shake.` |
+| `marina-idle-11` | `the gold shaker on her shoulder is lifted off it and tilted down, mid-shake.` |
+
+**The dance (drawings 12 to 15)** moves her arms and hips, so it has its own prompt. It keeps her feet where they are instead of keeping her pose:
+
+```text
+Edit this image. Change only this: {CHANGE} Everything else stays exactly as it is: the same woman with the same face, hair, outfit, jewellery and whatever she holds, her feet in exactly the same place, the same size and position in the picture, the same art style, colours and lighting, and the same perfectly flat {KEY} background with no shadow, floor or gradient. Do not crop or zoom, keep all of her inside the picture, and keep the image the same shape. No text, and no effects beyond what this change asks for.
+```
+
+| Drawing | Attach | {CHANGE} |
+|---|---|---|
+| `{girl}-idle-15` | her idle picture | `she starts to dance: both her arms are lifted to shoulder height with the elbows bent, whatever she holds still in her hand and upright (nothing spills), and a happy smile.` |
+| `{girl}-idle-12` | her idle picture | `she dances: both her arms are raised above her head, whatever she holds still in her hand and upright (nothing spills), and a big happy smile.` |
+| `{girl}-idle-13` | **your drawing 12** | `her hips swing out toward the left edge of the picture and her upper body leans a little the other way, as in a dance; her raised arms stay exactly as they are.` |
+| `{girl}-idle-14` | **your drawing 12** | `her hips swing out toward the right edge of the picture and her upper body leans a little the other way, as in a dance; her raised arms stay exactly as they are.` |
+
+- **13 and 14 are edits of drawing 12, not of the picture** (the one exception to rule 3): her raised arms must be the same in all three, or they would jump between them. Make 12 first, then attach it for 13 and 14.
+- Redo a dance drawing in which her feet moved, she got bigger or smaller, or a hand or arm went out of the picture.
+
+**Make Bella's and Marina's dance first** and deliver those 8 drawings: I check that the dance works before you make it for the other girls. Drawings 5 to 11 are small changes like idle-1 to -4 and can be made for every girl straight away.
+
+That is 11 more drawings a girl, 110 in all.
+
+**The gestures, as I play them** (each 3 seconds, the dance 4.5):
+- **Breeze** (drawings 1 to 4, already in): she smiles, her eyes close slowly, the breeze plays in her hair and hem, and she opens her eyes.
+- **Wink** (3, 5): she smiles and winks.
+- **Air kiss** (6, 3): she purses her lips for a second, then smiles.
+- **Giggle** (7, 3): she smiles and giggles in bursts, her shoulders bouncing.
+- **Glance** (8, 3, blink): she looks over at the reels for a second, then back at the player with a smile and a blink.
+- **Lip bite** (9, blink): she bites her lip with an eyebrow raised.
+- **Sip** (10, 11, 3): she raises her glass, sips, lowers it and smiles. Marina shakes her shaker instead.
+- **Dance** (15, 12, 13, 14): her arms come up and her hips swing left and right to the beat, four times a second, dipping on each beat. Then her arms come down.
+
 ---
 
 ## What I do with the drawings
 
-`python -I scripts/art/tutti-frutti-drawn.py [girl-role ...]` (ffmpeg on the PATH, or `FFMPEG=`). With no names it does every pose that has drawings in `frames/` and a timing sheet. Per pose:
+`python -I scripts/art/tutti-frutti-drawn.py [name ...]` (ffmpeg on the PATH, or `FFMPEG=`). A name is a clip (`bella-idle-wink`) or a pose (`bella-idle`: its own clip and its gestures). With no names it does every clip whose drawings are in `frames/` and that is missing or older than its picture or drawings. Per pose:
 - **Line up:** a drawing that comes back at another size is resized to her picture, then shifted and scaled to fit it best (a drawing edited in place needs neither).
 - **Take only what changed:** where the drawing differs from her picture by more than 10 levels, grown by 4 px and feathered, so the cut's edge lies where the two agree. The rest of her is always the picture itself, so her body never flickers between drawings.
 - **Check for redraws:** a drawing whose unchanged part still differs from her picture is reported: the tool redrew all of her, so it needs redoing as an edit.
@@ -167,14 +223,24 @@ That is 23 drawings a girl, 230 in all. Idle is 4 a girl, 40 in all.
 - **Move her whole:** she breathes and sways.
   - **Breathing:** her head and shoulders rise by 1% of her height and settle, once every 3 seconds. Her legs stay planted, and her waist and chest stretch between.
   - **Sway:** she leans 0.4° from her soles to one side and then the other, over the 6 seconds.
-  - Hops, bounces and the dance's rock will work the same way.
+  - **Bounces:** the giggle's shoulders and the dance's dips on the beat work the same way. Hops and the dance pose's rock will too.
+  - **Any length:** a clip breathes as many times as fit, and each breath ends still. It sways once, through the middle at the same speed as the 6-second sway, so a 3-second gesture sways half as far. Every idle clip therefore starts as the one before it ends, still or moving, and the game can follow her idle with a gesture and the gesture with her idle without a jolt.
 - **Encode:**
   - The clip passes through a lossless intermediate (`drawn/{girl}-{role}.mkv`, deleted afterwards unless `--keep`) to `tutti-frutti-video.py`.
   - That makes the transparent WebM in `public/images/tutti-frutti/clips/`, listed in `clips.json`. Its quality is CRF 35 (`--crf`): a third smaller than the converter's 30 and the same to the eye.
   - It writes two check sheets in `video-out/`: `{girl}-{role}-check.png` (frames of the clip) and `{girl}-{role}-cels.png` (each drawing's cut).
   - The game plays the clip as it is (`slot-kit-riviera.js`, "Her clips").
 
-**Idle** has a timing sheet: 6 s, with a blink at 0.9 s and another while she smiles at 4.1 s, her smile warming from 1.9 to 5.3 s, and a gust from 2.9 to 4.0 s. The other poses get theirs when their first drawings arrive; until then the script lists those drawings and leaves the pose a still.
+**Idle** has a timing sheet: 6 s, with a blink at 0.9 s and another while she smiles at 4.1 s, her smile warming from 1.9 to 5.3 s, and a gust from 2.9 to 4.0 s. Each gesture has its own (`idle-wink` and so on, [Her gestures](#her-gestures--girl-idle-5-to--15)). The other poses get theirs when their first drawings arrive; until then the script lists those drawings and leaves the pose a still.
+
+**Her gestures in the game** (`slot-kit-riviera.js`, "Her clips"):
+- Her idle clip then plays without looping on its own. Each time it ends, the game plays it again or, 4 times in 10, a gesture: every one once, in a new order, before any comes again.
+- A gesture loads while the loop before it plays (about 1.2 MB, the dance about 1.8 MB), so a player downloads only the gestures they see. One that hasn't arrived waits for a later loop.
+- After the gesture she is back in her idle loop.
+- **Measured with Bella's breeze:**
+  - The switches show nothing. Her idle clip's last frame and the gesture's first differ by 2.1 levels on average, against 1.6 where her idle loop wraps round. The gesture's last frame and her idle clip's first also differ by 2.1. The difference is resampling noise along her outline, with no shift.
+  - Exactly one clip is ever on show.
+  - 1 or 2 frames dropped in 800.
 
 **Her shadow under a playing clip** is not a filter on the video: a filter is redrawn with every frame of the video. On this PC's GeForce GT 710 that dropped 15–60% of the frames, so the game fell back to the stills. Two static layers cut to the still's silhouette draw the shadow and the free-spins and hover glow instead (`style.blade.php`). Frames dropped after start-up went to about 1 in 12 s.
 

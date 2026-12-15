@@ -1,13 +1,16 @@
 """Tutti Frutti's girls drawn frame by frame, like a cartoon (docs/art/tutti-frutti-frame-prompts.md).
 
-    python -I scripts/art/tutti-frutti-drawn.py [--scale 0.8] [--force] [--keep] [girl-role ...]
+    python -I scripts/art/tutti-frutti-drawn.py [--scale 0.8] [--crf 35] [--force] [--keep] [name ...]
 
 Reads each pose's picture, storage/app/art/tutti-frutti/video-in/{girl}-{role}.png (the held
-drawing, on her key colour), and the drawings made from it, frames/{girl}-{role}-{n}.png. Writes
-drawn/{girl}-{role}.mkv, a lossless clip with transparency (FFV1), and hands it to
-tutti-frutti-video.py, which encodes it for the game (public/images/tutti-frutti/clips/,
-clips.json), then deletes it (about 100 MB a pose) unless --keep. With no names it does every pose
-that has drawings and a timing sheet.
+drawing, on her key colour), and the drawings made from it, frames/{girl}-{role}-{n}.png. A pose
+has its own clip ({girl}-{role}) and may have gestures ({girl}-{role}-{move}, e.g. bella-idle-wink),
+each a timing sheet (SHEETS) over the same drawings. Writes drawn/{name}.mkv, a lossless clip with
+transparency (FFV1), and hands it to tutti-frutti-video.py, which encodes it for the game
+(public/images/tutti-frutti/clips/, clips.json), then deletes it (about 100 MB a pose) unless
+--keep. Names are clips (bella-idle-wink) or poses (bella-idle: all its clips). With none it does
+every clip whose drawings are in and that is missing or older than its picture or drawings; a
+gesture waits until all its drawings are in.
 
 Per drawing:
 - lined up with the picture: an image tool may hand it back at another size, or shifted or scaled
@@ -24,7 +27,11 @@ Per pose, a timing sheet (SHEETS) lays the drawings over the picture by time, li
 exposure sheet: a drawing snaps in (a blink) or dissolves in and out (a smile), several at once
 where they don't overlap, and her whole picture moves: she breathes (her head and shoulders rise
 while her legs stay planted) and sways a little from her soles. Every clip starts and ends on
-the picture, so it loops and swaps with the still without a jump.
+the picture, so it loops and swaps with the still without a jump. Breath and sway fit any length,
+so one clip can follow another: a clip breathes as many times as fit, each breath ending still,
+and sways once from side to side, through the middle at the same speed as every other clip
+(less far in a shorter one), so the game can follow her idle with a gesture and the gesture with
+her idle and nothing jolts.
 video-out/{girl}-{role}-cels.png shows each drawing's cut. Pillow, and ffmpeg (as tutti-frutti-video.py).
 """
 
@@ -60,28 +67,133 @@ DRIFT = 3.0  # mean levels over the rest of her past which a drawing is reported
 CRF = 35  # the clip's VP9 quality (tutti-frutti-video.py uses 30): a third smaller than 30, the same to the eye
 
 
+def on_frame(t):
+    return round(t * FPS) * F
+
+
 def blink(at):
     """A blink at `at` s (on the nearest frame): half closed (drawing 1) for a frame, shut (2) for three, half for two."""
-    at = round(at * FPS) * F
+    at = on_frame(at)
     return [(1, [(at, 0), (at, 1), (at + F, 1), (at + F, 0), (at + 4 * F, 0), (at + 4 * F, 1), (at + 6 * F, 1), (at + 6 * F, 0)]),
             (2, [(at + F, 0), (at + F, 1), (at + 4 * F, 1), (at + 4 * F, 0)])]
 
 
-# Timing sheets, by pose. `tracks` are laid over the picture in order: (drawing, keys), each key
-# (seconds, opacity); between two keys the opacity eases from one to the other, and two keys at
-# one moment snap. `breath`: how far her head and shoulders rise (a share of her height) and how
-# many seconds a breath takes; `sway`: how far she leans from her soles (degrees, to one side
-# and then the other) and how many seconds that takes. Both must divide `secs`, so the loop closes.
+def steps(*seq, blend=2):
+    """Drawings one after another, as a cartoon times them: each (seconds, drawing) holds from its
+    time to the next one's, and (seconds, None) shows what lies beneath (the picture, or a track
+    laid before these). A drawing comes in over `blend` frames on top of the one before, which goes
+    once it is covered; one followed by None goes out over `blend` frames. The last must be None."""
+    seq = [(on_frame(t), n) for t, n in seq]
+    if seq[-1][1] is not None:
+        raise ValueError('steps() must end on None')
+    b = blend * F
+    tracks = []
+    for (t, n), (t1, after) in zip(seq, seq[1:]):
+        if n is None:
+            continue
+        keys = [(t, 0), (t + b, 1)]
+        keys += [(t1, 1), (t1 + b, 0)] if after is None else [(t1 + b, 1), (t1 + b, 0)]
+        tracks.append((n, keys))
+    return tracks
+
+
+# Timing sheets, by clip: a pose's own ('idle') and its gestures ('idle-wink'), all over the
+# pose's picture and drawings. `tracks` are laid over the picture in order: (drawing, keys), each
+# key (seconds, opacity); between two keys the opacity eases from one to the other, and two keys
+# at one moment snap. `breath`: how far her head and shoulders rise (a share of her height) and
+# about how many seconds a breath takes (as many whole breaths as fit `secs`); `sway`: how far she
+# leans from her soles (degrees, to one side and then the other) and how many seconds that takes,
+# for a clip of that length (a shorter one sways once, less far, at the same speed through the
+# middle). `bob`: extra rises (or dips, below 0) of her upper body, each (share of her height,
+# seconds each, from, how many). `girls`: the girls who have the clip (default: all).
+IDLE = {'breath': (0.01, 3.0), 'sway': (0.4, 6.0)}  # every idle clip breathes and sways alike, so any can follow any
 SHEETS = {
     'idle': {
+        **IDLE,
         'secs': 6.0,
-        'breath': (0.01, 3.0),
-        'sway': (0.4, 6.0),
         'tracks': [
             (3, [(1.9, 0), (2.5, 1), (4.6, 1), (5.3, 0)]),  # her smile warms, and fades
             (4, [(2.9, 0), (3.15, 1), (3.6, 1), (4.0, 0)]),  # a gust flicks her hair and hem up, and they drop
             *blink(0.9),
             *blink(4.1),  # while she smiles
+        ],
+    },
+    # Her gestures: the game slips one in now and then after an idle loop (slot-kit-riviera.js, "Her gestures").
+    'idle-breeze': {  # she smiles and closes her eyes while the sea breeze plays in her hair
+        **IDLE,
+        'secs': 3.0,
+        'tracks': [
+            (3, [(0.15, 0), (0.5, 1), (2.4, 1), (2.85, 0)]),
+            (4, [(0.9, 0), (1.2, 1), (1.45, 0.6), (1.7, 1), (2.1, 1), (2.5, 0)]),
+            *steps((0.6, 1), (0.85, 2), (2.05, 1), (2.25, None), blend=0),
+        ],
+    },
+    'idle-wink': {  # she smiles at the player and winks
+        **IDLE,
+        'secs': 3.0,
+        'tracks': [
+            (3, [(0.2, 0), (0.7, 1), (2.3, 1), (2.8, 0)]),
+            *steps((1.1, 5), (1.55, None), blend=1),
+        ],
+    },
+    'idle-kiss': {  # an air kiss, then a smile
+        **IDLE,
+        'secs': 3.0,
+        'tracks': [
+            (3, [(1.4, 0), (1.6, 1), (2.3, 1), (2.8, 0)]),
+            *steps((0.5, 6), (1.5, None)),
+        ],
+    },
+    'idle-giggle': {  # she giggles, her shoulders bouncing
+        **IDLE,
+        'secs': 3.0,
+        'bob': [(0.003, 0.25, 0.9, 5)],
+        'tracks': [
+            (3, [(0.3, 0), (0.7, 1), (2.3, 1), (2.8, 0)]),
+            *steps((0.9, 7), (1.08, None), (1.17, 7), (1.33, None), (1.42, 7), (1.58, None), (1.67, 7), (2.1, None), blend=1),
+        ],
+    },
+    'idle-glance': {  # she glances over at the reels, then back at the player with a smile
+        **IDLE,
+        'secs': 3.0,
+        'tracks': [
+            *steps((0.4, 8), (1.6, None)),
+            (3, [(1.6, 0), (1.9, 1), (2.3, 1), (2.8, 0)]),
+            *blink(2.05),
+        ],
+    },
+    'idle-bite': {  # she bites her lip, an eyebrow raised
+        **IDLE,
+        'secs': 3.0,
+        'tracks': [
+            *steps((0.5, 9), (2.2, None), blend=3),
+            *blink(2.45),
+        ],
+    },
+    'idle-sip': {  # she sips her drink and smiles
+        **IDLE,
+        'secs': 3.0,
+        'girls': [g for g in frames.GIRLS if g != 'marina'],
+        'tracks': [
+            *steps((0.4, 10), (0.65, 11), (1.75, 10), (2.0, None)),
+            (3, [(2.0, 0), (2.25, 1), (2.5, 1), (2.85, 0)]),
+        ],
+    },
+    'idle-shake': {  # Marina, who holds no drink, shakes her shaker
+        **IDLE,
+        'secs': 3.0,
+        'girls': ['marina'],
+        'tracks': [
+            (3, [(0.3, 0), (0.6, 1), (2.2, 1), (2.7, 0)]),
+            *steps(*[(0.6 + i * 0.125, (10, 11)[i % 2]) for i in range(12)], (2.1, None), blend=0),
+        ],
+    },
+    'idle-dance': {  # a little dance on the spot: her arms go up and her hips swing to the beat, dipping on each
+        **IDLE,
+        'secs': 4.5,
+        'bob': [(-0.004, 0.5, 0.75, 7)],
+        'tracks': [
+            *steps((0.5, 15), (0.75, 12), *[(1.0 + 0.25 * i, (13, 12, 14, 12)[i % 4]) for i in range(12)], (4.0, 15), (4.25, None), blend=1),
         ],
     },
 }
@@ -208,25 +320,45 @@ def cels_sheet(name, picture, cels):
     sheet.save(video.CHECKS / f'{name}-cels.png')
 
 
-def draw(girl, role):
-    """One pose's drawings and timing sheet -> drawn/{girl}-{role}.mp4 (None if it has nothing to draw)."""
-    name = f'{girl}-{role}'
-    sheet = SHEETS.get(role)
-    paths = {int(p.stem.rsplit('-', 1)[1]): p for p in DRAWINGS.glob(f'{name}-*.png') if p.stem.rsplit('-', 1)[1].isdigit()}
+def stale(name, inputs):
+    """Whether clip `name` is missing from the game or older than any of its inputs."""
+    out = video.CLIPS_OUT / f'{name}.webm'
+    return not out.exists() or out.stat().st_mtime < max(p.stat().st_mtime for p in inputs)
+
+
+def draw(girl, role, clips, only_stale):
+    """A pose's clips (`clips`: its sheets' names, e.g. idle, idle-wink) -> drawn/{girl}-{clip}.mkv each; returns their names."""
+    pose = f'{girl}-{role}'
+    paths = {int(p.stem.rsplit('-', 1)[1]): p for p in DRAWINGS.glob(f'{pose}-*.png') if p.stem.rsplit('-', 1)[1].isdigit()}
     if not paths:
-        return None
-    if not sheet:
-        print(f'{name}: {len(paths)} drawings, but no timing sheet for {role} yet')
-        return None
+        return []
+    if not clips:
+        print(f'{pose}: {len(paths)} drawings, but no timing sheet for {role} yet')
+        return []
+    picture_path = PICTURES / f'{pose}.png'
+    todo = []
+    for clip in clips:
+        name = f'{girl}-{clip}'
+        needs = {n for n, _ in SHEETS[clip]['tracks']}
+        if clip != role and needs - set(paths):  # a gesture waits for all its drawings; the pose's own clip does what it can
+            print(f'{name}: waits for drawing{"s" if len(needs - set(paths)) > 1 else ""} {", ".join(map(str, sorted(needs - set(paths))))}')
+            continue
+        if only_stale and not stale(name, [picture_path, *(paths[n] for n in needs if n in paths)]):
+            continue
+        todo.append(clip)
+    if not todo:
+        return []
+
     kind = 'magenta' if frames.KEY.get(girl) == frames.MAGENTA else 'green'
-    picture = Image.open(PICTURES / f'{name}.png').convert('RGB')
+    picture = Image.open(picture_path).convert('RGB')
     bg = video.backdrop(picture, frames.TOP)
     box = figure_box(picture, bg, kind)
     area = (box[2] - box[0]) * (box[3] - box[1])
 
     her = video.matte(picture, bg, kind).convert('RGBa')  # premultiplied: blends and moves leave no fringe
     cels, faults = {}, []
-    for n, path in sorted(paths.items()):
+    for n in sorted({n for clip in todo for n, _ in SHEETS[clip]['tracks']} & set(paths)):
+        path = paths[n]
         try:
             im, (s, d) = aligned(Image.open(path).convert('RGB'), picture, box, bg)
         except ValueError as e:
@@ -242,22 +374,30 @@ def draw(girl, role):
         if drift > DRIFT:
             faults.append(f'{path.name}: the rest of her drifts {drift:.1f} levels from the picture: redraw it as an edit')
         cels[n] = (im, video.matte(im, bg, kind).convert('RGBa'), hard, soft)
-    cels_sheet(name, picture, cels)
+    cels_sheet(pose, picture, cels)
     for f in faults:
         print(f'  ! {f}')
+    return [name for clip in todo if (name := render(f'{girl}-{clip}', SHEETS[clip], picture, box, her, cels))]
+
+
+def render(name, sheet, picture, box, her, cels):
+    """One timing sheet over the picture and its drawings -> drawn/{name}.mkv."""
     missing = sorted({n for n, _ in sheet['tracks']} - set(cels))
     if missing:
         print(f'  ! {name}: no drawing {", ".join(map(str, missing))}: its part of the sheet is left out')
-
     DRAWN.mkdir(parents=True, exist_ok=True)
     out = DRAWN / f'{name}.mkv'
     enc = subprocess.Popen([video.tool('ffmpeg'), '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{picture.width}x{picture.height}',
                             '-r', str(FPS), '-i', '-', '-c:v', 'ffv1', '-level', '3', '-pix_fmt', 'bgra', str(out)], stdin=subprocess.PIPE)
-    amp, period = sheet.get('breath', (0, 1))
+    secs = sheet['secs']
+    amp, breath = sheet.get('breath', (0, 1))
+    breath = secs / max(1, round(secs / breath))  # whole breaths: each ends still, so the next clip starts on it
     lean, swing = sheet.get('sway', (0, 1))
+    sway = secs / max(1, round(secs / swing))  # whole sways, through the middle at the speed of one of `swing` s
+    lean *= sway / swing
     height = box[3] - box[1]
     soles = ((box[0] + box[2]) / 2, box[3])
-    count = round(sheet['secs'] * FPS)
+    count = round(secs * FPS)
     for i in range(count):
         t = i * F
         frame = her
@@ -266,15 +406,18 @@ def draw(girl, role):
             if n in cels and v > 0.002:
                 _, cel, _, soft = cels[n]
                 frame = Image.composite(cel, frame, soft if v >= 0.998 else soft.point(lambda p, v=v: round(p * v)))
-        lift = amp * height * (1 - math.cos(2 * math.pi * t / period)) / 2
-        tilt = lean * math.sin(2 * math.pi * t / swing)
+        lift = amp * height * (1 - math.cos(2 * math.pi * t / breath)) / 2
+        for up, each, start, times in sheet.get('bob', ()):
+            if start <= t <= start + each * times:
+                lift += up * height * (1 - math.cos(2 * math.pi * (t - start) / each)) / 2
+        tilt = lean * math.sin(2 * math.pi * t / sway)
         if lift or tilt:
             frame = warped(frame, body(soles, height, lift, tilt), (0, 0, 0, 0))
         enc.stdin.write(frame.convert('RGBA').tobytes())
     enc.stdin.close()
     if enc.wait():
         sys.exit(f'{name}: ffmpeg failed to encode')
-    print(f'{name}: {len(cels)} drawings, {count} frames ({sheet["secs"]:g} s) -> {out.relative_to(video.REPO)}')
+    print(f'{name}: {len({n for n, _ in sheet["tracks"]} & set(cels))} drawings, {count} frames ({secs:g} s) -> {out.relative_to(video.REPO)}')
     return name
 
 
@@ -283,8 +426,15 @@ def main():
     scale = float(args[args.index('--scale') + 1]) if '--scale' in args else 0.8
     options = {args[i + 1] for i, a in enumerate(args) if a in ('--scale', '--crf') and i + 1 < len(args)}
     wanted = {a for a in args if not a.startswith('--') and a not in options}
-    drawn = {name for girl in frames.GIRLS for role in frames.ROLES
-             if (not wanted or f'{girl}-{role}' in wanted) and (name := draw(girl, role))}
+    drawn = set()
+    for girl in frames.GIRLS:
+        for role in frames.ROLES:
+            clips = [c for c, sheet in SHEETS.items() if c.split('-')[0] == role and girl in sheet.get('girls', frames.GIRLS)]
+            if wanted:
+                clips = [c for c in clips if f'{girl}-{role}' in wanted or f'{girl}-{c}' in wanted]
+                if not clips and f'{girl}-{role}' not in wanted:
+                    continue
+            drawn.update(draw(girl, role, clips, not wanted))
     if drawn:
         video.run(DRAWN, drawn, scale, '--force' in args, int(args[args.index('--crf') + 1]) if '--crf' in args else CRF)
         if '--keep' not in args:

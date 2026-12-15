@@ -157,15 +157,21 @@ it('serves its page in the duet layout: the reels, the girls and their picker, A
         ->assertDontSee('class="tumble"', false);
 })->skip(fn (): bool => ! is_file(public_path('images/tutti-frutti/art.json')), 'Tutti Frutti\'s art is not built.');
 
-it('gives a pose its clip where one has been made, and only while its file is there', function (): void {
+it('gives a pose its clip and its gestures where they have been made, and only while their files are there', function (): void {
     $dir = sys_get_temp_dir().'/tutti-clips-'.bin2hex(random_bytes(4));
     $art = "{$dir}/images/tutti-frutti";
     mkdir("{$art}/clips", 0777, true);
-    $pose = fn (string $girl): array => ['idle' => ['src' => "host/{$girl}-idle.webp", 'cx' => 0.5, 'ar' => 0.42, 'feet' => 0.99, 'k' => 1]];
+    $pose = fn (string $girl): array => ['idle' => ['src' => "host/{$girl}-idle.webp", 'cx' => 0.5, 'ar' => 0.42, 'feet' => 0.99, 'k' => 1],
+        'win' => ['src' => "host/{$girl}-win.webp", 'cx' => 0.5, 'ar' => 0.42, 'feet' => 0.99, 'k' => 1]];
     file_put_contents("{$art}/art.json", json_encode(['girls' => ['bella' => ['poses' => $pose('bella')], 'marina' => ['poses' => $pose('marina')]]]));
-    $clip = fn (string $girl): array => ['src' => "clips/{$girl}-idle.webm", 'x' => -0.0327, 'y' => -0.0149, 'w' => 1.0667, 'h' => 1.0299, 'secs' => 4.958, 'loop' => true];
-    file_put_contents("{$art}/clips/clips.json", json_encode(['bella' => ['idle' => $clip('bella')], 'marina' => ['idle' => $clip('marina')]]));
-    file_put_contents("{$art}/clips/bella-idle.webm", 'webm'); // Marina's isn't there
+    $clip = fn (string $name, float $secs = 5.958): array => ['src' => "clips/{$name}.webm", 'x' => -0.0327, 'y' => -0.0149, 'w' => 1.0667, 'h' => 1.0299, 'secs' => $secs, 'loop' => true];
+    file_put_contents("{$art}/clips/clips.json", json_encode([
+        'bella' => ['idle' => $clip('bella-idle'), 'idle-wink' => $clip('bella-idle-wink', 2.958), 'idle-kiss' => $clip('bella-idle-kiss', 2.958)],
+        'marina' => ['idle' => $clip('marina-idle'), 'idle-wink' => $clip('marina-idle-wink', 2.958)],
+    ]));
+    foreach (['bella-idle', 'bella-idle-wink', 'marina-idle-wink'] as $made) { // Bella's kiss and Marina's own idle clip aren't there
+        file_put_contents("{$art}/clips/{$made}.webm", 'webm');
+    }
     app()->usePublicPath($dir);
 
     try {
@@ -173,6 +179,12 @@ it('gives a pose its clip where one has been made, and only while its file is th
         $bella = $girls['bella']['poses']['idle']['clip'];
         expect($bella)->toMatchArray(['x' => -0.0327, 'y' => -0.0149, 'w' => 1.0667, 'h' => 1.0299, 'loop' => true]);
         expect((string) $bella['src'])->toEndWith('images/tutti-frutti/clips/bella-idle.webm?v='.filemtime("{$art}/clips/bella-idle.webm"));
+        // Her gestures go with her pose's own clip, by name, each with its own box.
+        expect(array_keys($bella['moves']))->toBe(['wink']);
+        expect($bella['moves']['wink'])->toMatchArray(['secs' => 2.958, 'w' => 1.0667]);
+        expect((string) $bella['moves']['wink']['src'])->toEndWith('images/tutti-frutti/clips/bella-idle-wink.webm?v='.filemtime("{$art}/clips/bella-idle-wink.webm"));
+        expect($girls['bella']['poses']['win'])->not->toHaveKey('clip');
+        // No gesture without the pose's own clip to come back to.
         expect($girls['marina']['poses']['idle'])->not->toHaveKey('clip');
     } finally {
         File::deleteDirectory($dir);

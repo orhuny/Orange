@@ -48,7 +48,7 @@
            a filter on the clip would be redrawn with each of its frames, too much for a kiosk. */
         .hostess-body { position: relative; }
         .hostess-body .clip { position: absolute; display: block; max-width: none; opacity: 0; pointer-events: none; }
-        .hostess-fig.live .clip { opacity: 1; }
+        .hostess-fig.live .clip.now { opacity: 1; }
         .hostess-fig.live .pose { opacity: 0; }
         .hostess-fig.mirror :is(.clip, .shade, .glow) { scale: -1 1; }
         .hostess-body :is(.shade, .glow) { position: absolute; inset: 0; display: none; pointer-events: none; }

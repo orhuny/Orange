@@ -7,7 +7,8 @@
  *   default) in the picker. Her girl stands on the right, her friend on the left. A line win:
  *   both cheer; the tease: her friend gets nervous; a multiplier kiss: her girl blows it; free
  *   spins: both start the party; a big win: both dance; a minute without a spin: both tease.
- *   A pose with a clip (theme.girls[..].poses[role].clip) plays it on a loop in place of its still.
+ *   A pose with a clip (theme.girls[..].poses[role].clip) plays it on a loop in place of its still,
+ *   with now and then one of its gestures (clip.moves: a wink, a kiss, a little dance) between loops.
  * - The juice: each fruit on a paying line bursts with juice in its own colour (one white
  *   splash, tinted per fruit) and drops fly off it under gravity.
  * - The kisses: hearts fly from her girl's hand to every multiplier kiss on a paying line.
@@ -82,11 +83,12 @@ export function createKit(api) {
                 fig.dataset.pose = role;
                 fig.style.cssText = `--cx: ${flip ? 1 - pose.cx : pose.cx}; --ar: ${pose.ar}; --k: ${pose.k ?? 1}; --fy: ${pose.feet ?? 1}`;
                 fig.innerHTML = `<div class="hostess-body"><img class="pose" src="${pose.src}" alt="" decoding="async">${clipOf(role, pose, flip)}</div>`;
-                const video = fig.querySelector('video.clip');
-                if (video) {
+                const videos = [...fig.querySelectorAll('video.clip')];
+                for (const video of videos) {
                     video.muted = true;
                     video.addEventListener('playing', () => live(video));
                 }
+                if (videos.length > 1) gestures(fig, videos);
                 holder.append(fig);
             }
         }
@@ -131,6 +133,12 @@ export function createKit(api) {
     // the clips' transparency (tried on the first one that plays), and on a device that drops too
     // many of their frames (a slow kiosk), measured while they play. The 18+ reveal keeps its
     // still (spotlight()).
+    // Her gestures (clip.moves, by name): clips of the same pose that also begin and end on its
+    // still, breathing and swaying in step with its own clip (scripts/art/tutti-frutti-drawn.py),
+    // so one can follow the other on any frame. The pose's own clip then plays without `loop`:
+    // each time it ends she plays it again or, now and then (GESTURE), a gesture she hasn't
+    // done lately, which loads while she plays the loop before it and is skipped if it hasn't
+    // arrived. After the gesture she is back in her own loop. Only the clip on show (.now) is seen.
 
     let clips = !reducedMotion && typeof HTMLVideoElement === 'function';
     let seeThrough = null; // whether this browser shows a clip's transparency: null until tried
@@ -138,33 +146,80 @@ export function createKit(api) {
     let dropping = 0;
     let primed = false; // the first count only sets where the next one starts: a page that is still starting up drops a few
     const counted = new WeakMap();
+    const GESTURE = 0.4; // the chance that a loop of her pose's own clip is followed by a gesture
 
     function clipOf(role, pose, flip) {
         const c = pose.clip;
         if (!clips || role === 'reveal' || !c?.src) return '';
-        const x = flip ? 1 - c.x - c.w : c.x;
+        const moves = Object.entries(c.moves ?? {});
+        const video = (v, move) => {
+            const x = flip ? 1 - v.x - v.w : v.x;
+            return `<video class="clip${move ? '' : ' now'}"${move ? ` data-move="${move}"` : ''} src="${v.src}" muted playsinline`
+                + `${move || moves.length || v.loop === false ? '' : ' loop'} preload="none" disablepictureinpicture disableremoteplayback`
+                + ` aria-hidden="true" style="left: ${x * 100}%; top: ${v.y * 100}%; width: ${v.w * 100}%; height: ${v.h * 100}%"></video>`;
+        };
         const cast = `-webkit-mask-image: url('${pose.src}'); mask-image: url('${pose.src}')`;
         return `<span class="shade" aria-hidden="true"><i style="${cast}"></i></span><span class="glow" aria-hidden="true"><i style="${cast}"></i></span>`
-            + `<video class="clip" src="${c.src}" muted playsinline${c.loop === false ? '' : ' loop'} preload="none" disablepictureinpicture disableremoteplayback`
-            + ` aria-hidden="true" style="left: ${x * 100}%; top: ${c.y * 100}%; width: ${c.w * 100}%; height: ${c.h * 100}%"></video>`;
+            + video(c, '') + moves.map(([move, v]) => video(v, move)).join('');
     }
 
-    /** Plays the clip of the pose each girl shows on this screen; the others stop once faded out, back at their start. */
+    /** Plays the clip on show of the pose each girl shows on this screen; the others stop once faded out, back at their start. */
     function syncClips() {
         for (const fig of figs) {
-            const video = fig.querySelector('video.clip');
+            const video = fig.querySelector('video.clip.now');
             if (!video) continue;
-            clearTimeout(video.stopping);
+            clearTimeout(fig.stopping);
             if (clips && motion() && fig.classList.contains('on') && fig.getClientRects().length) {
                 if (video.paused) video.play().catch(() => {});
             } else if (!video.paused || fig.classList.contains('live')) {
-                video.stopping = setTimeout(() => {
-                    video.pause();
+                fig.stopping = setTimeout(() => {
                     fig.classList.remove('live');
-                    if (video.readyState) video.currentTime = 0;
+                    for (const v of fig.querySelectorAll('video.clip')) { // her pose's own clip on show again, from its start
+                        v.pause();
+                        v.classList.toggle('now', !v.dataset.move);
+                        if (v.readyState) v.currentTime = 0;
+                    }
                 }, 300);
             }
         }
+    }
+
+    /** Her gestures in a pose: `base`, the pose's own clip, and the gestures' clips (see above). */
+    function gestures(fig, [base, ...moves]) {
+        let bag = [];
+        let next = null;
+        let last = null;
+        base.addEventListener('playing', () => {
+            if (next || rand(0, 1) >= GESTURE) return;
+            if (!bag.length) { // every gesture once, in a new order, before any comes again; never the same twice running
+                bag = [...moves];
+                for (let i = bag.length - 1; i > 0; i--) {
+                    const j = Math.floor(rand(0, i + 1));
+                    [bag[i], bag[j]] = [bag[j], bag[i]];
+                }
+                if (bag.length > 1 && bag.at(-1) === last) bag.unshift(bag.pop());
+            }
+            next = bag.pop();
+            next.preload = 'auto';
+        });
+        base.addEventListener('ended', () => {
+            const move = next?.readyState >= 3 ? next : null; // HAVE_FUTURE_DATA: it can start at once
+            if (move) [next, last] = [null, move];
+            turn(fig, move ?? base);
+        });
+        for (const move of moves) move.addEventListener('ended', () => turn(fig, base));
+    }
+
+    /** She goes on with `video`: shown in place of the clip that has just ended (both are on her still then), from its start. */
+    function turn(fig, video) {
+        if (!clips || !motion() || !fig.classList.contains('on')) return; // she has left the pose: syncClips() puts it back
+        const was = fig.querySelector('video.clip.now');
+        if (was && was !== video) {
+            video.classList.add('now');
+            was.classList.remove('now');
+            was.currentTime = 0; // back at its start, out of sight, for next time
+        }
+        video.play().catch(() => {}); // an ended clip plays from its start
     }
 
     /** A clip has its first frame up: it takes over from the still (once the browser has shown it can draw it see-through). */
@@ -221,10 +276,10 @@ export function createKit(api) {
         clips = false;
         for (const fig of figs) {
             fig.classList.remove('live');
-            const video = fig.querySelector('video.clip');
-            if (!video) continue;
-            video.pause();
-            video.remove();
+            for (const video of fig.querySelectorAll('video.clip')) {
+                video.pause();
+                video.remove();
+            }
         }
     }
     addEventListener('resize', syncClips); // turned: the other layout's figures are on screen

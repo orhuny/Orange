@@ -44,9 +44,11 @@ $wilds = array_map($img, (array) ($art['wilds'] ?? []));
 // The girls the player picks from (the kit's picker), in the picker's order: which way each
 // faces, her colour, her fruit, her card and her poses by role.
 // A pose's clip, where one has been made (clips/clips.json, scripts/art/tutti-frutti-video.py):
-// the kit plays it in place of the still.
+// the kit plays it in place of the still. Its gestures ({role}-{move} there, e.g. idle-wink) go
+// with it as `moves`, by name: the kit slips one in now and then between its loops.
 /** @var array<string, array<string, mixed>> $clips */
 $clips = is_file("{$dir}/clips/clips.json") ? (array) json_decode((string) file_get_contents("{$dir}/clips/clips.json"), true) : [];
+$there = static fn (array $clip): bool => is_file("{$dir}/".($clip['src'] ?? ''));
 /** @var array<string, array<string, mixed>> $girls */
 $girls = [];
 foreach ((array) ($art['girls'] ?? []) as $name => $girl) {
@@ -54,8 +56,13 @@ foreach ((array) ($art['girls'] ?? []) as $name => $girl) {
     foreach ((array) ($girl['poses'] ?? []) as $role => $meta) {
         $poses[$role] = ['src' => $img((string) $meta['src'])] + (array) $meta;
         $clip = $clips[$name][$role] ?? null;
-        if (is_array($clip) && is_file("{$dir}/".($clip['src'] ?? ''))) {
+        if (is_array($clip) && $there($clip)) {
             $poses[$role]['clip'] = ['src' => $img((string) $clip['src'])] + $clip;
+            foreach ((array) $clips[$name] as $key => $move) {
+                if (is_array($move) && str_starts_with((string) $key, "{$role}-") && $there($move)) {
+                    $poses[$role]['clip']['moves'][substr((string) $key, strlen($role) + 1)] = ['src' => $img((string) $move['src'])] + $move;
+                }
+            }
         }
     }
     $girls[$name] = ['name' => ucfirst((string) $name), 'faces' => $girl['faces'] ?? 'left', 'colour' => $girl['colour'] ?? '#ff3fa4',

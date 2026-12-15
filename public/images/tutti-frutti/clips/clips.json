@@ -8,6 +8,15 @@
    "h": 1.0349,
    "secs": 5.958,
    "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/bella-idle-breeze.webm",
+   "x": -0.0355,
+   "y": -0.0192,
+   "w": 1.0708,
+   "h": 1.0342,
+   "secs": 2.958,
+   "loop": true
   }
  },
  "marina": {
@@ -18,6 +27,15 @@
    "w": 1.0918,
    "h": 1.0373,
    "secs": 5.958,
+   "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/marina-idle-breeze.webm",
+   "x": -0.0381,
+   "y": -0.0222,
+   "w": 1.0774,
+   "h": 1.0373,
+   "secs": 2.958,
    "loop": true
   }
  },
@@ -30,6 +48,15 @@
    "h": 1.0384,
    "secs": 5.958,
    "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/aurora-idle-breeze.webm",
+   "x": -0.2748,
+   "y": -0.023,
+   "w": 1.3153,
+   "h": 1.0378,
+   "secs": 2.958,
+   "loop": true
   }
  },
  "stella": {
@@ -40,6 +67,15 @@
    "w": 1.2355,
    "h": 1.0392,
    "secs": 5.958,
+   "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/stella-idle-breeze.webm",
+   "x": -0.1935,
+   "y": -0.0239,
+   "w": 1.2273,
+   "h": 1.0392,
+   "secs": 2.958,
    "loop": true
   }
  },
@@ -52,6 +88,15 @@
    "h": 1.0379,
    "secs": 5.958,
    "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/rosa-idle-breeze.webm",
+   "x": -0.0375,
+   "y": -0.0228,
+   "w": 1.1299,
+   "h": 1.0379,
+   "secs": 2.958,
+   "loop": true
   }
  },
  "gemma": {
@@ -62,6 +107,15 @@
    "w": 1.1021,
    "h": 1.0355,
    "secs": 5.958,
+   "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/gemma-idle-breeze.webm",
+   "x": -0.0377,
+   "y": -0.0207,
+   "w": 1.1006,
+   "h": 1.0355,
+   "secs": 2.958,
    "loop": true
   }
  },
@@ -74,6 +128,15 @@
    "h": 1.0368,
    "secs": 5.958,
    "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/jade-idle-breeze.webm",
+   "x": -0.0368,
+   "y": -0.0219,
+   "w": 1.0751,
+   "h": 1.0368,
+   "secs": 2.958,
+   "loop": true
   }
  },
  "celeste": {
@@ -84,6 +147,15 @@
    "w": 1.0869,
    "h": 1.0385,
    "secs": 5.958,
+   "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/celeste-idle-breeze.webm",
+   "x": -0.0395,
+   "y": -0.0233,
+   "w": 1.0776,
+   "h": 1.0385,
+   "secs": 2.958,
    "loop": true
   }
  },
@@ -96,6 +168,15 @@
    "h": 1.0362,
    "secs": 5.958,
    "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/luna-idle-breeze.webm",
+   "x": -0.0475,
+   "y": -0.0212,
+   "w": 1.1241,
+   "h": 1.0362,
+   "secs": 2.958,
+   "loop": true
   }
  },
  "perla": {
@@ -106,6 +187,15 @@
    "w": 1.0886,
    "h": 1.0376,
    "secs": 5.958,
+   "loop": true
+  },
+  "idle-breeze": {
+   "src": "clips/perla-idle-breeze.webm",
+   "x": -0.0407,
+   "y": -0.0227,
+   "w": 1.0819,
+   "h": 1.0376,
+   "secs": 2.958,
    "loop": true
   }
  }

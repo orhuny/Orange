@@ -7,7 +7,9 @@ Reads storage/app/art/tutti-frutti/video/{girl}-{role}.mp4 (or .mov, .webm, .mkv
 start frame video-in/{girl}-{role}.png (scripts/art/tutti-frutti-video-frames.py), or from --from DIR, and writes
 public/images/tutti-frutti/clips/{girl}-{role}.webm (VP9 with alpha) plus clips.json there,
 which the theme merges into the girls' poses (theme.php) and the kit plays
-(public/js/orange/slot-kit-riviera.js). With no names it does every delivered clip.
+(public/js/orange/slot-kit-riviera.js). A pose's gesture, {girl}-{role}-{move} (e.g. bella-idle-wink,
+from tutti-frutti-drawn.py), is a clip of that pose like its own, listed in clips.json as
+{role}-{move} after it. With no names it does every delivered clip.
 
 Per clip:
 - the backdrop (her key colour, green or magenta, read off the clip's own first frame) is taken
@@ -189,13 +191,14 @@ def still_of(girl, role):
     return dusted(Image.open(ART / round_ / f'{name}.png'))
 
 
-def convert(path, girl, role, scale, force, crf=30):
-    """One clip -> its webm and its clips.json entry (None when it fails a check)."""
-    name = f'{girl}-{role}'
+def convert(path, girl, clip, scale, force, crf=30):
+    """One clip (a pose, `idle`, or one of its gestures, `idle-wink`) -> its webm and its clips.json entry (None when it fails a check)."""
+    name = f'{girl}-{clip}'
+    role = clip.split('-')[0]
     kind = 'magenta' if frames.KEY.get(girl) == frames.MAGENTA else 'green'
     end = still_of(girl, role)
     start = still_of(girl, 'dance') if role == 'reveal' else end
-    served = Image.open(PUBLIC / 'host' / f'{name}.webp')
+    served = Image.open(PUBLIC / 'host' / f'{girl}-{role}.webp')
     x0, y0, x1, y1 = end.getchannel('A').getbbox()
     q = served.height / (y1 - y0)  # served px per source px
 
@@ -310,6 +313,23 @@ def main():
     run(source, {a for a in args if not a.startswith('--') and a not in options}, scale, '--force' in args)
 
 
+def sources(source, girl, role):
+    """The clips of one pose in `source`, by name: its own ({girl}-{role}) and its gestures ({girl}-{role}-{move})."""
+    found = {}
+    for ext in ('mp4', 'mov', 'webm', 'mkv'):
+        for p in sorted(source.glob(f'{girl}-{role}*.{ext}')):
+            rest = p.stem[len(f'{girl}-{role}'):]
+            if rest == '' or (rest[0] == '-' and rest[1:].isalpha()):
+                found.setdefault(p.stem, p)
+    return found
+
+
+def order(clip):
+    """A clip's place in clips.json: by role, the pose's own clip first, then its gestures by name."""
+    role = clip.split('-')[0]
+    return (ROLES.index(role), clip != role, clip)
+
+
 def run(source, wanted, scale=0.8, force=False, crf=30):
     """Converts the clips in `source` (only those named in `wanted`, if any) and rewrites clips.json.
     tutti-frutti-drawn.py calls it on the clips it draws."""
@@ -317,18 +337,19 @@ def run(source, wanted, scale=0.8, force=False, crf=30):
     index = json.loads(index_path.read_text()) if index_path.exists() else {}
     for girl in frames.GIRLS:
         for role in ROLES:
-            name = f'{girl}-{role}'
-            path = next((p for ext in ('mp4', 'mov', 'webm', 'mkv') if (p := source / f'{name}.{ext}').exists()), None)
-            if not path or (wanted and name not in wanted):
-                continue
-            entry = convert(path, girl, role, scale, force, crf)
-            if entry:
-                index.setdefault(girl, {})[role] = entry
-            else:
-                index.get(girl, {}).pop(role, None)
+            for name, path in sources(source, girl, role).items():
+                if wanted and name not in wanted:
+                    continue
+                clip = name[len(girl) + 1:]
+                entry = convert(path, girl, clip, scale, force, crf)
+                if entry:
+                    index.setdefault(girl, {})[clip] = entry
+                else:
+                    index.get(girl, {}).pop(clip, None)
     # Only clips that are there, in the picker's and the roles' order.
-    index = {g: {r: index[g][r] for r in ROLES if r in index.get(g, {}) and (PUBLIC / index[g][r]['src']).exists()} for g in frames.GIRLS}
-    index = {g: roles for g, roles in index.items() if roles}
+    index = {g: {c: index[g][c] for c in sorted(index.get(g, {}), key=order)
+                 if c.split('-')[0] in ROLES and (PUBLIC / index[g][c]['src']).exists()} for g in frames.GIRLS}
+    index = {g: clips for g, clips in index.items() if clips}
     CLIPS_OUT.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1) + '\n', newline='\n')
     print(f'{sum(len(r) for r in index.values())} clips in {index_path.relative_to(REPO)}')
