@@ -39,7 +39,16 @@
                        background: linear-gradient(180deg, #ff5bb5, #d4007a); box-shadow: 0 0 0 2px #ffd76a, 0 3px 6px rgba(0, 0, 0, .35); }
         /* Tap a girl to change her: her figure takes the pointer, and glows under it. */
         .duet .hostess-fig.on .pose, .hostess-peek .hostess-fig.on .pose { pointer-events: auto; cursor: pointer; }
-        body:not(.free) .duet .hostess-fig.on:hover .pose { filter: drop-shadow(0 0 16px rgba(255, 90, 190, .75)) drop-shadow(0 14px 16px rgba(0, 40, 70, .35)); }
+        body:not(.free) .duet .hostess-fig.on:hover :is(.pose, .clip) { filter: drop-shadow(0 0 16px rgba(255, 90, 190, .75)) drop-shadow(0 14px 16px rgba(0, 40, 70, .35)); }
+        /* Her pose's clip (slot-kit-riviera.js "Her clips"): over the still's box, with the still's
+           shadow; once it plays (.live) the still hides under it (still taking the taps). */
+        .hostess-body { position: relative; }
+        .hostess-body .clip { position: absolute; display: block; max-width: none; opacity: 0; pointer-events: none;
+                              filter: drop-shadow(0 14px 16px rgba(0, 40, 70, .35)); }
+        .hostess-fig.live .clip { opacity: 1; }
+        .hostess-fig.live .pose { opacity: 0; }
+        .hostess-fig.mirror .clip { scale: -1 1; }
+        body.free .hostess-body .clip { filter: drop-shadow(0 0 18px rgba(255, 70, 190, .45)) drop-shadow(0 14px 16px rgba(0, 0, 0, .45)); }
         .girl-lead { margin: -2px 0 10px; font-size: 14px; opacity: .9; }
         @keyframes girls-beat { 0%, 70%, 100% { scale: 1; } 78% { scale: 1.1; } 86% { scale: .97; } }
         /* It never scrolls: slot-kit-riviera.js fitPicker() sets --cols and --card so every card fits

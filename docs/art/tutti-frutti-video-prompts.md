@@ -24,14 +24,15 @@ Upload these frames, not the transparent PNGs: a tool fills transparency with wh
 
 ## Rules (read before generating)
 
-1. **Image to video, with a first and a last frame.** Use a tool that takes both: Kling, Luma, Veo or Hailuo. For a pose clip, upload the **same** frame as the first and the last frame. That is what makes the loop seamless.
+1. **Image to video, with a first and a last frame.** Use a tool that takes both: Kling, Luma, Hailuo, or Google's Gemini API (Gemini Omni Flash, its video model since Veo left the API in October 2026; 3–10 s with two frames). For a pose clip, upload the **same** frame as the first and the last frame. That is what makes the loop seamless.
 2. **5 seconds, 9:16, at least 720 Ã— 1280, 24 or 30 fps, no sound.** The game has its own.
 3. **The camera never moves.** No zoom, no pan, no cut. Her feet stay planted on the same spot.
 4. **The background stays the flat key colour in every frame.** No shadow, floor, gradient, glow or light from it on her.
 5. **No effects.** No sparkles, hearts, petals or particles appear, except what is already in her frame (a sparkler, Marina's petals): the game adds its own.
 6. **She stays herself.** Reject a clip in which her face, hair, outfit, jewellery or what she holds drifts, or a hand grows fingers.
 7. **Check the loop.** Play the clip on repeat: the end must flow into the start without a jump.
-8. **Delivery:** the clips as MP4, named like their frame (`bella-idle.mp4`, `jade-reveal.mp4`), in `C:\Git\Orange\storage\app\art\tutti-frutti\video\`.
+8. **No visible watermark.** A free plan's logo stays in the game: keying can't remove it.
+9. **Delivery:** the clips as MP4, named like their frame (`bella-idle.mp4`, `jade-reveal.mp4`), in `C:\Git\Orange\storage\app\art\tutti-frutti\video\`.
 
 ## The prompt for a pose Â· first and last frame: `video-in/{girl}-{role}.png`
 
@@ -93,6 +94,15 @@ For Marina, her dress is one-shouldered: replace `she hooks her thumbs into the 
 
 ## What I do when the clips arrive
 
-- **Key and convert:** remove the key colour (with despill on the hair's edges), trim to the frame the game uses, and encode a transparent video per clip. I check the first and last frames against the still, so no jump.
-- **The game:** a girl's pose plays its clip on a loop while she holds it, and the poses still cross-fade into one another as now. The reveal clip replaces the flash on a big win, where the operator allows it. The kiss's hearts leave her hand at the moment she blows it in the clip.
-- **Where video can't keep up, the stills stay:** browsers without transparent video, and kiosks too slow for two clips at once, measured like the other kiosk work. The game falls back to today's poses, so nothing breaks.
+- **Key and convert:** `python -I scripts/art/tutti-frutti-video.py` (ffmpeg on the PATH, or `FFMPEG=`). It reads every clip in `video/` and:
+  - removes the key colour, read off the clip's own first frame, and gives a hair's half-covered edge its own colour back, so it keeps no green or pink rim;
+  - cuts the clip to the box she moves in, as fractions of her still's box, so the game lays it exactly over the still;
+  - encodes `public/images/tutti-frutti/clips/{girl}-{role}.webm` (VP9 with transparency, about 1–1.6 MB for 5 s) and lists it in `clips.json` there;
+  - compares the first and last frames with the still. A clip that drifts more than 12 levels on average is left out (`--force` takes it anyway);
+  - writes a check sheet, `video-out/{girl}-{role}-check.png`: the still, then five frames on a checkerboard.
+- **The game** (`slot-kit-riviera.js`, "Her clips"): a pose with a clip plays it on a loop while she holds the pose, from its start each time she takes it, and the poses still cross-fade into one another. A clip loads the first time it's needed; once one plays, her other poses' clips load too.
+- **Where video can't keep up, the stills stay:**
+  - with reduced motion, and while the player hurries a spin along (quick-stop);
+  - in a browser that doesn't draw the clip's transparency (tested on the first clip that plays; likely Safari);
+  - on a device that drops over a fifth of the clips' frames twice running (a slow kiosk).
+- **Not built yet** (no clips for them so far): the reveal clip in place of the flash, and the kiss's hearts timed to the moment she blows it in the clip. The reveal keeps its still until then.

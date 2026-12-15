@@ -7,6 +7,7 @@
  *   default) in the picker. Her girl stands on the right, her friend on the left. A line win:
  *   both cheer; the tease: her friend gets nervous; a multiplier kiss: her girl blows it; free
  *   spins: both start the party; a big win: both dance; a minute without a spin: both tease.
+ *   A pose with a clip (theme.girls[..].poses[role].clip) plays it on a loop in place of its still.
  * - The juice: each fruit on a paying line bursts with juice in its own colour (one white
  *   splash, tinted per fruit) and drops fly off it under gravity.
  * - The kisses: hearts fly from her girl's hand to every multiplier kiss on a paying line.
@@ -80,11 +81,17 @@ export function createKit(api) {
                 fig.className = `hostess-fig${role === 'idle' ? ' on' : ''}${flip ? ' mirror' : ''}`;
                 fig.dataset.pose = role;
                 fig.style.cssText = `--cx: ${flip ? 1 - pose.cx : pose.cx}; --ar: ${pose.ar}; --k: ${pose.k ?? 1}; --fy: ${pose.feet ?? 1}`;
-                fig.innerHTML = `<div class="hostess-body"><img class="pose" src="${pose.src}" alt="" decoding="async"></div>`;
+                fig.innerHTML = `<div class="hostess-body"><img class="pose" src="${pose.src}" alt="" decoding="async">${clipOf(role, pose, flip)}</div>`;
+                const video = fig.querySelector('video.clip');
+                if (video) {
+                    video.muted = true;
+                    video.addEventListener('playing', () => live(video));
+                }
                 holder.append(fig);
             }
         }
         figs = [...document.querySelectorAll('.hostess-fig')];
+        syncClips();
     }
 
     const has = (side, role) => Boolean(GIRLS[pair[side]]?.poses?.[role]);
@@ -94,6 +101,7 @@ export function createKit(api) {
         for (const fig of figs) {
             if (sideOf(fig) === side) fig.classList.toggle('on', fig.dataset.pose === role);
         }
+        syncClips();
     }
 
     /** She takes a pose for `keep` ms (longer if she is asked again meanwhile), with a little hop. */
@@ -105,11 +113,114 @@ export function createKit(api) {
         if (!motion()) return;
         for (const fig of figs) {
             if (sideOf(fig) !== side || fig.dataset.pose !== role) continue;
-            fig.querySelector('.pose')?.animate?.([
+            fig.querySelectorAll('.pose, .clip').forEach((el) => el.animate?.([
                 { translate: '0 0' }, { translate: '0 -3.5%', offset: 0.4 }, { translate: '0 .4%', offset: 0.8 }, { translate: '0 0' },
-            ], { duration: dur(560), easing: 'ease-out' });
+            ], { duration: dur(560), easing: 'ease-out' }));
         }
     }
+
+    // ---- Her clips: the poses in video ---------------------------------------------------------------
+    // A pose with a clip (poses[role].clip, made by scripts/art/tutti-frutti-video.py) plays it on
+    // a loop while she holds the pose, from its start each time she takes it. A clip begins and
+    // ends on its still and is laid over the still's box (its own box, x y w h, in fractions of
+    // the still's), so the swap doesn't show; the still hides once the clip plays. The stills stay
+    // with reduced motion and while a spin is hurried (quick-stop), in a browser that doesn't show
+    // the clips' transparency (tried on the first one that plays), and on a device that drops too
+    // many of their frames (a slow kiosk), measured while they play. The 18+ reveal keeps its
+    // still (spotlight()).
+
+    let clips = !reducedMotion && typeof HTMLVideoElement === 'function';
+    let seeThrough = null; // whether this browser shows a clip's transparency: null until tried
+    let fetched = false;
+    let dropping = 0;
+    const counted = new WeakMap();
+
+    function clipOf(role, pose, flip) {
+        const c = pose.clip;
+        if (!clips || role === 'reveal' || !c?.src) return '';
+        const x = flip ? 1 - c.x - c.w : c.x;
+        return `<video class="clip" src="${c.src}" muted playsinline${c.loop === false ? '' : ' loop'} preload="none" disablepictureinpicture disableremoteplayback`
+            + ` aria-hidden="true" style="left: ${x * 100}%; top: ${c.y * 100}%; width: ${c.w * 100}%; height: ${c.h * 100}%"></video>`;
+    }
+
+    /** Plays the clip of the pose each girl shows on this screen; the others stop once faded out, back at their start. */
+    function syncClips() {
+        for (const fig of figs) {
+            const video = fig.querySelector('video.clip');
+            if (!video) continue;
+            clearTimeout(video.stopping);
+            if (clips && motion() && fig.classList.contains('on') && fig.getClientRects().length) {
+                if (video.paused) video.play().catch(() => {});
+            } else if (!video.paused || fig.classList.contains('live')) {
+                video.stopping = setTimeout(() => {
+                    video.pause();
+                    fig.classList.remove('live');
+                    if (video.readyState) video.currentTime = 0;
+                }, 300);
+            }
+        }
+    }
+
+    /** A clip has its first frame up: it takes over from the still (once the browser has shown it can draw it see-through). */
+    function live(video) {
+        if (seeThrough === null) {
+            seeThrough = clear(video);
+            if (seeThrough) setTimeout(watchClips, 4000);
+        }
+        if (!seeThrough) return stopClips();
+        const fig = video.closest('.hostess-fig');
+        if (fig?.classList.contains('on')) fig.classList.add('live');
+        if (!fetched) {
+            fetched = true;
+            // Her other poses' clips load now, so a short pose has its clip when she takes it.
+            figs.forEach((f) => { if (f.getClientRects().length) f.querySelector('video.clip')?.setAttribute('preload', 'auto'); });
+        }
+    }
+
+    /** Whether the clip's top-left corner, always empty, is drawn clear (not black). */
+    function clear(video) {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 2;
+            const g = canvas.getContext('2d', { willReadFrequently: true });
+            g.drawImage(video, 0, 0, 8, 8, 0, 0, 2, 2);
+            return g.getImageData(0, 0, 1, 1).data[3] < 128;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    /** Every 4 s while clips play: a device that drops over a fifth of their frames twice running keeps the stills. */
+    function watchClips() {
+        if (!clips) return;
+        let total = 0;
+        let dropped = 0;
+        if (!document.hidden) {
+            for (const video of document.querySelectorAll('.hostess-fig.live video.clip')) {
+                const q = video.getVideoPlaybackQuality?.();
+                if (!q) continue;
+                const was = counted.get(video) ?? { total: 0, dropped: 0 };
+                total += q.totalVideoFrames - was.total;
+                dropped += q.droppedVideoFrames - was.dropped;
+                counted.set(video, { total: q.totalVideoFrames, dropped: q.droppedVideoFrames });
+            }
+        }
+        if (total >= 48) dropping = dropped / total > 0.2 ? dropping + 1 : 0;
+        if (dropping >= 2) return stopClips();
+        setTimeout(watchClips, 4000);
+    }
+
+    function stopClips() {
+        clips = false;
+        for (const fig of figs) {
+            fig.classList.remove('live');
+            const video = fig.querySelector('video.clip');
+            if (!video) continue;
+            video.pause();
+            video.remove();
+        }
+    }
+    addEventListener('resize', syncClips); // turned: the other layout's figures are on screen
 
     /** A named point of the pose a girl shows (e.g. her kiss hand) on screen, from whichever copy is laid out. */
     function point(side, role, name) {
@@ -143,6 +254,7 @@ export function createKit(api) {
     function rest() {
         clearTimeout(waiting);
         if (girlsButton) girlsButton.disabled = false;
+        syncClips(); // a hurried spin (quick-stop) is over: her clip plays again
         waiting = setTimeout(() => {
             if (state.busy) return;
             for (const side of SIDES) show(side, 'waiting');

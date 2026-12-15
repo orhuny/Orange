@@ -14,6 +14,7 @@ use App\Domain\Operator\Models\Player;
 use App\Domain\Operator\Services\OperatorSignature;
 use App\Domain\ProvablyFair\Models\PlayerSeed;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -155,6 +156,28 @@ it('serves its page in the duet layout: the reels, the girls and their picker, A
         ->assertSee('symbols\/kiss-gold.webp', false)
         ->assertDontSee('class="tumble"', false);
 })->skip(fn (): bool => ! is_file(public_path('images/tutti-frutti/art.json')), 'Tutti Frutti\'s art is not built.');
+
+it('gives a pose its clip where one has been made, and only while its file is there', function (): void {
+    $dir = sys_get_temp_dir().'/tutti-clips-'.bin2hex(random_bytes(4));
+    $art = "{$dir}/images/tutti-frutti";
+    mkdir("{$art}/clips", 0777, true);
+    $pose = fn (string $girl): array => ['idle' => ['src' => "host/{$girl}-idle.webp", 'cx' => 0.5, 'ar' => 0.42, 'feet' => 0.99, 'k' => 1]];
+    file_put_contents("{$art}/art.json", json_encode(['girls' => ['bella' => ['poses' => $pose('bella')], 'marina' => ['poses' => $pose('marina')]]]));
+    $clip = fn (string $girl): array => ['src' => "clips/{$girl}-idle.webm", 'x' => -0.0327, 'y' => -0.0149, 'w' => 1.0667, 'h' => 1.0299, 'secs' => 4.958, 'loop' => true];
+    file_put_contents("{$art}/clips/clips.json", json_encode(['bella' => ['idle' => $clip('bella')], 'marina' => ['idle' => $clip('marina')]]));
+    file_put_contents("{$art}/clips/bella-idle.webm", 'webm'); // Marina's isn't there
+    app()->usePublicPath($dir);
+
+    try {
+        $girls = (static fn (): array => require resource_path('views/games/slot/themes/tutti-frutti/theme.php'))()['girls']; // its own scope: it sets $art and $dir
+        $bella = $girls['bella']['poses']['idle']['clip'];
+        expect($bella)->toMatchArray(['x' => -0.0327, 'y' => -0.0149, 'w' => 1.0667, 'h' => 1.0299, 'loop' => true]);
+        expect((string) $bella['src'])->toEndWith('images/tutti-frutti/clips/bella-idle.webm?v='.filemtime("{$art}/clips/bella-idle.webm"));
+        expect($girls['marina']['poses']['idle'])->not->toHaveKey('clip');
+    } finally {
+        File::deleteDirectory($dir);
+    }
+});
 
 it('gives the page its recorded sound: every take with a versioned url, and the player for it', function (): void {
     tuttiSetup();

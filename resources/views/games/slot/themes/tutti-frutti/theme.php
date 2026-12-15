@@ -43,12 +43,20 @@ $frame = (array) ($art['frame'] ?? []);
 $wilds = array_map($img, (array) ($art['wilds'] ?? []));
 // The girls the player picks from (the kit's picker), in the picker's order: which way each
 // faces, her colour, her fruit, her card and her poses by role.
+// A pose's clip, where one has been made (clips/clips.json, scripts/art/tutti-frutti-video.py):
+// the kit plays it in place of the still.
+/** @var array<string, array<string, mixed>> $clips */
+$clips = is_file("{$dir}/clips/clips.json") ? (array) json_decode((string) file_get_contents("{$dir}/clips/clips.json"), true) : [];
 /** @var array<string, array<string, mixed>> $girls */
 $girls = [];
 foreach ((array) ($art['girls'] ?? []) as $name => $girl) {
     $poses = [];
     foreach ((array) ($girl['poses'] ?? []) as $role => $meta) {
         $poses[$role] = ['src' => $img((string) $meta['src'])] + (array) $meta;
+        $clip = $clips[$name][$role] ?? null;
+        if (is_array($clip) && is_file("{$dir}/".($clip['src'] ?? ''))) {
+            $poses[$role]['clip'] = ['src' => $img((string) $clip['src'])] + $clip;
+        }
     }
     $girls[$name] = ['name' => ucfirst((string) $name), 'faces' => $girl['faces'] ?? 'left', 'colour' => $girl['colour'] ?? '#ff3fa4',
         'fruit' => $girl['fruit'] ?? 'A', 'card' => $img((string) ($girl['card'] ?? '')), 'poses' => $poses];
