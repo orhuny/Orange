@@ -22,7 +22,8 @@ Per drawing:
   with it into a colour no keyer can take back out.
 Per pose, a timing sheet (SHEETS) lays the drawings over the picture by time, like a cartoon's
 exposure sheet: a drawing snaps in (a blink) or dissolves in and out (a smile), several at once
-where they don't overlap, and her whole picture moves for breathing. Every clip starts and ends on
+where they don't overlap, and her whole picture moves: she breathes (her head and shoulders rise
+while her legs stay planted) and sways a little from her soles. Every clip starts and ends on
 the picture, so it loops and swaps with the still without a jump.
 video-out/{girl}-{role}-cels.png shows each drawing's cut. Pillow, and ffmpeg (as tutti-frutti-video.py).
 """
@@ -56,6 +57,7 @@ F = 1 / FPS  # one frame, in seconds
 DIFF = 10  # levels (0-255, the most of R, G, B) past which a pixel of a drawing counts as changed
 GROW, FEATHER = 4, 3  # px the cut grows by, then the softness of its edge
 DRIFT = 3.0  # mean levels over the rest of her past which a drawing is reported as redrawn
+CRF = 35  # the clip's VP9 quality (tutti-frutti-video.py uses 30): a third smaller than 30, the same to the eye
 
 
 def blink(at):
@@ -67,12 +69,14 @@ def blink(at):
 
 # Timing sheets, by pose. `tracks` are laid over the picture in order: (drawing, keys), each key
 # (seconds, opacity); between two keys the opacity eases from one to the other, and two keys at
-# one moment snap. `breath`: how far her picture stretches up from her soles (a share of her
-# height) and how many seconds a breath takes; it must divide `secs`, so the loop closes.
+# one moment snap. `breath`: how far her head and shoulders rise (a share of her height) and how
+# many seconds a breath takes; `sway`: how far she leans from her soles (degrees, to one side
+# and then the other) and how many seconds that takes. Both must divide `secs`, so the loop closes.
 SHEETS = {
     'idle': {
         'secs': 6.0,
-        'breath': (0.004, 3.0),
+        'breath': (0.01, 3.0),
+        'sway': (0.4, 6.0),
         'tracks': [
             (3, [(1.9, 0), (2.5, 1), (4.6, 1), (5.3, 0)]),  # her smile warms, and fades
             (4, [(2.9, 0), (3.15, 1), (3.6, 1), (4.0, 0)]),  # a gust flicks her hair and hem up, and they drop
@@ -111,6 +115,30 @@ def moved(im, scale, shift, about, fill, resample=Image.BICUBIC):
     # Image.transform maps each output pixel back to the input: p = c + (p' - c - d) / s.
     return im.transform(im.size, Image.AFFINE, (1 / sx, 0, cx - (cx + dx) / sx, 0, 1 / sy, cy - (cy + dy) / sy),
                         resample=resample, fillcolor=fill)
+
+
+def body(soles, height, lift, tilt):
+    """Where each pixel of a frame comes from when her head and shoulders are lifted `lift` px (her
+    legs stay; her waist and chest stretch between) and she is tilted `tilt` degrees about her soles."""
+    cx, cy = soles
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+
+    def source(x, y):
+        dx, dy = x - cx, y - cy
+        qx, qy = cx + c * dx + s * dy, cy - s * dx + c * dy  # untilted
+        u = min(max(((cy - qy) / height - 0.35) / 0.4, 0.0), 1.0)  # 0 up to her hips, 1 from her shoulders
+        return qx, qy + lift * u * u * (3 - 2 * u)
+
+    return source
+
+
+def warped(im, source, fill, cols=6, rows=24):
+    """`im` warped by `source` (output pixel -> where it comes from), on a mesh of cols x rows cells."""
+    xs = [round(im.width * i / cols) for i in range(cols + 1)]
+    ys = [round(im.height * j / rows) for j in range(rows + 1)]
+    mesh = [((x0, y0, x1, y1), (*source(x0, y0), *source(x0, y1), *source(x1, y1), *source(x1, y0)))
+            for y0, y1 in zip(ys, ys[1:]) for x0, x1 in zip(xs, xs[1:])]
+    return im.transform(im.size, Image.MESH, mesh, resample=Image.BICUBIC, fillcolor=fill)
 
 
 def aligned(drawing, picture, box, bg):
@@ -226,6 +254,8 @@ def draw(girl, role):
     enc = subprocess.Popen([video.tool('ffmpeg'), '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{picture.width}x{picture.height}',
                             '-r', str(FPS), '-i', '-', '-c:v', 'ffv1', '-level', '3', '-pix_fmt', 'bgra', str(out)], stdin=subprocess.PIPE)
     amp, period = sheet.get('breath', (0, 1))
+    lean, swing = sheet.get('sway', (0, 1))
+    height = box[3] - box[1]
     soles = ((box[0] + box[2]) / 2, box[3])
     count = round(sheet['secs'] * FPS)
     for i in range(count):
@@ -236,8 +266,10 @@ def draw(girl, role):
             if n in cels and v > 0.002:
                 _, cel, _, soft = cels[n]
                 frame = Image.composite(cel, frame, soft if v >= 0.998 else soft.point(lambda p, v=v: round(p * v)))
-        lift = amp * (1 - math.cos(2 * math.pi * t / period)) / 2
-        frame = moved(frame, (1, 1 + lift), (0, 0), soles, (0, 0, 0, 0))
+        lift = amp * height * (1 - math.cos(2 * math.pi * t / period)) / 2
+        tilt = lean * math.sin(2 * math.pi * t / swing)
+        if lift or tilt:
+            frame = warped(frame, body(soles, height, lift, tilt), (0, 0, 0, 0))
         enc.stdin.write(frame.convert('RGBA').tobytes())
     enc.stdin.close()
     if enc.wait():
@@ -249,12 +281,12 @@ def draw(girl, role):
 def main():
     args = sys.argv[1:]
     scale = float(args[args.index('--scale') + 1]) if '--scale' in args else 0.8
-    options = {args[i + 1] for i, a in enumerate(args) if a == '--scale' and i + 1 < len(args)}
+    options = {args[i + 1] for i, a in enumerate(args) if a in ('--scale', '--crf') and i + 1 < len(args)}
     wanted = {a for a in args if not a.startswith('--') and a not in options}
     drawn = {name for girl in frames.GIRLS for role in frames.ROLES
              if (not wanted or f'{girl}-{role}' in wanted) and (name := draw(girl, role))}
     if drawn:
-        video.run(DRAWN, drawn, scale, '--force' in args)
+        video.run(DRAWN, drawn, scale, '--force' in args, int(args[args.index('--crf') + 1]) if '--crf' in args else CRF)
         if '--keep' not in args:
             for name in drawn:
                 (DRAWN / f'{name}.mkv').unlink(missing_ok=True)

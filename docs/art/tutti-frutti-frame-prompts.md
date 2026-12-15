@@ -15,7 +15,7 @@ The game plays these clips exactly like video clips. Its side is already built.
 
 **Start small.** Make Bella's and Marina's idle drawings first (`bella-idle-1` to `-4`, `marina-idle-1` to `-4`) and deliver them. I build the combiner on them and show you the result before you make the rest.
 
-**Status (2026-12-15):** Bella's and Marina's idle drawings are in, and their idle clips play in the game. Each was edited in place: nothing but the named part changed.
+**Status (2026-12-15):** Bella's and Marina's idle drawings are in, and their idle clips play in the game. Each was edited in place: nothing but the named part changed. Their smile came out barely visible, so idle-3 and idle-4 now ask for a clearer change; redo `bella-idle-3` and `marina-idle-3` with the new line if you want theirs stronger too.
 
 **Order after that:** the idle drawings of the other 8 girls, then win and kiss for every girl (the poses players see most), then dance and party, then tease and waiting. The 18+ reveal stays a still: mainstream tools refuse it.
 
@@ -54,8 +54,8 @@ Each table lists one pose's drawings for every girl, then how I play them. Where
 |---|---|
 | `{girl}-idle-1` | `her eyelids are half closed, halfway through a blink.` |
 | `{girl}-idle-2` | `her eyes are fully closed in a relaxed blink.` |
-| `{girl}-idle-3` | `her smile is a little wider and warmer, her eyes still on the viewer.` |
-| `{girl}-idle-4` | `a light sea breeze lifts the loose strands of her hair and the hem of her dress a little.` |
+| `{girl}-idle-3` | `her smile is clearly wider and warmer, her lips parted a little to show a hint of her teeth, her eyes still on the viewer.` |
+| `{girl}-idle-4` | `a sea breeze clearly lifts the loose strands of her hair and the hem of her dress, so they flutter out to one side.` |
 
 She breathes, blinks every few seconds, her smile warms and fades, and the breeze comes and goes.
 
@@ -164,17 +164,23 @@ That is 23 drawings a girl, 230 in all. Idle is 4 a girl, 40 in all.
   - A blink snaps in: half closed for a frame, shut for three, half for two.
   - A smile or a gust fades in and out.
   - The clip starts and ends on her picture, so it loops and swaps with the still without a jump.
-- **Move her whole:** she breathes. Her picture stretches up 0.4% from her soles and back, once every 3 seconds. Hops, bounces and the dance's rock will work the same way.
+- **Move her whole:** she breathes and sways.
+  - **Breathing:** her head and shoulders rise by 1% of her height and settle, once every 3 seconds. Her legs stay planted, and her waist and chest stretch between.
+  - **Sway:** she leans 0.4° from her soles to one side and then the other, over the 6 seconds.
+  - Hops, bounces and the dance's rock will work the same way.
 - **Encode:**
   - The clip passes through a lossless intermediate (`drawn/{girl}-{role}.mkv`, deleted afterwards unless `--keep`) to `tutti-frutti-video.py`.
-  - That makes the transparent WebM in `public/images/tutti-frutti/clips/`, listed in `clips.json`.
+  - That makes the transparent WebM in `public/images/tutti-frutti/clips/`, listed in `clips.json`. Its quality is CRF 35 (`--crf`): a third smaller than the converter's 30 and the same to the eye.
   - It writes two check sheets in `video-out/`: `{girl}-{role}-check.png` (frames of the clip) and `{girl}-{role}-cels.png` (each drawing's cut).
   - The game plays the clip as it is (`slot-kit-riviera.js`, "Her clips").
 
 **Idle** has a timing sheet: 6 s, with a blink at 0.9 s and another while she smiles at 4.1 s, her smile warming from 1.9 to 5.3 s, and a gust from 2.9 to 4.0 s. The other poses get theirs when their first drawings arrive; until then the script lists those drawings and leaves the pose a still.
 
+**Her shadow under a playing clip** is not a filter on the video: a filter is redrawn with every frame of the video. On this PC's GeForce GT 710 that dropped 15–60% of the frames, so the game fell back to the stills. Two static layers cut to the still's silhouette draw the shadow and the free-spins and hover glow instead (`style.blade.php`). Frames dropped after start-up went to about 1 in 12 s.
+
 **Measured on Bella's and Marina's idle clips:**
-- **Swap:** the first frame on screen differs from the still only by a hairline along her outline (mean 1.7 and 2.9 levels).
-- **Size:** 1.9 MB and 1.5 MB.
+- **Swap:** the first frame on screen differs from the still by under a pixel along her outline, plus a faint halo. Mean 2–5 levels, with or without free spins.
+- **Movement:** her head rises about 7 px and sways about ±4 px on a 1080p screen.
+- **Size:** 2.3 MB and 1.9 MB.
 - **Decoding:** about 5–7% of one CPU core.
-- **In the game:** they play at the landscape and phone layouts, stop for the other poses and start again in idle, with no errors.
+- **In the game:** they play at the landscape and phone layouts and with free spins on, stop for the other poses and start again in idle, with no errors.

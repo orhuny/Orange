@@ -39,16 +39,30 @@
                        background: linear-gradient(180deg, #ff5bb5, #d4007a); box-shadow: 0 0 0 2px #ffd76a, 0 3px 6px rgba(0, 0, 0, .35); }
         /* Tap a girl to change her: her figure takes the pointer, and glows under it. */
         .duet .hostess-fig.on .pose, .hostess-peek .hostess-fig.on .pose { pointer-events: auto; cursor: pointer; }
-        body:not(.free) .duet .hostess-fig.on:hover :is(.pose, .clip) { filter: drop-shadow(0 0 16px rgba(255, 90, 190, .75)) drop-shadow(0 14px 16px rgba(0, 40, 70, .35)); }
-        /* Her pose's clip (slot-kit-riviera.js "Her clips"): over the still's box, with the still's
-           shadow; once it plays (.live) the still hides under it (still taking the taps). */
+        body:not(.free) .duet .hostess-fig.on:hover .pose { filter: drop-shadow(0 0 16px rgba(255, 90, 190, .75)) drop-shadow(0 14px 16px rgba(0, 40, 70, .35)); }
+        /* Her pose's clip (slot-kit-riviera.js "Her clips"): over the still's box. Once it plays (.live)
+           the still hides under it (still taking the taps), and the still's drop shadows (layouts/duet,
+           and the hover glow above) come from .shade and .glow: her silhouette in the shadow's colour,
+           blurred as the shadow is (a drop shadow's 16px is a blur of 8px). Where the still glows, its
+           shadow is cast by the glow too, so .shade casts that glow's shape first. They are drawn once;
+           a filter on the clip would be redrawn with each of its frames, too much for a kiosk. */
         .hostess-body { position: relative; }
-        .hostess-body .clip { position: absolute; display: block; max-width: none; opacity: 0; pointer-events: none;
-                              filter: drop-shadow(0 14px 16px rgba(0, 40, 70, .35)); }
+        .hostess-body .clip { position: absolute; display: block; max-width: none; opacity: 0; pointer-events: none; }
         .hostess-fig.live .clip { opacity: 1; }
         .hostess-fig.live .pose { opacity: 0; }
-        .hostess-fig.mirror .clip { scale: -1 1; }
-        body.free .hostess-body .clip { filter: drop-shadow(0 0 18px rgba(255, 70, 190, .45)) drop-shadow(0 14px 16px rgba(0, 0, 0, .45)); }
+        .hostess-fig.mirror :is(.clip, .shade, .glow) { scale: -1 1; }
+        .hostess-body :is(.shade, .glow) { position: absolute; inset: 0; display: none; pointer-events: none; }
+        .hostess-body :is(.shade, .glow) i { position: absolute; inset: 0; -webkit-mask-position: center; mask-position: center;
+                                             -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+        .hostess-fig.live .shade { display: block; translate: 0 14px; filter: blur(8px); opacity: .35; }
+        .hostess-fig.live .shade i { background: rgb(0, 40, 70); }
+        body.free .hostess-fig.live .shade { opacity: .45; filter: drop-shadow(0 0 18px rgba(0, 0, 0, .45)) blur(8px); }
+        body.free .hostess-fig.live .shade i { background: #000; }
+        body.free .hostess-fig.live .glow { display: block; filter: blur(9px); opacity: .45; }
+        body.free .hostess-fig.live .glow i { background: rgb(255, 70, 190); }
+        body:not(.free) .duet .hostess-fig.on.live:hover .shade { filter: drop-shadow(0 0 16px rgba(0, 40, 70, .75)) blur(8px); }
+        body:not(.free) .duet .hostess-fig.on.live:hover .glow { display: block; filter: blur(8px); opacity: .75; }
+        body:not(.free) .duet .hostess-fig.on.live:hover .glow i { background: rgb(255, 90, 190); }
         .girl-lead { margin: -2px 0 10px; font-size: 14px; opacity: .9; }
         @keyframes girls-beat { 0%, 70%, 100% { scale: 1; } 78% { scale: 1.1; } 86% { scale: .97; } }
         /* It never scrolls: slot-kit-riviera.js fitPicker() sets --cols and --card so every card fits

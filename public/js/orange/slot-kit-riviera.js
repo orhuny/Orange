@@ -123,7 +123,10 @@ export function createKit(api) {
     // A pose with a clip (poses[role].clip, made by scripts/art/tutti-frutti-video.py) plays it on
     // a loop while she holds the pose, from its start each time she takes it. A clip begins and
     // ends on its still and is laid over the still's box (its own box, x y w h, in fractions of
-    // the still's), so the swap doesn't show; the still hides once the clip plays. The stills stay
+    // the still's), so the swap doesn't show; the still hides once the clip plays. Her shadow (and
+    // glow) under a playing clip come from two layers cut to the still's silhouette and blurred
+    // once (.shade, .glow): a filter on the video itself would be redrawn with each of its frames,
+    // more than a kiosk's graphics can keep up with. The stills stay
     // with reduced motion and while a spin is hurried (quick-stop), in a browser that doesn't show
     // the clips' transparency (tried on the first one that plays), and on a device that drops too
     // many of their frames (a slow kiosk), measured while they play. The 18+ reveal keeps its
@@ -133,13 +136,16 @@ export function createKit(api) {
     let seeThrough = null; // whether this browser shows a clip's transparency: null until tried
     let fetched = false;
     let dropping = 0;
+    let primed = false; // the first count only sets where the next one starts: a page that is still starting up drops a few
     const counted = new WeakMap();
 
     function clipOf(role, pose, flip) {
         const c = pose.clip;
         if (!clips || role === 'reveal' || !c?.src) return '';
         const x = flip ? 1 - c.x - c.w : c.x;
-        return `<video class="clip" src="${c.src}" muted playsinline${c.loop === false ? '' : ' loop'} preload="none" disablepictureinpicture disableremoteplayback`
+        const cast = `-webkit-mask-image: url('${pose.src}'); mask-image: url('${pose.src}')`;
+        return `<span class="shade" aria-hidden="true"><i style="${cast}"></i></span><span class="glow" aria-hidden="true"><i style="${cast}"></i></span>`
+            + `<video class="clip" src="${c.src}" muted playsinline${c.loop === false ? '' : ' loop'} preload="none" disablepictureinpicture disableremoteplayback`
             + ` aria-hidden="true" style="left: ${x * 100}%; top: ${c.y * 100}%; width: ${c.w * 100}%; height: ${c.h * 100}%"></video>`;
     }
 
@@ -205,7 +211,8 @@ export function createKit(api) {
                 counted.set(video, { total: q.totalVideoFrames, dropped: q.droppedVideoFrames });
             }
         }
-        if (total >= 48) dropping = dropped / total > 0.2 ? dropping + 1 : 0;
+        if (primed && total >= 48) dropping = dropped / total > 0.2 ? dropping + 1 : 0;
+        primed = true;
         if (dropping >= 2) return stopClips();
         setTimeout(watchClips, 4000);
     }

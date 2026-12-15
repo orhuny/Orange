@@ -189,7 +189,7 @@ def still_of(girl, role):
     return dusted(Image.open(ART / round_ / f'{name}.png'))
 
 
-def convert(path, girl, role, scale, force):
+def convert(path, girl, role, scale, force, crf=30):
     """One clip -> its webm and its clips.json entry (None when it fails a check)."""
     name = f'{girl}-{role}'
     kind = 'magenta' if frames.KEY.get(girl) == frames.MAGENTA else 'green'
@@ -249,7 +249,7 @@ def convert(path, girl, role, scale, force):
     tmp = CLIPS_OUT / f'{name}.tmp.webm'
     enc = subprocess.Popen([tool('ffmpeg'), '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{out_w}x{out_h}', '-r', f'{fps:g}',
                             '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuva420p',
-                            '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '2',
+                            '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', str(crf), '-row-mt', '1', '-deadline', 'good', '-cpu-used', '2',
                             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
                             '-an', '-f', 'webm', str(tmp)], stdin=subprocess.PIPE)
     send = lambda im: enc.stdin.write(bled(resized(im, (out_w, out_h))).tobytes())  # noqa: E731
@@ -310,7 +310,7 @@ def main():
     run(source, {a for a in args if not a.startswith('--') and a not in options}, scale, '--force' in args)
 
 
-def run(source, wanted, scale=0.8, force=False):
+def run(source, wanted, scale=0.8, force=False, crf=30):
     """Converts the clips in `source` (only those named in `wanted`, if any) and rewrites clips.json.
     tutti-frutti-drawn.py calls it on the clips it draws."""
     index_path = CLIPS_OUT / 'clips.json'
@@ -321,7 +321,7 @@ def run(source, wanted, scale=0.8, force=False):
             path = next((p for ext in ('mp4', 'mov', 'webm', 'mkv') if (p := source / f'{name}.{ext}').exists()), None)
             if not path or (wanted and name not in wanted):
                 continue
-            entry = convert(path, girl, role, scale, force)
+            entry = convert(path, girl, role, scale, force, crf)
             if entry:
                 index.setdefault(girl, {})[role] = entry
             else:
