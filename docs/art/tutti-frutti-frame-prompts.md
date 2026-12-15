@@ -15,7 +15,7 @@ The game plays these clips exactly like video clips. Its side is already built.
 
 **Start small.** Make Bella's and Marina's idle drawings first (`bella-idle-1` to `-4`, `marina-idle-1` to `-4`) and deliver them. I build the combiner on them and show you the result before you make the rest.
 
-**Status (2026-12-15):** Bella's and Marina's idle drawings are in, and their idle clips play in the game. Each was edited in place: nothing but the named part changed. Their smile came out barely visible, so idle-3 and idle-4 now ask for a clearer change; redo `bella-idle-3` and `marina-idle-3` with the new line if you want theirs stronger too.
+**Status (2026-12-15):** all 10 girls' idle drawings are in, and every girl's idle clip plays in the game. Each drawing was edited in place: nothing but the named part changed. Bella's and Marina's first smiles were barely visible, so idle-3 and idle-4 ask for a clearer change, and their idle-3 was redone with it. Next: win and kiss for every girl.
 
 **Order after that:** the idle drawings of the other 8 girls, then win and kiss for every girl (the poses players see most), then dance and party, then tease and waiting. The 18+ reveal stays a still: mainstream tools refuse it.
 
