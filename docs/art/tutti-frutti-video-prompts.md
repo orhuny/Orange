@@ -2,6 +2,8 @@
 
 Audience: whoever generates the girls' video clips. Each prompt is complete once you paste in the lines the tables give.
 
+**Status (2026-12-15): on hold, video costs too much.** The girls are animated from drawings instead: [tutti-frutti-frame-prompts.md](tutti-frutti-frame-prompts.md). The clip converter and the game side below stay for any clip that is made.
+
 ## The idea
 
 Today every pose of a girl is a still that the game swaps in. In this round each pose becomes a short clip that **starts and ends on exactly that still**:
@@ -24,7 +26,7 @@ Upload these frames, not the transparent PNGs: a tool fills transparency with wh
 
 ## Rules (read before generating)
 
-1. **Image to video, with a first and a last frame.** Use a tool that takes both: Kling, Luma, Hailuo, or Google's Gemini API (Gemini Omni Flash, its video model since Veo left the API in October 2026; 3–10 s with two frames). For a pose clip, upload the **same** frame as the first and the last frame. That is what makes the loop seamless.
+1. **Image to video, with a first and a last frame.** Use a tool that takes both: Kling, Luma, Hailuo, or Google's Gemini API (Gemini Omni Flash, its video model since Veo left the API in October 2026; 3â€“10 s with two frames). For a pose clip, upload the **same** frame as the first and the last frame. That is what makes the loop seamless.
 2. **5 seconds, 9:16, at least 720 Ã— 1280, 24 or 30 fps, no sound.** The game has its own.
 3. **The camera never moves.** No zoom, no pan, no cut. Her feet stay planted on the same spot.
 4. **The background stays the flat key colour in every frame.** No shadow, floor, gradient, glow or light from it on her.
@@ -97,7 +99,7 @@ For Marina, her dress is one-shouldered: replace `she hooks her thumbs into the 
 - **Key and convert:** `python -I scripts/art/tutti-frutti-video.py` (ffmpeg on the PATH, or `FFMPEG=`). It reads every clip in `video/` and:
   - removes the key colour, read off the clip's own first frame, and gives a hair's half-covered edge its own colour back, so it keeps no green or pink rim;
   - cuts the clip to the box she moves in, as fractions of her still's box, so the game lays it exactly over the still;
-  - encodes `public/images/tutti-frutti/clips/{girl}-{role}.webm` (VP9 with transparency, about 1–1.6 MB for 5 s) and lists it in `clips.json` there;
+  - encodes `public/images/tutti-frutti/clips/{girl}-{role}.webm` (VP9 with transparency, about 1â€“1.6 MB for 5 s) and lists it in `clips.json` there;
   - compares the first and last frames with the still. A clip that drifts more than 12 levels on average is left out (`--force` takes it anyway);
   - writes a check sheet, `video-out/{girl}-{role}-check.png`: the still, then five frames on a checkerboard.
 - **The game** (`slot-kit-riviera.js`, "Her clips"): a pose with a clip plays it on a loop while she holds the pose, from its start each time she takes it, and the poses still cross-fade into one another. A clip loads the first time it's needed; once one plays, her other poses' clips load too.
