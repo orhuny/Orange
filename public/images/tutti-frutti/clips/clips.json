@@ -9,8 +9,71 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/bella-idle-bite.webm",
+   "x": -0.0355,
+   "y": -0.0192,
+   "w": 1.0708,
+   "h": 1.0342,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/bella-idle-breeze.webm",
+   "x": -0.0355,
+   "y": -0.0192,
+   "w": 1.0708,
+   "h": 1.0342,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-dance": {
+   "src": "clips/bella-idle-dance.webm",
+   "x": -0.1967,
+   "y": -0.1251,
+   "w": 1.3326,
+   "h": 1.1401,
+   "secs": 4.458,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/bella-idle-giggle.webm",
+   "x": -0.0355,
+   "y": -0.0223,
+   "w": 1.0708,
+   "h": 1.0373,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/bella-idle-glance.webm",
+   "x": -0.0355,
+   "y": -0.0192,
+   "w": 1.0708,
+   "h": 1.0342,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/bella-idle-kiss.webm",
+   "x": -0.0355,
+   "y": -0.0192,
+   "w": 1.0708,
+   "h": 1.0342,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/bella-idle-sip.webm",
+   "x": -0.0355,
+   "y": -0.0192,
+   "w": 1.0694,
+   "h": 1.0342,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/bella-idle-wink.webm",
    "x": -0.0355,
    "y": -0.0192,
    "w": 1.0708,
@@ -29,8 +92,71 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/marina-idle-bite.webm",
+   "x": -0.0381,
+   "y": -0.0222,
+   "w": 1.0774,
+   "h": 1.0373,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/marina-idle-breeze.webm",
+   "x": -0.0381,
+   "y": -0.0222,
+   "w": 1.0774,
+   "h": 1.0373,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-dance": {
+   "src": "clips/marina-idle-dance.webm",
+   "x": -0.1323,
+   "y": -0.1069,
+   "w": 1.3903,
+   "h": 1.122,
+   "secs": 4.458,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/marina-idle-giggle.webm",
+   "x": -0.0381,
+   "y": -0.0247,
+   "w": 1.0774,
+   "h": 1.0398,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/marina-idle-glance.webm",
+   "x": -0.0381,
+   "y": -0.0222,
+   "w": 1.0774,
+   "h": 1.0373,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/marina-idle-kiss.webm",
+   "x": -0.0381,
+   "y": -0.0222,
+   "w": 1.0774,
+   "h": 1.0373,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-shake": {
+   "src": "clips/marina-idle-shake.webm",
+   "x": -0.0924,
+   "y": -0.0222,
+   "w": 1.1317,
+   "h": 1.0373,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/marina-idle-wink.webm",
    "x": -0.0381,
    "y": -0.0222,
    "w": 1.0774,
@@ -49,11 +175,65 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/aurora-idle-bite.webm",
+   "x": -0.0377,
+   "y": -0.023,
+   "w": 1.0783,
+   "h": 1.0378,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/aurora-idle-breeze.webm",
    "x": -0.2748,
    "y": -0.023,
    "w": 1.3153,
+   "h": 1.0378,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/aurora-idle-giggle.webm",
+   "x": -0.0377,
+   "y": -0.0255,
+   "w": 1.0783,
+   "h": 1.0403,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/aurora-idle-glance.webm",
+   "x": -0.0377,
+   "y": -0.023,
+   "w": 1.0783,
+   "h": 1.0378,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/aurora-idle-kiss.webm",
+   "x": -0.0377,
+   "y": -0.023,
+   "w": 1.0783,
+   "h": 1.0378,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/aurora-idle-sip.webm",
+   "x": -0.0377,
+   "y": -0.023,
+   "w": 1.0767,
+   "h": 1.0378,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/aurora-idle-wink.webm",
+   "x": -0.0377,
+   "y": -0.023,
+   "w": 1.0783,
    "h": 1.0378,
    "secs": 2.958,
    "loop": true
@@ -69,11 +249,65 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/stella-idle-bite.webm",
+   "x": -0.0348,
+   "y": -0.0239,
+   "w": 1.0685,
+   "h": 1.0392,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/stella-idle-breeze.webm",
    "x": -0.1935,
    "y": -0.0239,
    "w": 1.2273,
+   "h": 1.0392,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/stella-idle-giggle.webm",
+   "x": -0.0348,
+   "y": -0.0265,
+   "w": 1.0685,
+   "h": 1.0417,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/stella-idle-glance.webm",
+   "x": -0.0348,
+   "y": -0.0239,
+   "w": 1.0685,
+   "h": 1.0392,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/stella-idle-kiss.webm",
+   "x": -0.0348,
+   "y": -0.0239,
+   "w": 1.0685,
+   "h": 1.0392,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/stella-idle-sip.webm",
+   "x": -0.0348,
+   "y": -0.0239,
+   "w": 1.0672,
+   "h": 1.0392,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/stella-idle-wink.webm",
+   "x": -0.0348,
+   "y": -0.0239,
+   "w": 1.0685,
    "h": 1.0392,
    "secs": 2.958,
    "loop": true
@@ -89,11 +323,65 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/rosa-idle-bite.webm",
+   "x": -0.0375,
+   "y": -0.0228,
+   "w": 1.0746,
+   "h": 1.0379,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/rosa-idle-breeze.webm",
    "x": -0.0375,
    "y": -0.0228,
    "w": 1.1299,
+   "h": 1.0379,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/rosa-idle-giggle.webm",
+   "x": -0.0375,
+   "y": -0.0253,
+   "w": 1.0746,
+   "h": 1.0405,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/rosa-idle-glance.webm",
+   "x": -0.0375,
+   "y": -0.0228,
+   "w": 1.0746,
+   "h": 1.0379,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/rosa-idle-kiss.webm",
+   "x": -0.0375,
+   "y": -0.0228,
+   "w": 1.0746,
+   "h": 1.0379,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/rosa-idle-sip.webm",
+   "x": -0.0375,
+   "y": -0.0228,
+   "w": 1.0746,
+   "h": 1.0379,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/rosa-idle-wink.webm",
+   "x": -0.0375,
+   "y": -0.0228,
+   "w": 1.0746,
    "h": 1.0379,
    "secs": 2.958,
    "loop": true
@@ -109,11 +397,65 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/gemma-idle-bite.webm",
+   "x": -0.0377,
+   "y": -0.0207,
+   "w": 1.073,
+   "h": 1.0355,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/gemma-idle-breeze.webm",
    "x": -0.0377,
    "y": -0.0207,
    "w": 1.1006,
+   "h": 1.0355,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/gemma-idle-giggle.webm",
+   "x": -0.0377,
+   "y": -0.0232,
+   "w": 1.073,
+   "h": 1.038,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/gemma-idle-glance.webm",
+   "x": -0.0377,
+   "y": -0.0207,
+   "w": 1.073,
+   "h": 1.0355,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/gemma-idle-kiss.webm",
+   "x": -0.0377,
+   "y": -0.0207,
+   "w": 1.073,
+   "h": 1.0355,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/gemma-idle-sip.webm",
+   "x": -0.0377,
+   "y": -0.0207,
+   "w": 1.073,
+   "h": 1.0355,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/gemma-idle-wink.webm",
+   "x": -0.0377,
+   "y": -0.0207,
+   "w": 1.073,
    "h": 1.0355,
    "secs": 2.958,
    "loop": true
@@ -129,8 +471,62 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/jade-idle-bite.webm",
+   "x": -0.0368,
+   "y": -0.0219,
+   "w": 1.0751,
+   "h": 1.0368,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/jade-idle-breeze.webm",
+   "x": -0.0368,
+   "y": -0.0219,
+   "w": 1.0751,
+   "h": 1.0368,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/jade-idle-giggle.webm",
+   "x": -0.0368,
+   "y": -0.025,
+   "w": 1.0751,
+   "h": 1.0399,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/jade-idle-glance.webm",
+   "x": -0.0368,
+   "y": -0.0219,
+   "w": 1.0751,
+   "h": 1.0368,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/jade-idle-kiss.webm",
+   "x": -0.0368,
+   "y": -0.0219,
+   "w": 1.0751,
+   "h": 1.0368,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/jade-idle-sip.webm",
+   "x": -0.0368,
+   "y": -0.0219,
+   "w": 1.0736,
+   "h": 1.0368,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/jade-idle-wink.webm",
    "x": -0.0368,
    "y": -0.0219,
    "w": 1.0751,
@@ -149,8 +545,62 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/celeste-idle-bite.webm",
+   "x": -0.0395,
+   "y": -0.0233,
+   "w": 1.0776,
+   "h": 1.0385,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/celeste-idle-breeze.webm",
+   "x": -0.0395,
+   "y": -0.0233,
+   "w": 1.0776,
+   "h": 1.0385,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/celeste-idle-giggle.webm",
+   "x": -0.0395,
+   "y": -0.0264,
+   "w": 1.0776,
+   "h": 1.0417,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/celeste-idle-glance.webm",
+   "x": -0.0395,
+   "y": -0.0233,
+   "w": 1.0776,
+   "h": 1.0385,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/celeste-idle-kiss.webm",
+   "x": -0.0395,
+   "y": -0.0233,
+   "w": 1.0776,
+   "h": 1.0385,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/celeste-idle-sip.webm",
+   "x": -0.0395,
+   "y": -0.0233,
+   "w": 1.0776,
+   "h": 1.0385,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/celeste-idle-wink.webm",
    "x": -0.0395,
    "y": -0.0233,
    "w": 1.0776,
@@ -169,11 +619,65 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/luna-idle-bite.webm",
+   "x": -0.0475,
+   "y": -0.0212,
+   "w": 1.0926,
+   "h": 1.0362,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/luna-idle-breeze.webm",
    "x": -0.0475,
    "y": -0.0212,
    "w": 1.1241,
+   "h": 1.0362,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/luna-idle-giggle.webm",
+   "x": -0.0475,
+   "y": -0.0237,
+   "w": 1.0926,
+   "h": 1.0387,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/luna-idle-glance.webm",
+   "x": -0.0475,
+   "y": -0.0212,
+   "w": 1.0926,
+   "h": 1.0362,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/luna-idle-kiss.webm",
+   "x": -0.0475,
+   "y": -0.0212,
+   "w": 1.0926,
+   "h": 1.0362,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/luna-idle-sip.webm",
+   "x": -0.0475,
+   "y": -0.0212,
+   "w": 1.0926,
+   "h": 1.0362,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/luna-idle-wink.webm",
+   "x": -0.0475,
+   "y": -0.0212,
+   "w": 1.0926,
    "h": 1.0362,
    "secs": 2.958,
    "loop": true
@@ -189,8 +693,62 @@
    "secs": 5.958,
    "loop": true
   },
+  "idle-bite": {
+   "src": "clips/perla-idle-bite.webm",
+   "x": -0.0407,
+   "y": -0.0227,
+   "w": 1.0819,
+   "h": 1.0376,
+   "secs": 2.958,
+   "loop": true
+  },
   "idle-breeze": {
    "src": "clips/perla-idle-breeze.webm",
+   "x": -0.0407,
+   "y": -0.0227,
+   "w": 1.0819,
+   "h": 1.0376,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-giggle": {
+   "src": "clips/perla-idle-giggle.webm",
+   "x": -0.0407,
+   "y": -0.0252,
+   "w": 1.0819,
+   "h": 1.0401,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-glance": {
+   "src": "clips/perla-idle-glance.webm",
+   "x": -0.0407,
+   "y": -0.0227,
+   "w": 1.0819,
+   "h": 1.0376,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-kiss": {
+   "src": "clips/perla-idle-kiss.webm",
+   "x": -0.0407,
+   "y": -0.0227,
+   "w": 1.0819,
+   "h": 1.0376,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-sip": {
+   "src": "clips/perla-idle-sip.webm",
+   "x": -0.0407,
+   "y": -0.0227,
+   "w": 1.0803,
+   "h": 1.0376,
+   "secs": 2.958,
+   "loop": true
+  },
+  "idle-wink": {
+   "src": "clips/perla-idle-wink.webm",
    "x": -0.0407,
    "y": -0.0227,
    "w": 1.0819,

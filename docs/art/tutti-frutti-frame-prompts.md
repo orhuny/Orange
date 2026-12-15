@@ -17,8 +17,9 @@ The game plays these clips exactly like video clips. Its side is already built.
 
 **Status (2026-12-15):**
 - All 10 girls' idle drawings are in, and every girl's idle clip plays in the game. Each drawing was edited in place: nothing but the named part changed. Bella's and Marina's first smiles were barely visible, so idle-3 and idle-4 ask for a clearer change, and their idle-3 was redone with it.
-- **Her gestures** are built: now and then, between her idle loops, she does one. The first, the breeze (she closes her eyes in the sea breeze), uses the idle drawings and plays for every girl. The others wait for their drawings (idle-5 to idle-15, [below](#her-gestures--girl-idle-5-to--15)).
-- Next: the gesture drawings, then win and kiss for every girl.
+- **Her gestures** play: now and then, between her idle loops, she does one ([below](#her-gestures--girl-idle-5-to--15)). Every girl has the breeze, wink, air kiss, giggle, glance, lip bite and sip (Marina: her shaker). All 70 drawings idle-5 to idle-11 were clean edits: none had to be lined up, and none drifted.
+- **The dance** plays for Bella and Marina. Their pilot drawings kept her feet and size, so the prompt stays as it is.
+- Next: the dance for the other 8 girls (idle-12 to idle-15, 32 drawings), then win and kiss for every girl.
 
 **Order after that:** the idle drawings of the other 8 girls, then win and kiss for every girl (the poses players see most), then dance and party, then tease and waiting. The 18+ reveal stays a still: mainstream tools refuse it.
 
@@ -193,7 +194,7 @@ Edit this image. Change only this: {CHANGE} Everything else stays exactly as it 
 - **13 and 14 are edits of drawing 12, not of the picture** (the one exception to rule 3): her raised arms must be the same in all three, or they would jump between them. Make 12 first, then attach it for 13 and 14.
 - Redo a dance drawing in which her feet moved, she got bigger or smaller, or a hand or arm went out of the picture.
 
-**Make Bella's and Marina's dance first** and deliver those 8 drawings: I check that the dance works before you make it for the other girls. Drawings 5 to 11 are small changes like idle-1 to -4 and can be made for every girl straight away.
+**Bella's and Marina's dance came first**, as a pilot: their feet stayed put, their size held, and the drink and the shaker stayed in hand, so the dance is made the same way for the other girls. For Jade and Stella, use the magenta background as everywhere.
 
 That is 11 more drawings a girl, 110 in all.
 
@@ -235,12 +236,16 @@ That is 11 more drawings a girl, 110 in all.
 
 **Her gestures in the game** (`slot-kit-riviera.js`, "Her clips"):
 - Her idle clip then plays without looping on its own. Each time it ends, the game plays it again or, 4 times in 10, a gesture: every one once, in a new order, before any comes again.
-- A gesture loads while the loop before it plays (about 1.2 MB, the dance about 1.8 MB), so a player downloads only the gestures they see. One that hasn't arrived waits for a later loop.
+- A gesture loads while the loop before it plays (1.0–1.3 MB, the dance 2.0–2.3 MB), so a player downloads only the gestures they see. One that hasn't arrived waits for a later loop.
 - After the gesture she is back in her idle loop.
 - **Measured with Bella's breeze:**
   - The switches show nothing. Her idle clip's last frame and the gesture's first differ by 2.1 levels on average, against 1.6 where her idle loop wraps round. The gesture's last frame and her idle clip's first also differ by 2.1. The difference is resampling noise along her outline, with no shift.
   - Exactly one clip is ever on show.
   - 1 or 2 frames dropped in 800.
+- **Measured with all of Bella's and Marina's gestures** (a gesture after every loop, for a minute):
+  - Each did six different gestures, none twice, with exactly one clip on show. Bella's dance played its whole 4.5 s.
+  - The switches into and out of the dance, the sip and the shake differ by 1.3–4.0 levels, against 1.7 where her idle loop wraps round. Again it is noise along her outline, with no shift or change of size: the dance's clip is bigger (her arms go up), so it is scaled a little differently.
+  - After a minute without a spin both went to their waiting pose, as before; their gestures pick up again when they return to idle.
 
 **Her shadow under a playing clip** is not a filter on the video: a filter is redrawn with every frame of the video. On this PC's GeForce GT 710 that dropped 15–60% of the frames, so the game fell back to the stills. Two static layers cut to the still's silhouette draw the shadow and the free-spins and hover glow instead (`style.blade.php`). Frames dropped after start-up went to about 1 in 12 s.
 
