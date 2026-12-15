@@ -15,6 +15,8 @@ The game plays these clips exactly like video clips. Its side is already built.
 
 **Start small.** Make Bella's and Marina's idle drawings first (`bella-idle-1` to `-4`, `marina-idle-1` to `-4`) and deliver them. I build the combiner on them and show you the result before you make the rest.
 
+**Status (2026-12-15):** Bella's and Marina's idle drawings are in, and their idle clips play in the game. Each was edited in place: nothing but the named part changed.
+
 **Order after that:** the idle drawings of the other 8 girls, then win and kiss for every girl (the poses players see most), then dance and party, then tease and waiting. The 18+ reveal stays a still: mainstream tools refuse it.
 
 ## Your pictures
@@ -153,12 +155,26 @@ That is 23 drawings a girl, 230 in all. Idle is 4 a girl, 40 in all.
 
 ## What I do with the drawings
 
-Not built yet: I build it on Bella's and Marina's idle drawings, since the tool's real output decides the details. The plan:
-- **Line up:** key out the background and line each drawing up with her picture, because a tool often shifts or resizes it by a few pixels.
-- **Take only what changed:** I cut the moving part out with a soft edge and lay it over her picture, so her body never flickers between drawings. Two changes in different places stack, so she can blink while she smiles.
-- **Time:** a timing sheet per pose, written in the script:
-  - about 12 drawings a second, with a soft blend of one or two frames between drawings;
-  - the clip starts and ends on her picture, so it loops and swaps with the still without a jump.
-- **Move her whole:** breathing, hops, bounces and the dance's rock move her whole picture, with no drawing needed.
-- **Encode:** the same transparent WebM as the video clips, listed in `public/images/tutti-frutti/clips/clips.json`, with a check sheet per clip in `video-out/`. The game plays it as it is (`slot-kit-riviera.js`, "Her clips").
-- **Redo:** I name any drawing whose moving part shows a seam on her picture (a colour or lighting shift, a hand that doesn't meet its arm) for you to make again.
+`python -I scripts/art/tutti-frutti-drawn.py [girl-role ...]` (ffmpeg on the PATH, or `FFMPEG=`). With no names it does every pose that has drawings in `frames/` and a timing sheet. Per pose:
+- **Line up:** a drawing that comes back at another size is resized to her picture, then shifted and scaled to fit it best (a drawing edited in place needs neither).
+- **Take only what changed:** where the drawing differs from her picture by more than 10 levels, grown by 4 px and feathered, so the cut's edge lies where the two agree. The rest of her is always the picture itself, so her body never flickers between drawings.
+- **Check for redraws:** a drawing whose unchanged part still differs from her picture is reported: the tool redrew all of her, so it needs redoing as an edit.
+- **Key each drawing on its own:** the key colour comes out of every drawing while its edges are crisp, and the drawings are blended with real transparency. A fabric half faded in over the key colour would mix with it into an olive no keyer can take back out.
+- **Time:** the pose's timing sheet (`SHEETS` in the script) lays the drawings over her picture at 24 frames a second. Several drawings can show at once where they don't overlap, so she can blink while she smiles.
+  - A blink snaps in: half closed for a frame, shut for three, half for two.
+  - A smile or a gust fades in and out.
+  - The clip starts and ends on her picture, so it loops and swaps with the still without a jump.
+- **Move her whole:** she breathes. Her picture stretches up 0.4% from her soles and back, once every 3 seconds. Hops, bounces and the dance's rock will work the same way.
+- **Encode:**
+  - The clip passes through a lossless intermediate (`drawn/{girl}-{role}.mkv`, deleted afterwards unless `--keep`) to `tutti-frutti-video.py`.
+  - That makes the transparent WebM in `public/images/tutti-frutti/clips/`, listed in `clips.json`.
+  - It writes two check sheets in `video-out/`: `{girl}-{role}-check.png` (frames of the clip) and `{girl}-{role}-cels.png` (each drawing's cut).
+  - The game plays the clip as it is (`slot-kit-riviera.js`, "Her clips").
+
+**Idle** has a timing sheet: 6 s, with a blink at 0.9 s and another while she smiles at 4.1 s, her smile warming from 1.9 to 5.3 s, and a gust from 2.9 to 4.0 s. The other poses get theirs when their first drawings arrive; until then the script lists those drawings and leaves the pose a still.
+
+**Measured on Bella's and Marina's idle clips:**
+- **Swap:** the first frame on screen differs from the still only by a hairline along her outline (mean 1.7 and 2.9 levels).
+- **Size:** 1.9 MB and 1.5 MB.
+- **Decoding:** about 5–7% of one CPU core.
+- **In the game:** they play at the landscape and phone layouts, stop for the other poses and start again in idle, with no errors.

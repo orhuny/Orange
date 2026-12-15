@@ -3,7 +3,7 @@ for the game (docs/art/tutti-frutti-video-prompts.md, "What I do when the clips 
 
     python -I scripts/art/tutti-frutti-video.py [--scale 0.8] [--force] [--from DIR] [girl-role ...]
 
-Reads storage/app/art/tutti-frutti/video/{girl}-{role}.mp4 (or .mov, .webm), each made from its
+Reads storage/app/art/tutti-frutti/video/{girl}-{role}.mp4 (or .mov, .webm, .mkv), each made from its
 start frame video-in/{girl}-{role}.png (scripts/art/tutti-frutti-video-frames.py), or from --from DIR, and writes
 public/images/tutti-frutti/clips/{girl}-{role}.webm (VP9 with alpha) plus clips.json there,
 which the theme merges into the girls' poses (theme.php) and the kit plays
@@ -12,7 +12,8 @@ which the theme merges into the girls' poses (theme.php) and the kit plays
 Per clip:
 - the backdrop (her key colour, green or magenta, read off the clip's own first frame) is taken
   out by how much of it each pixel holds, and a half-covered edge (hair) gets its own colour
-  back: the backdrop is unmixed from it, so it keeps no green or pink fringe;
+  back: the backdrop is unmixed from it, so it keeps no green or pink fringe. A clip that is
+  transparent already (an alpha channel: tutti-frutti-drawn.py's) is used as it is;
 - a frame maps back onto the still it started from (a start frame is the still scaled by
   1080 / its width and set TOP px down), so the clip is cut to the box every frame of her fits
   in, given as fractions of the still's own box (x, y, w, h): the page lays it over the still;
@@ -68,28 +69,33 @@ def tool(name):
     return str(path if name != 'ffmpeg' else ffmpeg)
 
 
+ALPHA = ('rgba', 'bgra', 'argb', 'abgr', 'gbrap', 'yuva', 'ya')  # pixel formats with transparency
+
+
 def probe(path):
+    """(width, height, fps, frames, has alpha)."""
     out = subprocess.run([tool('ffprobe'), '-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries',
-                          'stream=width,height,r_frame_rate,nb_read_frames', '-of', 'json', str(path)],
+                          'stream=width,height,r_frame_rate,nb_read_frames,pix_fmt', '-of', 'json', str(path)],
                          capture_output=True, check=True, text=True).stdout
     s = json.loads(out)['streams'][0]
     num, den = (int(v) for v in s['r_frame_rate'].split('/'))
-    return s['width'], s['height'], num / den, int(s['nb_read_frames'])
+    return s['width'], s['height'], num / den, int(s['nb_read_frames']), s.get('pix_fmt', '').startswith(ALPHA)
 
 
-def decoded(path, size, crop=None):
-    """Every frame of the clip as an RGB image (cropped to `crop` = x, y, w, h in its pixels)."""
+def decoded(path, size, crop=None, alpha=False):
+    """Every frame of the clip as an RGB image, or RGBA with `alpha` (cropped to `crop` = x, y, w, h in its pixels)."""
     w, h = size
-    vf = ['-vf', 'format=rgb24,crop={2}:{3}:{0}:{1}'.format(*crop)] if crop else []  # crop in RGB: on 4:2:0 it rounds to even
+    fmt, mode = ('rgba', 'RGBA') if alpha else ('rgb24', 'RGB')
+    vf = ['-vf', f'format={fmt},crop={{2}}:{{3}}:{{0}}:{{1}}'.format(*crop)] if crop else []  # crop in RGB: on 4:2:0 it rounds to even
     if crop:
         w, h = crop[2], crop[3]
-    proc = subprocess.Popen([tool('ffmpeg'), '-v', 'error', '-i', str(path), *vf, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+    proc = subprocess.Popen([tool('ffmpeg'), '-v', 'error', '-i', str(path), *vf, '-f', 'rawvideo', '-pix_fmt', fmt, '-'],
                             stdout=subprocess.PIPE)
-    n = w * h * 3
+    n = w * h * len(mode)
     while chunk := proc.stdout.read(n):
         if len(chunk) < n:
             break
-        yield Image.frombytes('RGB', (w, h), chunk)
+        yield Image.frombytes(mode, (w, h), chunk)
     proc.wait()
 
 
@@ -193,7 +199,7 @@ def convert(path, girl, role, scale, force):
     x0, y0, x1, y1 = end.getchannel('A').getbbox()
     q = served.height / (y1 - y0)  # served px per source px
 
-    cw, ch, fps, count = probe(path)
+    cw, ch, fps, count, alpha = probe(path)
     if abs(ch / cw - frames.SIZE[1] / frames.SIZE[0]) > 0.01:
         sys.exit(f'{path.name}: {cw} x {ch} is not 9:16 like its start frame')
     s = frames.SIZE[0] / end.width  # frame px per source px
@@ -205,11 +211,14 @@ def convert(path, girl, role, scale, force):
     bg = None
     sb = start.getchannel('A').getbbox()
     bx0, by0, bx1, by1 = min(x0, sb[0]), min(y0, sb[1]), max(x1, sb[2]), max(y1, sb[3])
-    for i, frame in enumerate(decoded(path, (cw, ch))):
-        if bg is None:
-            bg = backdrop(frame, round(frames.TOP / c))
-        fg = ImageMath.lambda_eval(lambda a: a['k'] * 255.0, k=keyness(frame, bg, kind)).convert('L')
-        box = fg.point(lambda v: 255 if v < 128 else 0).filter(ImageFilter.MinFilter(5)).getbbox()
+    for i, frame in enumerate(decoded(path, (cw, ch), alpha=alpha)):
+        if alpha:
+            her = frame.getchannel('A')
+        else:
+            if bg is None:
+                bg = backdrop(frame, round(frames.TOP / c))
+            her = ImageMath.lambda_eval(lambda a: (1.0 - a['k']) * 255.0, k=keyness(frame, bg, kind)).convert('L')
+        box = her.point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.MinFilter(5)).getbbox()
         if not box:
             continue
         if box[0] <= 2 or box[2] >= cw - 2 or box[1] <= 2 or box[3] >= ch - 2:
@@ -246,8 +255,8 @@ def convert(path, girl, role, scale, force):
     send = lambda im: enc.stdin.write(bled(resized(im, (out_w, out_h))).tobytes())  # noqa: E731
     picks = {round(t * (count - 1)) for t in (0, 0.25, 0.5, 0.75)}
     kept, first, held, sent = [], None, None, 0
-    for i, frame in enumerate(decoded(path, (cw, ch), crop)):
-        im = matte(frame, bg, kind)
+    for i, frame in enumerate(decoded(path, (cw, ch), crop, alpha)):
+        im = frame if alpha else matte(frame, bg, kind)
         if i in picks:
             kept.append(im)
         if held is not None:
@@ -283,7 +292,7 @@ def convert(path, girl, role, scale, force):
 
     size = tmp.stat().st_size
     verdict = 'ok' if max(d_start, d_end) <= MAX_DIFF else 'DRIFTS from the still'
-    print(f'{name}: {cw}x{ch} {count} frames at {fps:g} fps, backdrop {bg}; served {out_w}x{out_h}, {sent} frames, '
+    print(f'{name}: {cw}x{ch} {count} frames at {fps:g} fps, {"transparent" if alpha else f"backdrop {bg}"}; served {out_w}x{out_h}, {sent} frames, '
           f'{secs:.2f} s, {size / 1024:.0f} KB; diff start {d_start:.1f} end {d_end:.1f} loop {d_loop:.1f}: {verdict}')
     if verdict != 'ok' and not force:
         tmp.unlink()
@@ -296,16 +305,20 @@ def convert(path, girl, role, scale, force):
 def main():
     args = sys.argv[1:]
     scale = float(args[args.index('--scale') + 1]) if '--scale' in args else 0.8
-    force = '--force' in args
     source = Path(args[args.index('--from') + 1]) if '--from' in args else CLIPS_IN
     options = {args[i + 1] for i, a in enumerate(args) if a in ('--scale', '--from') and i + 1 < len(args)}
-    wanted = {a for a in args if not a.startswith('--') and a not in options}
+    run(source, {a for a in args if not a.startswith('--') and a not in options}, scale, '--force' in args)
+
+
+def run(source, wanted, scale=0.8, force=False):
+    """Converts the clips in `source` (only those named in `wanted`, if any) and rewrites clips.json.
+    tutti-frutti-drawn.py calls it on the clips it draws."""
     index_path = CLIPS_OUT / 'clips.json'
     index = json.loads(index_path.read_text()) if index_path.exists() else {}
     for girl in frames.GIRLS:
         for role in ROLES:
             name = f'{girl}-{role}'
-            path = next((p for ext in ('mp4', 'mov', 'webm') if (p := source / f'{name}.{ext}').exists()), None)
+            path = next((p for ext in ('mp4', 'mov', 'webm', 'mkv') if (p := source / f'{name}.{ext}').exists()), None)
             if not path or (wanted and name not in wanted):
                 continue
             entry = convert(path, girl, role, scale, force)

@@ -1,0 +1,24 @@
+{
+ "bella": {
+  "idle": {
+   "src": "clips/bella-idle.webm",
+   "x": -0.0327,
+   "y": -0.0149,
+   "w": 1.0667,
+   "h": 1.0299,
+   "secs": 5.958,
+   "loop": true
+  }
+ },
+ "marina": {
+  "idle": {
+   "src": "clips/marina-idle.webm",
+   "x": -0.0381,
+   "y": -0.0159,
+   "w": 1.0758,
+   "h": 1.031,
+   "secs": 5.958,
+   "loop": true
+  }
+ }
+}
