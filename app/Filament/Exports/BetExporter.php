@@ -19,6 +19,7 @@ class BetExporter extends Exporter
     {
         return [
             ExportColumn::make('id')->label('ID'),
+            ExportColumn::make('game.code')->label('Game'),
             ExportColumn::make('round.round_uuid')->label('Round UUID'),
             ExportColumn::make('operator.slug')->label('Operator'),
             ExportColumn::make('player.external_player_id')->label('Player'),
@@ -26,21 +27,28 @@ class BetExporter extends Exporter
             ExportColumn::make('currency')->label('Currency'),
             ExportColumn::make('auto_cashout_at')->label('Auto cashout x'),
             ExportColumn::make('status')->label('Status'),
-            ExportColumn::make('cashout.multiplier')->label('Cashed out at x'),
-            ExportColumn::make('cashout.payout_amount')->label('Payout amount'),
+            // Settlement as recorded on the bet, for every game; crash bets settled before the
+            // multi-game schema fall back to their cashout.
+            ExportColumn::make('multiplier')
+                ->label('Multiplier x')
+                ->state(fn (Bet $record): ?string => self::multiplier($record)),
+            ExportColumn::make('payout_amount')
+                ->label('Payout amount')
+                ->state(fn (Bet $record): ?string => self::payout($record)),
             ExportColumn::make('cashout.is_auto')
                 ->label('Auto cashout?')
                 ->formatStateUsing(fn ($state) => $state === null ? '' : ($state ? 'yes' : 'no')),
             ExportColumn::make('net')
                 ->label('Net (player P&L)')
                 ->state(function (Bet $record): ?string {
-                    $payout = (string) ($record->cashout?->payout_amount ?? '0');
                     $stake = (string) $record->amount;
                     if ($record->status === BetStatus::Lost) {
                         return '-'.number_format((float) $stake, 2, '.', '');
                     }
                     if ($record->status === BetStatus::Won) {
-                        return '+'.number_format((float) bcsub($payout, $stake, 8), 2, '.', '');
+                        $net = bcsub(self::payout($record) ?? '0', $stake, 8);
+
+                        return (bccomp($net, '0', 8) >= 0 ? '+' : '').number_format((float) $net, 2, '.', '');
                     }
 
                     return null;
@@ -48,6 +56,7 @@ class BetExporter extends Exporter
             ExportColumn::make('external_tx_id')->label('Wallet tx id'),
             ExportColumn::make('idempotency_key')->label('Idempotency key'),
             ExportColumn::make('placed_at')->label('Placed at'),
+            ExportColumn::make('settled_at')->label('Settled at'),
             ExportColumn::make('created_at')->label('Created at'),
         ];
     }
@@ -59,11 +68,26 @@ class BetExporter extends Exporter
     public static function modifyQuery(Builder $query): Builder
     {
         return $query->with([
+            'game:id,code',
             'round:id,round_uuid',
             'operator:id,slug',
             'player:id,external_player_id',
             'cashout',
         ]);
+    }
+
+    private static function payout(Bet $record): ?string
+    {
+        $payout = $record->payout_amount ?? $record->cashout?->payout_amount;
+
+        return $payout === null ? null : (string) $payout;
+    }
+
+    private static function multiplier(Bet $record): ?string
+    {
+        $multiplier = $record->multiplier ?? $record->cashout?->multiplier;
+
+        return $multiplier === null ? null : (string) $multiplier;
     }
 
     public static function getCompletedNotificationBody(Export $export): string

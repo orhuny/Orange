@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domain\Audit\Listeners\AuditObserver;
+use App\Domain\Audit\Listeners\RecordSignIns;
+use App\Domain\Audit\Services\AuditTrail;
 use App\Domain\Game\Engines\Contracts\GameEngine;
 use App\Domain\Game\Engines\Crash\CrashEngine;
 use App\Domain\Game\Engines\EngineRegistry;
@@ -13,12 +16,25 @@ use App\Domain\Game\Events\RoundCrashed;
 use App\Domain\Game\Events\RoundSettled;
 use App\Domain\Game\Listeners\AutoCashoutOnTick;
 use App\Domain\Game\Listeners\PublishLiveBets;
+use App\Domain\Game\Models\Game;
+use App\Domain\Game\Models\GameCategory;
+use App\Domain\Game\Models\GameLimit;
+use App\Domain\Game\Models\OperatorGame;
+use App\Domain\Game\Models\OperatorGameLimit;
 use App\Domain\Game\Services\LiveBets;
 use App\Domain\Game\Services\MultiplierCalculator;
+use App\Domain\Operator\Models\Operator;
+use App\Domain\Operator\Models\OperatorApiKey;
+use App\Domain\ProvablyFair\Models\RngSeed;
 use App\Domain\Wallet\Listeners\WebhookOnGameEvents;
+use App\Domain\Wallet\Models\Webhook;
 use App\Models\User;
 use App\Support\AccessControl;
 use App\Support\PlayerLanguage;
+use Filament\Actions\Exports\Models\Export;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Event;
@@ -26,6 +42,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -100,5 +117,24 @@ class AppServiceProvider extends ServiceProvider
 
             return $user->checkPermissionTo($ability);
         });
+
+        // The audit log: what panel users change (AuditObserver skips anything done without
+        // a signed-in user, e.g. the crash loop revealing a seed), exports, and sign-ins.
+        foreach ([Operator::class, OperatorApiKey::class, Game::class, GameLimit::class, OperatorGame::class, OperatorGameLimit::class,
+            GameCategory::class, User::class, Role::class, RngSeed::class, Webhook::class] as $audited) {
+            $audited::observe(AuditObserver::class);
+        }
+        // An export is logged once, as it starts: its progress updates aren't panel actions.
+        Export::created(function (Export $export): void {
+            if (auth()->user() instanceof User) {
+                app(AuditTrail::class)->record('exported', $export, [
+                    'exporter' => class_basename((string) $export->getAttribute('exporter')),
+                    'rows' => $export->getAttribute('total_rows'),
+                ]);
+            }
+        });
+        Event::listen(Login::class, [RecordSignIns::class, 'onLogin']);
+        Event::listen(Logout::class, [RecordSignIns::class, 'onLogout']);
+        Event::listen(Failed::class, [RecordSignIns::class, 'onFailed']);
     }
 }

@@ -531,3 +531,94 @@
     .mg-bet-result { margin-left: 0; }
     .mg-bet-thumb { width: 4.5rem; height: 4.5rem; }
 }
+
+/* ---- Reports (resources/views/filament/reports: financial, reconciliation) ----------------- */
+
+.mg-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; transition: opacity 0.15s; }
+/* Wide tables scroll inside their card instead of widening the page. */
+.mg-report > *, .mg-report-card { min-width: 0; }
+.mg-report.is-loading { opacity: 0.55; }
+.mg-report .mg-chip { color: var(--primary-700); background: color-mix(in oklab, var(--primary-500) 12%, transparent); }
+.mg-report .mg-chip-soft { color: var(--gray-700); background: color-mix(in oklab, var(--gray-500) 12%, transparent); }
+.dark .mg-report .mg-chip { color: var(--primary-300); }
+.dark .mg-report .mg-chip-soft { color: var(--gray-300); }
+.mg-link { color: var(--primary-600); font-weight: 600; text-decoration: none; }
+.mg-link:hover { text-decoration: underline; }
+.dark .mg-link { color: var(--primary-400); }
+
+/* The period's totals: one card per currency. */
+.mg-report-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 36rem), 1fr)); gap: 1.25rem; }
+.mg-total header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
+.mg-total-period { font-size: 0.8125rem; color: var(--mg-muted); }
+.mg-total dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+.mg-total dt { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mg-muted); }
+.mg-total dd { margin: 0.2rem 0 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mg-total .is-pos dd { color: var(--success-600); }
+.mg-total .is-neg dd { color: var(--danger-600); }
+.dark .mg-total .is-pos dd { color: var(--success-400); }
+.dark .mg-total .is-neg dd { color: var(--danger-400); }
+.mg-report-empty { display: flex; align-items: center; gap: 1rem; }
+.mg-report-empty svg.fi-icon { width: 2rem; height: 2rem; color: var(--mg-muted); }
+.mg-report-empty h3 { margin: 0; font-size: 0.9375rem; font-weight: 650; }
+.mg-report-empty p { margin: 0.2rem 0 0; font-size: 0.8125rem; color: var(--mg-muted); }
+.mg-report-none { padding: 1.5rem 0 0.5rem; font-size: 0.875rem; color: var(--mg-muted); }
+
+/* Flags: what needs a person, at a glance. */
+.mg-report-flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.25rem; }
+.mg-flag { display: flex; align-items: center; gap: 0.9rem; }
+.mg-flag > svg.fi-icon { flex: none; width: 2rem; height: 2rem; }
+.mg-flag strong { display: block; font-size: 1.5rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mg-flag span { font-size: 0.8125rem; color: var(--mg-muted); }
+.mg-flag.is-ok > svg.fi-icon { color: var(--success-500); }
+.mg-flag.is-warn > svg.fi-icon { color: var(--warning-500); }
+.mg-flag.is-bad { box-shadow: var(--mg-card-shadow), inset 3px 0 0 var(--danger-500); }
+.mg-flag.is-bad > svg.fi-icon, .mg-flag.is-bad strong { color: var(--danger-600); }
+.dark .mg-flag.is-bad > svg.fi-icon, .dark .mg-flag.is-bad strong { color: var(--danger-400); }
+
+/* The tables. */
+.mg-report-card { padding-bottom: 0.5rem; }
+.mg-report-card .mg-card-head h3 { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 0.9375rem; font-weight: 650; }
+.mg-report-card .mg-card-head h3 svg.fi-icon { width: 1.1rem; height: 1.1rem; color: var(--primary-500); }
+.mg-report-card .mg-card-head p { max-width: 70rem; }
+.mg-report-scroll { margin: 1rem -1.25rem 0; overflow-x: auto; }
+.mg-report-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.mg-report-table th, .mg-report-table td { padding: 0.6rem 1.25rem 0.6rem 0; text-align: left; white-space: nowrap; }
+.mg-report-table th:first-child, .mg-report-table td:first-child { padding-left: 1.25rem; }
+.mg-report-table thead tr { background: color-mix(in oklab, var(--gray-500) 6%, transparent); }
+.mg-report-table th { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mg-muted); }
+.mg-report-table tbody tr { border-top: 1px solid var(--mg-line); }
+.mg-report-table tbody tr:hover { background: color-mix(in oklab, var(--primary-500) 4%, transparent); }
+.mg-report-table tfoot tr { border-top: 2px solid var(--mg-line); font-weight: 650; }
+.mg-report-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mg-report-table td.is-pos { color: var(--success-600); }
+.mg-report-table td.is-neg { color: var(--danger-600); }
+.mg-report-table td.is-warn { color: var(--warning-700); font-weight: 600; }
+.mg-report-table td.is-bad { color: var(--danger-600); font-weight: 650; }
+.dark .mg-report-table td.is-pos { color: var(--success-400); }
+.dark .mg-report-table td.is-neg, .dark .mg-report-table td.is-bad { color: var(--danger-400); }
+.dark .mg-report-table td.is-warn { color: var(--warning-400); }
+.mg-report-table td small { font-size: 0.75rem; color: var(--mg-muted); }
+.mg-report-table .mg-muted-cell { color: var(--mg-muted); }
+.mg-report-key span, .mg-report-key a { display: block; font-weight: 600; }
+.mg-report-key small { display: block; margin-top: 0.1rem; }
+.mg-report-bands th { padding-top: 0.5rem; padding-bottom: 0; text-align: center; color: var(--primary-600); border-bottom: 0; }
+.mg-report-bands + tr { background: transparent !important; }
+.dark .mg-report-bands th { color: var(--primary-400); }
+.mg-sort { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.mg-sort:hover, .mg-sort.is-on { color: var(--primary-600); }
+.dark .mg-sort:hover, .dark .mg-sort.is-on { color: var(--primary-400); }
+.mg-sort svg.fi-icon { width: 0.9rem; height: 0.9rem; }
+
+@media (max-width: 64rem) {
+    .mg-total dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---- Audit log (resources/views/filament/audit/details.blade.php) ------------------------- */
+
+.mg-audit { display: grid; gap: 1rem; }
+.mg-audit-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin: 0; }
+.mg-audit-meta dt { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mg-muted); }
+.mg-audit-meta dd { margin: 0.15rem 0 0; font-size: 0.875rem; overflow-wrap: anywhere; }
+.mg-audit-agent { margin: 0; font-size: 0.75rem; color: var(--mg-muted); overflow-wrap: anywhere; }
+.mg-audit-table td { vertical-align: top; white-space: normal; }
+.mg-audit-table pre { margin: 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

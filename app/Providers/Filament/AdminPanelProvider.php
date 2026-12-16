@@ -71,6 +71,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('Catalogue'),
                 NavigationGroup::make('Activity'),
+                NavigationGroup::make('Reports'),
                 NavigationGroup::make('Operators'),
                 NavigationGroup::make('Fairness'),
                 NavigationGroup::make('Administration'),

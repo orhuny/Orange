@@ -37,10 +37,10 @@ it('shows each starter role only what its permissions allow', function (string $
         get($url)->assertForbidden();
     }
 })->with([
-    'viewer' => ['Viewer', ['/admin', '/admin/bets', '/admin/operators', '/admin/webhooks'], ['/admin/operators/create', '/admin/games/create', '/admin/users', '/admin/roles']],
-    'finance' => ['Finance', ['/admin/bets', '/admin/cashouts', '/admin/players'], ['/admin/webhooks', '/admin/rng-seeds', '/admin/operators/create', '/admin/users']],
-    'support' => ['Support', ['/admin/webhooks', '/admin/players'], ['/admin/rng-seeds', '/admin/games', '/admin/users']],
-    'admin' => ['Admin', ['/admin/operators/create', '/admin/games/create', '/admin/rng-seeds'], ['/admin/users', '/admin/roles']],
+    'viewer' => ['Viewer', ['/admin', '/admin/bets', '/admin/operators', '/admin/webhooks', '/admin/reports/financial', '/admin/audit-log'], ['/admin/operators/create', '/admin/games/create', '/admin/users', '/admin/roles']],
+    'finance' => ['Finance', ['/admin/bets', '/admin/cashouts', '/admin/players', '/admin/reports/financial', '/admin/reports/reconciliation', '/admin/wallet-transactions'], ['/admin/webhooks', '/admin/rng-seeds', '/admin/operators/create', '/admin/users', '/admin/audit-log']],
+    'support' => ['Support', ['/admin/webhooks', '/admin/players', '/admin/wallet-transactions', '/admin/reports/reconciliation'], ['/admin/rng-seeds', '/admin/games', '/admin/users', '/admin/reports/financial', '/admin/audit-log']],
+    'admin' => ['Admin', ['/admin/operators/create', '/admin/games/create', '/admin/rng-seeds', '/admin/audit-log', '/admin/reports/financial'], ['/admin/users', '/admin/roles']],
     'super admin' => ['Super Admin', ['/admin/users', '/admin/users/create', '/admin/roles', '/admin/roles/create'], []],
 ]);
 

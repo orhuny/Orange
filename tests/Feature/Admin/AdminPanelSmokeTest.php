@@ -47,6 +47,10 @@ dataset('admin_resource_index_routes', [
     ['/admin/players'],
     ['/admin/users'],
     ['/admin/roles'],
+    ['/admin/wallet-transactions'],
+    ['/admin/reports/financial'],
+    ['/admin/reports/reconciliation'],
+    ['/admin/audit-log'],
 ]);
 
 it('admin resource index page renders for authenticated users', function (string $url): void {

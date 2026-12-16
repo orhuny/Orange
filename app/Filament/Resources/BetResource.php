@@ -7,21 +7,26 @@ namespace App\Filament\Resources;
 use App\Domain\Game\Enums\BetStatus;
 use App\Domain\Game\Models\Bet;
 use App\Domain\Game\Services\BetReplay;
+use App\Domain\Wallet\Models\WalletTransaction;
 use App\Filament\Concerns\AuthorizesWithPermissions;
 use App\Filament\Exports\BetExporter;
 use App\Filament\Filters\DateRangeFilter;
+use App\Filament\Reports\ReportPage;
 use App\Filament\Resources\BetResource\Pages;
 use App\Support\AccessControl;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ExportAction;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class BetResource extends Resource
 {
@@ -121,6 +126,16 @@ class BetResource extends Resource
                 TextColumn::make('placed_at')->dateTime('Y-m-d H:i:s')->sortable(),
             ])
             ->filters([
+                // What a complaint quotes: the bet, its round, or one of its wallet calls.
+                Filter::make('reference')
+                    ->schema([
+                        TextInput::make('reference')
+                            ->label('Bet id, round, tx id or idempotency key')
+                            ->placeholder('e.g. 1234, a round UUID or payout:1234'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => self::reference($query, $data['reference'] ?? null))
+                    ->indicateUsing(fn (array $data): ?string => filled($data['reference'] ?? null) ? 'Reference: '.$data['reference'] : null),
+
                 SelectFilter::make('status')
                     ->options(collect(BetStatus::cases())->mapWithKeys(fn ($s) => [$s->value => ucfirst($s->value)])),
 
@@ -138,7 +153,25 @@ class BetResource extends Resource
                     ->relationship('player', 'external_player_id', fn (Builder $query) => AccessControl::scopeToOperator($query))
                     ->searchable(),     // not preloaded — player tables can be huge
 
+                SelectFilter::make('currency')
+                    ->options(fn (): array => ReportPage::currencies()),
+
+                // Big wins: risk and support look at these first.
+                Filter::make('big_wins')
+                    ->schema([
+                        TextInput::make('min_payout')->label('Payout at least')->numeric()->minValue(0),
+                        TextInput::make('min_multiplier')->label('Multiplier at least')->numeric()->minValue(0)->suffix('x'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when(is_numeric($data['min_payout'] ?? null), fn (Builder $q) => $q->where('payout_amount', '>=', (string) $data['min_payout']))
+                        ->when(is_numeric($data['min_multiplier'] ?? null), fn (Builder $q) => $q->where('multiplier', '>=', (string) $data['min_multiplier'])))
+                    ->indicateUsing(fn (array $data): array => array_values(array_filter([
+                        is_numeric($data['min_payout'] ?? null) ? 'Payout ≥ '.$data['min_payout'] : null,
+                        is_numeric($data['min_multiplier'] ?? null) ? 'Multiplier ≥ '.$data['min_multiplier'].'x' : null,
+                    ]))),
+
                 DateRangeFilter::make('placed_at', 'Placed'),
+                DateRangeFilter::make('settled_at', 'Settled'),
             ])
             ->headerActions([
                 ExportAction::make()
@@ -161,6 +194,37 @@ class BetResource extends Resource
             ->deferLoading()
             ->persistFiltersInSession()
             ->persistSortInSession();
+    }
+
+    /**
+     * Exact matches only: a bet id, a round UUID, the bet's idempotency key or wallet tx id,
+     * or the tx_id / idempotency key of any of its wallet calls (what the operator saw).
+     *
+     * @param  Builder<Bet>  $query
+     * @return Builder<Bet>
+     */
+    private static function reference(Builder $query, mixed $reference): Builder
+    {
+        $reference = is_string($reference) ? trim($reference) : '';
+        if ($reference === '') {
+            return $query;
+        }
+
+        $calls = WalletTransaction::query()->select('bet_id')->whereNotNull('bet_id');
+
+        return $query->where(function (Builder $q) use ($reference, $calls): void {
+            $q->where('idempotency_key', $reference)
+                ->orWhere('external_tx_id', $reference)
+                ->orWhereIn('id', (clone $calls)->where('idempotency_key', $reference));
+            if (ctype_digit($reference) && strlen($reference) < 19) {
+                $q->orWhere($q->getModel()->getQualifiedKeyName(), (int) $reference)
+                    ->orWhereIn('id', (clone $calls)->whereKey((int) $reference));
+            }
+            // round_uuid is a uuid column: Postgres refuses to compare it with anything else.
+            if (Str::isUuid($reference)) {
+                $q->orWhereHas('round', fn (Builder $r) => $r->where('round_uuid', strtolower($reference)));
+            }
+        });
     }
 
     /** A one-line view of a resolved bet's outcome, e.g. "roll 44.30 · under 50.00". */

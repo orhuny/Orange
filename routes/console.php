@@ -22,3 +22,9 @@ Schedule::command('games:settle-stale-bets')
     ->everyMinute()
     ->withoutOverlapping(10)
     ->runInBackground();
+
+// The audit log's hash chain, checked once a day: a break is logged as critical.
+Schedule::command('audit:verify')
+    ->dailyAt('03:30')
+    ->withoutOverlapping(60)
+    ->runInBackground();

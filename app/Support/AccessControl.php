@@ -58,6 +58,14 @@ final class AccessControl
         'Cashouts' => [
             'cashouts.view' => 'View cashouts',
         ],
+        'Wallet' => [
+            'wallet.view' => 'View wallet transactions: stake debits, win credits and refunds, and whether the wallet confirmed them',
+            'wallet.export' => 'Export wallet transactions',
+        ],
+        'Reports' => [
+            'reports.view' => 'View financial reports (stake, wins, GGR and RTP by day, month, operator, game or player) and download them',
+            'reconciliation.view' => 'View wallet reconciliation: the ledger against the bets, and wins the wallet has not confirmed',
+        ],
         'Players' => [
             'players.view' => 'View players',
         ],
@@ -77,6 +85,7 @@ final class AccessControl
         'Access control' => [
             'users.manage' => 'Create, edit and deactivate users',
             'roles.manage' => 'Create and edit roles and their permissions',
+            'audit.view' => 'View the audit log: who changed what in the panel, and who signed in',
         ],
     ];
 
@@ -90,6 +99,10 @@ final class AccessControl
         'bets.view',
         'bets.export',
         'cashouts.view',
+        'wallet.view',
+        'wallet.export',
+        'reports.view',
+        'reconciliation.view',
         'players.view',
         'webhooks.view',
         'webhooks.redeliver',
@@ -107,11 +120,11 @@ final class AccessControl
         return [
             self::SUPER_ADMIN => $platform([]),
             'Admin' => $platform(array_values(array_diff($all, ['users.manage', 'roles.manage']))),
-            'Finance' => $platform(['dashboard.view', 'operators.view', 'rounds.view', 'bets.view', 'bets.export', 'cashouts.view', 'players.view']),
-            'Support' => $platform(['dashboard.view', 'operators.view', 'rounds.view', 'bets.view', 'cashouts.view', 'players.view', 'webhooks.view', 'webhooks.redeliver']),
+            'Finance' => $platform(['dashboard.view', 'operators.view', 'rounds.view', 'bets.view', 'bets.export', 'cashouts.view', 'wallet.view', 'wallet.export', 'reports.view', 'reconciliation.view', 'players.view']),
+            'Support' => $platform(['dashboard.view', 'operators.view', 'rounds.view', 'bets.view', 'cashouts.view', 'wallet.view', 'reconciliation.view', 'players.view', 'webhooks.view', 'webhooks.redeliver']),
             'Viewer' => $platform($views),
             'Operator Admin' => $operator(self::OPERATOR_PERMISSIONS),
-            'Operator Viewer' => $operator(['dashboard.view', 'operators.view', 'games.view', 'rounds.view', 'bets.view', 'bets.export', 'cashouts.view', 'players.view', 'webhooks.view']),
+            'Operator Viewer' => $operator(['dashboard.view', 'operators.view', 'games.view', 'rounds.view', 'bets.view', 'bets.export', 'cashouts.view', 'wallet.view', 'wallet.export', 'reports.view', 'reconciliation.view', 'players.view', 'webhooks.view']),
         ];
     }
 
