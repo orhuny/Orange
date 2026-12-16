@@ -18,8 +18,8 @@ The game plays these clips exactly like video clips. Its side is already built.
 **Status (2026-12-16):**
 - All 10 girls' idle drawings are in, and every girl's idle clip plays in the game. Each drawing was edited in place: nothing but the named part changed. Bella's and Marina's first smiles were barely visible, so idle-3 and idle-4 ask for a clearer change, and their idle-3 was redone with it.
 - **Her gestures** play: now and then, between her idle loops, she does one ([below](#her-gestures--girl-idle-5-to--15)). Every girl has all eight: the breeze, wink, air kiss, giggle, glance, lip bite, sip (Marina: her shaker) and the dance. All 110 drawings idle-5 to idle-15 were edits in place: none had to be lined up, and none drifted.
-- **Colour in the hip swings:** idle-13 and -14 are edits of an edit, and there the tool redraws her hips and legs a shade warmer or lighter than her picture: 3 to 9 levels for most girls, which reads as part of the move. Luna's are clearly warmer, legs more orange and dress pinker, so her legs warm up on every other beat. Redo Luna's 13 and 14 with the colour line [below](#her-gestures--girl-idle-5-to--15).
-- Next: Luna's 13 and 14 again, then win and kiss for every girl.
+- **Colour in the hip swings:** idle-13 and -14 are edits of an edit, and there the tool redraws her hips and legs a shade warmer or lighter than her picture: 3 to 9 levels for most girls, which reads as part of the move. Luna's first 13 and 14 were clearly warmer (+14 red on her legs; her legs went orange and her dress pink on every other beat). They were redone with the colour line [below](#her-gestures--girl-idle-5-to--15), and her legs now match drawing 12 within 1 level.
+- Next: win and kiss for every girl.
 
 **Order after that:** the idle drawings of the other 8 girls, then win and kiss for every girl (the poses players see most), then dance and party, then tease and waiting. The 18+ reveal stays a still: mainstream tools refuse it.
 
