@@ -25,6 +25,13 @@ The Titan should move **like a video**, so he does more than the girls:
 
 Next: his gestures (`titan-idle-12` to `-21`, below) and the loops of his other poses (further below), in either order.
 
+**Round 2 check (2026-12-16): all 63 drawings are in, and all are clean edits** (nothing else moved, and every stencil covers its part and stays on him). Seven need redoing, with the sharpened lines now in the tables:
+- `titan-command-1`, `titan-summon-1` and `titan-waiting-1` turned his black stone grey-pink, with silver cracks.
+- `titan-command-2`, `titan-summon-2` and `titan-waiting-2` turned his stone crimson instead of dimming the cracks.
+- `titan-command-8` turned his whole arm pale grey, not just its cracks.
+
+Crush and roar came out right with the same lines, so it was luck of the draw. Make each again from its pose's picture, in a new chat, and replace the file.
+
 ## Your pictures
 
 Edit `storage/app/art/stones-of-the-titan/video-in/titan-{pose}.png` (made by `scripts/art/stones-of-the-titan-video-frames.py`). Each is the pose as the game has it, 1080 × 1920, standing on the same feet line, on flat **chroma-key green** (`#00FF00`) that I remove. Green, because nothing of him is green; magenta would bite into the violet edges of his cloak.
@@ -105,8 +112,8 @@ Command, crush, roar, summon and waiting each get a loop of their own while they
 
 | Drawing | {CHANGE} |
 |---|---|
-| `titan-{pose}-1` | `the glowing cracks all over his body burn hotter and brighter, white-gold at their cores and amber at their edges, and their light spills softly onto the polished black stone and the gold trim around them, as if molten starlight surged up through him. The cracks keep exactly the same paths and shapes; only their glow changes.` |
-| `titan-{pose}-2` | `the glowing cracks all over his body dim to a low, deep amber ember glow, darker than now, as if the fire inside him drew back for a moment. The cracks keep exactly the same paths and shapes; only their glow changes.` |
+| `titan-{pose}-1` | `the glowing cracks all over his body burn hotter and brighter, white-gold at their cores and amber at their edges, as if molten starlight surged up through him, with a warm amber sheen on the stone right beside them. Only the light in the cracks changes: they keep exactly the same paths and shapes, and the polished black obsidian between them stays black and glossy, never grey, white, silver or pink.` |
+| `titan-{pose}-2` | `the glowing cracks all over his body dim to a low, deep amber ember glow, darker than now, as if the fire inside him drew back for a moment. Only the light in the cracks changes: they keep exactly the same paths and shapes, and the black obsidian between them stays as black as now, with no red glow on it.` |
 | `titan-{pose}-3` | `his eyes blaze brighter: two small, intense white-gold stars with fine short rays of light, casting a faint white-gold glow on his brow, his cheekbones and the bridge of his nose.` |
 | `titan-{pose}-4` | `the rough meteorite shards floating on the ring of his halo are gone; the thin glowing gold ring they float on stays exactly as it is, and wherever a shard was in front of his mane, the mane continues behind it.` |
 | `titan-{pose}-5` | `his flowing mane and beard, and nothing else, are painted over in one flat, solid, unshaded pure red (#FF0000), like a stencil, with no texture, stars, highlights or glow; his face, his armour and everything else stay exactly as they are.` |
@@ -119,7 +126,7 @@ Command, crush, roar, summon and waiting each get a loop of their own while they
 
 | Drawing | {CHANGE} |
 |---|---|
-| `titan-command-8` | `the glowing cracks along his outstretched pointing arm, from the shoulder to the fingertip, blaze white-hot, far brighter than the cracks on the rest of him. The cracks keep exactly the same paths and shapes; only their glow changes.` |
+| `titan-command-8` | `the glowing cracks along his outstretched pointing arm, from the shoulder to the fingertip, blaze white-hot, far brighter than the cracks on the rest of him. Only the light in the cracks changes: they keep exactly the same paths and shapes, and the black obsidian of his arm and hand between them stays black and glossy, never grey, white or silver.` |
 | `titan-command-9` | `a small, intense spark of white-gold light gathers at the tip of his pointing index finger, with a soft glow around the fingertip and short fine rays; the finger stays exactly where it is.` |
 | `titan-command-10` | `the small star in the gold cage at the top of his sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
 | `titan-command-11` | `his eyes narrow into a colder, more commanding glare: his heavy brow presses lower and his stone eyelids close in tighter around the glowing eyes, which keep looking exactly where they look now.` |
