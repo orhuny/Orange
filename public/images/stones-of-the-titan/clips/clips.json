@@ -1,0 +1,11 @@
+{
+ "idle": {
+  "src": "clips/titan-idle.webm",
+  "x": -0.1556,
+  "y": -0.1031,
+  "w": 1.3112,
+  "h": 1.1769,
+  "secs": 6.0,
+  "loop": true
+ }
+}

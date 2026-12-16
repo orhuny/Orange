@@ -17,6 +17,14 @@ The Titan should move **like a video**, so he does more than the girls:
 
 **Start small.** Make the idle drawings first (`titan-idle-1` to `-11`) and deliver them. I build his combiner and his clips in the game on them and show you the result before you make the rest. His smoke, cloth and moving stones are new: the pilot shows which parts need drawings and which I can move myself.
 
+**Status (2026-12-16): the pilot works.** All 11 idle drawings came out as edits (nothing else moved; none needed redoing). His idle clip is built and plays in the game (`scripts/art/stones-of-the-titan-drawn.py`, `public/images/stones-of-the-titan/clips/`), 6 seconds, 1.3 MB. What the pilot showed:
+- **No extra drawings are needed for what floats.** The stones circle his palm on their ring of light. Where a stone hid the ring, I fill the ring in from around the gap, and it dims there while the stone is away. The shards drift on the halo's ring, over what drawing 8 shows behind them.
+- **A soft haze keyed off green comes out patchy.** So around the shards the halo's haze is the still's own; only what lay behind each shard comes from drawing 8. Removal drawings stay as they are.
+- **Drawing 2's embers are red-orange, not amber.** In motion they read as molten lava between his breaths, so it stays.
+- **The game shows his still through a filter** (more contrast and colour, a gold rim light, a dark halo and a shadow). A filter on a playing video would be redrawn every frame, too much for a kiosk, so the clip carries that look itself. In free spins the still's rim turns ember while the clip's stays gold, a small difference.
+
+Next: his gestures (`titan-idle-12` to `-21`, below) and the loops of his other poses (further below), in either order.
+
 ## Your pictures
 
 Edit `storage/app/art/stones-of-the-titan/video-in/titan-{pose}.png` (made by `scripts/art/stones-of-the-titan-video-frames.py`). Each is the pose as the game has it, 1080 × 1920, standing on the same feet line, on flat **chroma-key green** (`#00FF00`) that I remove. Green, because nothing of him is green; magenta would bite into the violet edges of his cloak.
@@ -65,7 +73,7 @@ Edit this image. Change only this: {CHANGE} Everything else stays exactly as it 
 - His mane and beard drift like smoke and his cloak's folds billow slowly, while the stars in them twinkle (9 and 10 show me where they are; 11 is the smoke's drift).
 - His eyes flare (3) and the sceptre's star pulses (4) with his rage. Once a loop his glare narrows (5) and he snarls (6).
 
-## His gestures · `titan-idle-12` to `-21` (after the pilot)
+## His gestures · `titan-idle-12` to `-21`
 
 As with the girls, the game slips a gesture in now and then between his idle loops. Each starts and ends on the idle picture. The in-between drawings (12, 14, 16, 18) are what make a move read like video instead of a jump.
 
@@ -89,22 +97,83 @@ As with the girls, the game slips a gesture in now and then between his idle loo
 - **Laugh:** a mocking half-smile (18) grows into a cold laugh (19) with his shoulders shaking and his cracks flickering (1, 2), then fades.
 - **Rage:** his mane flares (20), his cracks and eyes blaze white (21, 3), he trembles, and it ebbs away.
 
-## His other poses (after the pilot)
+## His other poses
 
-Command, crush, roar, summon and waiting each get a loop of their own while they show:
-- command: the cracks along his pointing arm pulse, and a spark gathers at his fingertip;
-- crush: the light in his fist throbs;
-- roar: the roar itself, the halo spinning, the cracks blazing;
-- summon: the starlight ribbons spiral and the eclipse turns;
-- waiting: his fingers drum on the sceptre.
+Command, crush, roar, summon and waiting each get a loop of their own while they show. Edit **that pose's own picture**, `video-in/titan-{pose}.png`, in a new chat per pose, with the same prompt as above. Name the drawings `titan-{pose}-N.png` (e.g. `titan-command-1.png`).
 
-I write their prompts once the idle works, because the pilot decides which parts need drawings.
+**Every pose, drawings 1 to 7** (the same lines as idle's, so his light, smoke and cloth move the same in every pose):
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-{pose}-1` | `the glowing cracks all over his body burn hotter and brighter, white-gold at their cores and amber at their edges, and their light spills softly onto the polished black stone and the gold trim around them, as if molten starlight surged up through him. The cracks keep exactly the same paths and shapes; only their glow changes.` |
+| `titan-{pose}-2` | `the glowing cracks all over his body dim to a low, deep amber ember glow, darker than now, as if the fire inside him drew back for a moment. The cracks keep exactly the same paths and shapes; only their glow changes.` |
+| `titan-{pose}-3` | `his eyes blaze brighter: two small, intense white-gold stars with fine short rays of light, casting a faint white-gold glow on his brow, his cheekbones and the bridge of his nose.` |
+| `titan-{pose}-4` | `the rough meteorite shards floating on the ring of his halo are gone; the thin glowing gold ring they float on stays exactly as it is, and wherever a shard was in front of his mane, the mane continues behind it.` |
+| `titan-{pose}-5` | `his flowing mane and beard, and nothing else, are painted over in one flat, solid, unshaded pure red (#FF0000), like a stencil, with no texture, stars, highlights or glow; his face, his armour and everything else stay exactly as they are.` |
+| `titan-{pose}-6` | `his long star-field cloak, and nothing else, is painted over in one flat, solid, unshaded pure red (#FF0000), like a stencil, with no texture, stars, highlights or glow; his body, armour, sceptre and everything else stay exactly as they are.` |
+| `titan-{pose}-7` | `his nebula mane and beard drift as if in a slow cosmic current: the smoky strands curl a little further up and back, their wisps reshaped like drifting smoke and the tiny stars in them carried along; the mane stays about the same size.` |
+
+**Then each pose's own, from 8 on:**
+
+**Command** (`titan-command`, he points at the reels):
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-command-8` | `the glowing cracks along his outstretched pointing arm, from the shoulder to the fingertip, blaze white-hot, far brighter than the cracks on the rest of him. The cracks keep exactly the same paths and shapes; only their glow changes.` |
+| `titan-command-9` | `a small, intense spark of white-gold light gathers at the tip of his pointing index finger, with a soft glow around the fingertip and short fine rays; the finger stays exactly where it is.` |
+| `titan-command-10` | `the small star in the gold cage at the top of his sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
+| `titan-command-11` | `his eyes narrow into a colder, more commanding glare: his heavy brow presses lower and his stone eyelids close in tighter around the glowing eyes, which keep looking exactly where they look now.` |
+
+How I play it: light runs down his arm in pulses (8) and gathers at his fingertip into a spark that flares and fades (9), his glare hardens (11), the star beats (10).
+
+**Crush** (`titan-crush`, his fist raised, light bursting from it):
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-crush-8` | `the light bursting out of his clenched fist blazes brighter, white-hot between his stone fingers, with longer rays and a wider glow around the fist; the fist stays exactly as it is.` |
+| `titan-crush-9` | `the light in his clenched fist dims to a deep amber glow seeping out between his stone fingers, with no rays; the fist stays exactly as it is.` |
+| `titan-crush-10` | `the rock fragments and sparks flying out of his clenched fist are gone; the space around the fist is the same flat green background, and his fist and its light stay exactly as they are.` |
+| `titan-crush-11` | `his teeth clench harder and his lips pull back in a grimace of crushing effort, the furrows of his brow deepening; his eyes stay where they look now.` |
+
+How I play it: the light in his fist throbs (8, 9) with his grip (11), and the fragments (lifted off with 10) burst out of the fist again and again, tumbling away and fading.
+
+**Roar** (`titan-roar`, his sceptre raised, roaring):
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-roar-8` | `his roaring mouth opens even wider, his jaw dropping lower and his stone teeth bared, and the inside of his mouth glows white-gold like a furnace; the rest of his face and his head stay exactly where they are.` |
+| `titan-roar-9` | `his mouth is half closed, his jaw half raised and his lips parted over his clenched stone teeth, as between two roars; the rest of his face and his head stay exactly where they are.` |
+| `titan-roar-10` | `the small star in the gold cage at the top of his raised sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
+
+How I play it: he roars in waves (9, then 8, his cracks blazing with each, 1), the star flares at each peak (10), the halo's shards (lifted off with 4) whirl faster around his head, and his mane streams.
+
+**Summon** (`titan-summon`, the eclipse above him, his arms spread):
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-summon-8` | `the eclipse above his head is gone: the black disc, its fiery corona and the swirl of starlight around it; the space there is the same flat green background, and his halo, mane, hands and everything else stay exactly as they are.` |
+| `titan-summon-9` | `the pale ribbons of starlight spiralling around his arms and body, and nothing else, are painted over in one flat, solid, unshaded pure red (#FF0000), like a stencil, with no glow; his body, arms, armour and everything else stay exactly as they are.` |
+| `titan-summon-10` | `the eclipse's fiery corona blazes brighter and wider, white-gold at its inner edge, with longer flaring rays, and the swirl of starlight around it glows brighter; the black disc stays exactly as it is.` |
+
+How I play it: the eclipse (lifted off with 8) turns slowly in its swirl and its corona pulses (10), and the ribbons of starlight (9 shows me where) spiral up around him toward it.
+
+**Waiting** (`titan-waiting`, leaning on his sceptre):
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-waiting-8` | `the index finger of his upper hand on the sceptre is lifted off it, about to tap the sceptre impatiently; his other fingers and both hands stay exactly where they are.` |
+| `titan-waiting-9` | `the middle finger of his upper hand on the sceptre is lifted off it, about to tap the sceptre impatiently; his other fingers and both hands stay exactly where they are.` |
+| `titan-waiting-10` | `his eyes half close in boredom: his heavy stone eyelids lowered over the glowing eyes, his brow relaxed; the rest of his face stays exactly as it is.` |
+| `titan-waiting-11` | `the small star in the gold cage at the top of his sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
+
+How I play it: his fingers drum on the sceptre (8, 9, in turn), his eyelids droop (10) and lift, the star glows lazily (11), his breath slow.
 
 ## What I do with the drawings
 
-The same steps as Tutti Frutti's combiner (`scripts/art/tutti-frutti-drawn.py`): line each drawing up with its picture, take only what changed, key it, and lay it over the picture by a timing sheet. The Titan adds:
+`scripts/art/stones-of-the-titan-drawn.py` takes the same steps as Tutti Frutti's combiner (`scripts/art/tutti-frutti-drawn.py`): line each drawing up with its picture, take only what changed, key it, and lay it over the picture by a timing sheet. The Titan adds:
 - **lifting off** the stones and the shards with 7 and 8 (the picture minus the drawing), and moving them myself;
 - **smoke and cloth motion** inside the stencils 9 and 10, with the stars in them twinkling;
-- **his own picture under it all:** the transparent still from round 1, so his glow and the haze of his mane stay exactly as in the game.
+- **his own picture under it all:** the transparent still from round 1, so his glow and the haze of his mane stay exactly as in the game;
+- **the game's look drawn in:** the filter the page puts on his still, so the clip needs none.
 
-The game's side, the clips in the cosmos kit, comes with the pilot.
+Every motion repeats every 3 seconds and every clip lasts a whole number of them, so each clip starts and ends on his still and a gesture can follow his loop without a jolt. In the game, the cosmos kit (`public/js/orange/slot-kit-cosmos.js`, "His clips") plays a pose's clip over its still while he holds the pose. The stills stay with reduced motion and on a device too slow for video.

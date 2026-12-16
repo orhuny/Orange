@@ -13,6 +13,7 @@
  * - Free spins: the moon slides across the star, the corona flares, and the scene turns to the
  *   Eclipse.
  * - Big wins: a torrent of starfire sweeps the screen and meteors rain behind the banner.
+ * - The Titan himself moves: each pose with a clip plays it while he holds it ("His clips").
  *
  * Quick-stop (state.quick) and reduced motion skip the show; turbo speeds it up (api.dur).
  */
@@ -31,6 +32,7 @@ export function createKit(api) {
     // ---- The cosmos ------------------------------------------------------------------------
 
     function cosmos() {
+        hostClips();
         nebula();
         if (reducedMotion) return;
         setTimeout(asteroidLoop, 800);
@@ -689,6 +691,191 @@ export function createKit(api) {
             rand(900, 1400), { easing: 'linear' }).then(() => img.remove());
     }
 
+    // ---- His clips: the Titan in motion ------------------------------------------------------------
+    // A pose with a clip (theme.host[pose].clip, made by scripts/art/stones-of-the-titan-drawn.py)
+    // plays it on a loop while he holds the pose, from its start each time he takes it. A clip
+    // begins and ends on his still and is laid over the still's box (its own box, x y w h, in
+    // fractions of the still's), so the swap doesn't show; the still hides once the clip plays.
+    // The still's look on the page (more contrast and colour, the gold rim light, the dark halo and
+    // the shadow: the theme's style) is drawn into the clip itself: a filter on the video would be
+    // redrawn with each of its frames, more than a kiosk's graphics can keep up with. The stills
+    // stay with reduced motion, in a browser that doesn't show the clips' transparency (tried on
+    // the first one that plays), and on a device that drops too many of their frames (a slow
+    // kiosk), measured while they play.
+    // His gestures (clip.moves, by name): clips of the same pose that also begin and end on its
+    // still, every motion in them in step with its own clip, so one can follow the other on any
+    // frame. The pose's own clip then plays without `loop`: each time it ends he plays it again
+    // or, now and then (GESTURE), a gesture he hasn't done lately, which loads while the loop
+    // before it plays and is skipped if it hasn't arrived. Only the clip on show (.now) is seen.
+    // The page shows a pose by giving its figure the class `on` (slot-game.js hostShow); the kit
+    // follows that class.
+
+    let clips = !reducedMotion && typeof HTMLVideoElement === 'function';
+    let seeThrough = null; // whether this browser shows a clip's transparency: null until tried
+    let fetched = false;
+    let dropping = 0;
+    let primed = false; // the first count only sets where the next one starts: a page that is still starting up drops a few
+    const counted = new WeakMap();
+    const GESTURE = 0.4; // the chance that a loop of his pose's own clip is followed by a gesture
+    let clipFigs = [];
+
+    /** Lays each pose's clips into its figures (the throne's and the portrait peek's). */
+    function hostClips() {
+        if (!clips) return;
+        clipFigs = [...document.querySelectorAll('.host-fig')].filter((fig) => theme.host?.[fig.dataset.pose]?.clip?.src);
+        for (const fig of clipFigs) {
+            const c = theme.host[fig.dataset.pose].clip;
+            const moves = Object.entries(c.moves ?? {});
+            const body = fig.querySelector('.host-body');
+            const video = (v, move) => {
+                const el = document.createElement('video');
+                el.className = move ? 'clip' : 'clip now';
+                if (move) el.dataset.move = move;
+                el.muted = el.defaultMuted = true;
+                el.playsInline = true;
+                el.loop = !move && !moves.length && v.loop !== false;
+                el.preload = 'none';
+                el.disablePictureInPicture = el.disableRemotePlayback = true;
+                el.setAttribute('aria-hidden', 'true');
+                // From the still's own corner, moved by `translate`: the browser rounds a video's box and
+                // an image's box to whole pixels each its own way, so a clip placed by left and top
+                // could sit a pixel off the still; a translation isn't rounded.
+                el.style.cssText = `left: 0; top: 0; width: ${v.w * 100}%; height: ${v.h * 100}%; translate: ${v.x / v.w * 100}% ${v.y / v.h * 100}%`;
+                el.src = v.src;
+                el.addEventListener('playing', () => live(el));
+                body.append(el);
+                return el;
+            };
+            const videos = [video(c, ''), ...moves.map(([move, v]) => video(v, move))];
+            if (videos.length > 1) gestures(fig, videos);
+        }
+        if (!clipFigs.length) return;
+        const watch = new MutationObserver(syncClips);
+        for (const fig of clipFigs) watch.observe(fig, { attributes: true, attributeFilter: ['class'] });
+        addEventListener('resize', syncClips); // turned: the other layout's figures are on screen
+        syncClips();
+    }
+
+    /** Plays the clip on show of the pose he shows on this screen; the others stop once faded out, back at their start. */
+    function syncClips() {
+        for (const fig of clipFigs) {
+            const video = fig.querySelector('video.clip.now');
+            if (!video) continue;
+            clearTimeout(fig.stopping);
+            if (clips && !reducedMotion && fig.classList.contains('on') && fig.getClientRects().length) {
+                if (video.paused) video.play().catch(() => {});
+            } else if (!video.paused || fig.classList.contains('live')) {
+                fig.stopping = setTimeout(() => {
+                    fig.classList.remove('live');
+                    for (const v of fig.querySelectorAll('video.clip')) { // his pose's own clip on show again, from its start
+                        v.pause();
+                        v.classList.toggle('now', !v.dataset.move);
+                        if (v.readyState) v.currentTime = 0;
+                    }
+                }, 300);
+            }
+        }
+    }
+
+    /** His gestures in a pose: `base`, the pose's own clip, and the gestures' clips (see above). */
+    function gestures(fig, [base, ...moves]) {
+        let bag = [];
+        let next = null;
+        let last = null;
+        base.addEventListener('playing', () => {
+            if (next || rand(0, 1) >= GESTURE) return;
+            if (!bag.length) { // every gesture once, in a new order, before any comes again; never the same twice running
+                bag = [...moves];
+                for (let i = bag.length - 1; i > 0; i--) {
+                    const j = Math.floor(rand(0, i + 1));
+                    [bag[i], bag[j]] = [bag[j], bag[i]];
+                }
+                if (bag.length > 1 && bag.at(-1) === last) bag.unshift(bag.pop());
+            }
+            next = bag.pop();
+            next.preload = 'auto';
+        });
+        base.addEventListener('ended', () => {
+            const move = next?.readyState >= 3 ? next : null; // HAVE_FUTURE_DATA: it can start at once
+            if (move) [next, last] = [null, move];
+            turn(fig, move ?? base);
+        });
+        for (const move of moves) move.addEventListener('ended', () => turn(fig, base));
+    }
+
+    /** He goes on with `video`: shown in place of the clip that has just ended (both are on his still then), from its start. */
+    function turn(fig, video) {
+        if (!clips || reducedMotion || !fig.classList.contains('on')) return; // he has left the pose: syncClips() puts it back
+        const was = fig.querySelector('video.clip.now');
+        if (was && was !== video) {
+            video.classList.add('now');
+            was.classList.remove('now');
+            was.currentTime = 0; // back at its start, out of sight, for next time
+        }
+        video.play().catch(() => {}); // an ended clip plays from its start
+    }
+
+    /** A clip has its first frame up: it takes over from the still (once the browser has shown it can draw it see-through). */
+    function live(video) {
+        if (seeThrough === null) {
+            seeThrough = clear(video);
+            if (seeThrough) setTimeout(watchClips, 4000);
+        }
+        if (!seeThrough) return stopClips();
+        const fig = video.closest('.host-fig');
+        if (fig?.classList.contains('on')) fig.classList.add('live');
+        if (!fetched) {
+            fetched = true;
+            // His other poses' clips load now, so a short pose has its clip when he takes it.
+            clipFigs.forEach((f) => { if (f.getClientRects().length) f.querySelector('video.clip')?.setAttribute('preload', 'auto'); });
+        }
+    }
+
+    /** Whether the clip's top-left corner, always empty, is drawn clear (not black). */
+    function clear(video) {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 2;
+            const g = canvas.getContext('2d', { willReadFrequently: true });
+            g.drawImage(video, 0, 0, 8, 8, 0, 0, 2, 2);
+            return g.getImageData(0, 0, 1, 1).data[3] < 128;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    /** Every 4 s while clips play: a device that drops over a fifth of their frames twice running keeps the stills. */
+    function watchClips() {
+        if (!clips) return;
+        let total = 0;
+        let dropped = 0;
+        if (!document.hidden) {
+            for (const video of document.querySelectorAll('.host-fig.live video.clip')) {
+                const q = video.getVideoPlaybackQuality?.();
+                if (!q) continue;
+                const was = counted.get(video) ?? { total: 0, dropped: 0 };
+                total += q.totalVideoFrames - was.total;
+                dropped += q.droppedVideoFrames - was.dropped;
+                counted.set(video, { total: q.totalVideoFrames, dropped: q.droppedVideoFrames });
+            }
+        }
+        if (primed && total >= 48) dropping = dropped / total > 0.2 ? dropping + 1 : 0;
+        primed = true;
+        if (dropping >= 2) return stopClips();
+        setTimeout(watchClips, 4000);
+    }
+
+    function stopClips() {
+        clips = false;
+        for (const fig of clipFigs) {
+            fig.classList.remove('live');
+            for (const video of fig.querySelectorAll('video.clip')) {
+                video.pause();
+                video.remove();
+            }
+        }
+    }
+
     // ---- Start-up ------------------------------------------------------------------------------------
 
     function preload() {
@@ -696,5 +883,6 @@ export function createKit(api) {
         Object.keys(theme.symbols ?? {}).forEach(shards);
     }
 
-    return { scenery: cosmos, preload, winStart, charge, burst, multipliers, freeSpins, celebrate };
+    // rest: the game is idle again (slot-game.js hostRest).
+    return { scenery: cosmos, preload, winStart, charge, burst, multipliers, freeSpins, celebrate, rest: syncClips };
 }

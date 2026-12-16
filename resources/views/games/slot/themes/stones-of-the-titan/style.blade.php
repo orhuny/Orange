@@ -42,6 +42,12 @@
         body.free .throne .host-body .pose, body.free .host-peek .host-body .pose {
                            filter: contrast(1.28) brightness(1.18) saturate(1.22) drop-shadow(0 0 1.5px rgba(255, 225, 190, 1)) drop-shadow(0 0 3px rgba(255, 140, 80, .95))
                                    drop-shadow(0 0 22px rgba(4, 2, 10, .9)) drop-shadow(0 16px 20px rgba(0, 0, 0, .6)); }
+        /* His pose's clip (slot-kit-cosmos.js "His clips"): over the still's box, the filter above
+           drawn into it (scripts/art/stones-of-the-titan-drawn.py, GRADE and SHADOWS), so it has
+           none of its own. Once it plays (.live) the still hides under it. */
+        .host-body .clip { position: absolute; z-index: 1; display: block; max-width: none; opacity: 0; pointer-events: none; }
+        .host-fig.live .clip.now { opacity: 1; }
+        .host-fig.live .host-body .pose { opacity: 0; }
         .throne .host::before { background: radial-gradient(closest-side, rgba(6, 3, 14, .7), rgba(6, 3, 14, .45) 58%, rgba(6, 3, 14, 0)); }
         .throne .host::after { content: ''; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; mix-blend-mode: screen;
                                left: calc(var(--bh) * var(--hk) * .405); top: 4%; width: calc(var(--bh) * var(--hk) * .46); height: 34%; translate: -50% 0;

@@ -39,6 +39,26 @@ foreach ($names as $letter => [$name, $colour]) {
 }
 $frame = (array) ($art['frame'] ?? []);
 $meteors = array_map($img, (array) ($art['meteors'] ?? []));
+// The Titan's poses, and a pose's clip where one has been made (clips/clips.json,
+// scripts/art/stones-of-the-titan-drawn.py): the kit plays it in place of the still. Its gestures
+// ({pose}-{move} there, e.g. idle-glance) go with it as `moves`, by name: the kit slips one in now
+// and then between its loops.
+/** @var array<string, array<string, mixed>> $clips */
+$clips = is_file("{$dir}/clips/clips.json") ? (array) json_decode((string) file_get_contents("{$dir}/clips/clips.json"), true) : [];
+$there = static fn (array $clip): bool => is_file("{$dir}/".($clip['src'] ?? ''));
+$host = [];
+foreach ((array) ($art['host'] ?? []) as $pose => $meta) {
+    $host[$pose] = ['src' => $img((string) $meta['src'])] + (array) $meta;
+    $clip = $clips[$pose] ?? null;
+    if (is_array($clip) && $there($clip)) {
+        $host[$pose]['clip'] = ['src' => $img((string) $clip['src'])] + $clip;
+        foreach ($clips as $key => $move) {
+            if (is_array($move) && str_starts_with((string) $key, "{$pose}-") && $there($move)) {
+                $host[$pose]['clip']['moves'][substr((string) $key, strlen((string) $pose) + 1)] = ['src' => $img((string) $move['src'])] + $move;
+            }
+        }
+    }
+}
 
 return [
     'layout' => 'throne',
@@ -85,13 +105,11 @@ return [
     'tiers' => [[100, 'sun'], [20, 'ember'], [6, 'jade'], [0, 'ice']],
     'introStars' => [$meteors['ember'] ?? '', $meteors['sun'] ?? ''],
     'fragments' => [],
-    // The Titan: { pose: { src, cx, ar, k, feet, palm?, fist?, star?, finger? } } for idle,
+    // The Titan: { pose: { src, cx, ar, k, feet, palm?, fist?, star?, finger?, clip? } } for idle,
     // command, crush, roar, summon and waiting, full length (the throne layout stands him on
-    // his rock by `feet`). The points are where the kit's effects leave or reach his hands.
-    'host' => array_map(
-        static fn (array $pose): array => ['src' => $img((string) $pose['src'])] + $pose,
-        (array) ($art['host'] ?? []),
-    ),
+    // his rock by `feet`). The points are where the kit's effects leave or reach his hands;
+    // `clip` is the pose in motion (see $clips above).
+    'host' => $host,
     'hostReactions' => [
         'win' => ['command', 2400, 3],
         'big' => ['roar', 4800, 6],
