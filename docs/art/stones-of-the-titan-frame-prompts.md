@@ -32,6 +32,18 @@ Next: his gestures (`titan-idle-12` to `-21`, below) and the loops of his other 
 
 Crush and roar came out right with the same lines, so it was luck of the draw. Make each again from its pose's picture, in a new chat, and replace the file.
 
+**Round 2 built (2026-12-16): he moves in every pose.** The seven redos came out right. The new `-2`s are a little olive, so I take them only as a dimmer light of his own colours. All his clips are built and play in the game, 10.9 MB in all:
+- idle (6 s, rebuilt);
+- his five gestures (3 s each). After a loop of idle, now and then one of them plays, each once before any comes again;
+- the loops of command, crush, roar, summon and waiting (6 s each).
+
+What the build showed:
+- **The points in the game's art data are off by up to 130 px.** I take his face, fingertip, fist and foot from the drawings instead.
+- **`titan-summon-10` keyed with dark outlines.** It only tells me how much brighter the corona gets.
+- **A full whirl of roar's shards crossed his face.** They sweep to and fro on their ring instead.
+- **The sceptre's lift and slam are cuts, not dissolves.** A dissolve between two drawings 230 px apart shows two sceptres.
+- **What's left is small.** The mane's drift (11 in idle, 7 in the other poses) dissolves, so midway its two shapes show faintly at once.
+
 ## Your pictures
 
 Edit `storage/app/art/stones-of-the-titan/video-in/titan-{pose}.png` (made by `scripts/art/stones-of-the-titan-video-frames.py`). Each is the pose as the game has it, 1080 × 1920, standing on the same feet line, on flat **chroma-key green** (`#00FF00`) that I remove. Green, because nothing of him is green; magenta would bite into the violet edges of his cloak.
@@ -152,7 +164,7 @@ How I play it: the light in his fist throbs (8, 9) with his grip (11), and the f
 | `titan-roar-9` | `his mouth is half closed, his jaw half raised and his lips parted over his clenched stone teeth, as between two roars; the rest of his face and his head stay exactly where they are.` |
 | `titan-roar-10` | `the small star in the gold cage at the top of his raised sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
 
-How I play it: he roars in waves (9, then 8, his cracks blazing with each, 1), the star flares at each peak (10), the halo's shards (lifted off with 4) whirl faster around his head, and his mane streams.
+How I play it: he roars in waves (9, then 8, his cracks blazing with each, 1), the star flares at each peak (10), the halo's shards (lifted off with 4) sweep to and fro along their ring, and his mane streams (7).
 
 **Summon** (`titan-summon`, the eclipse above him, his arms spread):
 
@@ -162,7 +174,7 @@ How I play it: he roars in waves (9, then 8, his cracks blazing with each, 1), t
 | `titan-summon-9` | `the pale ribbons of starlight spiralling around his arms and body, and nothing else, are painted over in one flat, solid, unshaded pure red (#FF0000), like a stencil, with no glow; his body, arms, armour and everything else stay exactly as they are.` |
 | `titan-summon-10` | `the eclipse's fiery corona blazes brighter and wider, white-gold at its inner edge, with longer flaring rays, and the swirl of starlight around it glows brighter; the black disc stays exactly as it is.` |
 
-How I play it: the eclipse (lifted off with 8) turns slowly in its swirl and its corona pulses (10), and the ribbons of starlight (9 shows me where) spiral up around him toward it.
+How I play it: the eclipse (lifted off with 8) turns slowly in its swirl and its corona pulses brighter, as 10 shows it (10 lights the corona rather than being laid over it: keyed off the green, its glow came out with dark outlines), and the ribbons of starlight (9 shows me where) spiral up around him toward it, with light running up them.
 
 **Waiting** (`titan-waiting`, leaning on his sceptre):
 
@@ -180,6 +192,7 @@ How I play it: his fingers drum on the sceptre (8, 9, in turn), his eyelids droo
 `scripts/art/stones-of-the-titan-drawn.py` takes the same steps as Tutti Frutti's combiner (`scripts/art/tutti-frutti-drawn.py`): line each drawing up with its picture, take only what changed, key it, and lay it over the picture by a timing sheet. The Titan adds:
 - **lifting off** the stones and the shards with 7 and 8 (the picture minus the drawing), and moving them myself;
 - **smoke and cloth motion** inside the stencils 9 and 10, with the stars in them twinkling;
+- **light and effects I draw myself:** light running along his arm, rock flying from his fist, the eclipse turning, light running up the ribbons, a flash, a shockwave, a heat haze;
 - **his own picture under it all:** the transparent still from round 1, so his glow and the haze of his mane stay exactly as in the game;
 - **the game's look drawn in:** the filter the page puts on his still, so the clip needs none.
 

@@ -1,10 +1,100 @@
 {
+ "command": {
+  "src": "clips/titan-command.webm",
+  "x": -0.1544,
+  "y": -0.117,
+  "w": 1.3106,
+  "h": 1.1998,
+  "secs": 6.0,
+  "loop": true
+ },
+ "crush": {
+  "src": "clips/titan-crush.webm",
+  "x": -0.1599,
+  "y": -0.1345,
+  "w": 1.3219,
+  "h": 1.2091,
+  "secs": 6.0,
+  "loop": true
+ },
  "idle": {
   "src": "clips/titan-idle.webm",
   "x": -0.1556,
   "y": -0.1031,
   "w": 1.3112,
   "h": 1.1769,
+  "secs": 6.0,
+  "loop": true
+ },
+ "idle-crush": {
+  "src": "clips/titan-idle-crush.webm",
+  "x": -0.1556,
+  "y": -0.1031,
+  "w": 1.3112,
+  "h": 1.1769,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-glance": {
+  "src": "clips/titan-idle-glance.webm",
+  "x": -0.1556,
+  "y": -0.1031,
+  "w": 1.3112,
+  "h": 1.1769,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-laugh": {
+  "src": "clips/titan-idle-laugh.webm",
+  "x": -0.1556,
+  "y": -0.1031,
+  "w": 1.3112,
+  "h": 1.1769,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-rage": {
+  "src": "clips/titan-idle-rage.webm",
+  "x": -0.1556,
+  "y": -0.1551,
+  "w": 1.3112,
+  "h": 1.2336,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-strike": {
+  "src": "clips/titan-idle-strike.webm",
+  "x": -0.1556,
+  "y": -0.2278,
+  "w": 1.3112,
+  "h": 1.3027,
+  "secs": 3.0,
+  "loop": true
+ },
+ "roar": {
+  "src": "clips/titan-roar.webm",
+  "x": -0.1603,
+  "y": -0.1034,
+  "w": 1.3165,
+  "h": 1.1777,
+  "secs": 6.0,
+  "loop": true
+ },
+ "summon": {
+  "src": "clips/titan-summon.webm",
+  "x": -0.1415,
+  "y": -0.1106,
+  "w": 1.284,
+  "h": 1.189,
+  "secs": 6.0,
+  "loop": true
+ },
+ "waiting": {
+  "src": "clips/titan-waiting.webm",
+  "x": -0.1577,
+  "y": -0.1063,
+  "w": 1.3212,
+  "h": 1.1804,
   "secs": 6.0,
   "loop": true
  }
