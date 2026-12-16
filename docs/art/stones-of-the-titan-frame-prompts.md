@@ -1,0 +1,110 @@
+# Stones of the Titan: the Titan in motion (frame prompts, round 2)
+
+Audience: whoever makes the Titan's animation drawings. Each prompt is complete once you paste in the line from the tables.
+
+## The idea
+
+The Titan comes alive the way the Tutti Frutti girls did ([tutti-frutti-frame-prompts.md](tutti-frutti-frame-prompts.md)): each pose's picture is held, you make drawings that change one part of it, and I lay them over the picture by time and turn them into a clip. Every clip starts and ends on its picture, so the game can swap between the still and the clip without a jump.
+
+The Titan should move **like a video**, so he does more than the girls:
+- **Light and smoke move at full speed.** His cracks, eyes and the sceptre's star change brightness through drawings that dissolve into each other frame by frame. A dissolve between two states of light or smoke looks real.
+- **What floats moves at full speed.** Two drawings take an object off his picture: the stones above his palm and the halo's shards. With them gone, I can lift those objects out and move them myself at 24 frames a second, smoothly, like video: the stones circle his hand and the shards float on their ring.
+- **Smoke and cloth move at full speed.** Two drawings paint his mane and his cloak flat red, which shows me exactly where they are. I then make the mane drift like smoke and the cloak billow, frame by frame, and the stars in them twinkle.
+- **His breathing** needs no drawing: I move his whole picture, his chest and shoulders rising while his legs stay planted.
+- **His face and limbs** move through drawings in small steps with soft blends, as the girls' did. His gestures get in-between drawings so they move more like video.
+
+**His looks stay as they are.** Every drawing is an edit of the picture already in the game, so a clip can follow its still. A more realistic look would mean new stills for all six poses first, then the drawings on those.
+
+**Start small.** Make the idle drawings first (`titan-idle-1` to `-11`) and deliver them. I build his combiner and his clips in the game on them and show you the result before you make the rest. His smoke, cloth and moving stones are new: the pilot shows which parts need drawings and which I can move myself.
+
+## Your pictures
+
+Edit `storage/app/art/stones-of-the-titan/video-in/titan-{pose}.png` (made by `scripts/art/stones-of-the-titan-video-frames.py`). Each is the pose as the game has it, 1080 × 1920, standing on the same feet line, on flat **chroma-key green** (`#00FF00`) that I remove. Green, because nothing of him is green; magenta would bite into the violet edges of his cloak.
+
+## Rules (read before drawing)
+
+1. **Use Gemini's image editing** (the Gemini app). It changes only what you ask and leaves the rest of the picture exact to the pixel, which is what this needs. ChatGPT image redraws the whole picture on every edit.
+2. **Turn off the visible watermark** (in the Gemini app: Settings, Media watermark).
+3. **Every drawing starts from the pose's own picture, never from another drawing.** Start a new chat for each pose and attach the picture to every request. An edit of an edit drifts in colour: Tutti Frutti's hip swings, made from another drawing, came back warmer.
+4. **One drawing per request:** attach the picture, paste the prompt with its line, download the result.
+5. **Only the named part changes.** Redo a drawing in which anything else moved or changed: his face, mane, halo, armour, cloak, sceptre, size, position or colours, or the background. Redo one in which a hand grew or lost fingers.
+6. **He stays the Titan:** black obsidian (never purple, grey or blue), white-gold eyes (never red), bare stone hands (no glove or gauntlet), no helmet, no horns. Never six stones together.
+7. **Keep it a tall 9:16 picture on the same flat green.** The tool may give it back at another size: that's fine.
+8. **Delivery:** PNG, named as in the tables (`titan-idle-1.png`), in `C:\Git\Orange\storage\app\art\stones-of-the-titan\frames\`. Batches are fine.
+
+## The prompt · attach `video-in/titan-{pose}.png`
+
+```text
+Edit this image. Change only this: {CHANGE} Everything else stays exactly as it is: the same titan with the same face, eyes, nebula mane and beard, halo, black obsidian body and glowing cracks, armour, cloak and sceptre, the same pose, the same size and position in the picture, the same detailed 3D render style, materials, colours and lighting, and the same perfectly flat bright chroma-key green background with no shadow, floor or gradient. He stays black obsidian with white-gold eyes: never purple, grey or blue skin, never red eyes, no helmet, no horns, no glove or gauntlet. Do not move, crop, zoom or redraw anything else, and keep the image the same shape. No text, and no effects beyond what this change asks for.
+```
+
+## Idle · `titan-idle` (the pilot)
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-idle-1` | `the glowing cracks all over his body burn hotter and brighter, white-gold at their cores and amber at their edges, and their light spills softly onto the polished black stone and the gold trim around them, as if molten starlight surged up through him. The cracks keep exactly the same paths and shapes; only their glow changes.` |
+| `titan-idle-2` | `the glowing cracks all over his body dim to a low, deep amber ember glow, darker than now, as if the fire inside him drew back for a moment. The cracks keep exactly the same paths and shapes; only their glow changes.` |
+| `titan-idle-3` | `his eyes blaze brighter: two small, intense white-gold stars with fine short rays of light, casting a faint white-gold glow on his brow, his cheekbones and the bridge of his nose.` |
+| `titan-idle-4` | `the small star in the gold cage at the top of his sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
+| `titan-idle-5` | `his eyes narrow into a colder, more menacing glare: his heavy brow presses lower and his stone eyelids close in tighter around the glowing eyes, which stay on the viewer.` |
+| `titan-idle-6` | `a contemptuous snarl: his upper lip curls up on one side to bare his clenched stone teeth, his nostrils flare, and the furrows of his brow deepen; his eyes stay on the viewer.` |
+| `titan-idle-7` | `the three small glowing stones floating above his open palm are gone, and so are the curved trails of light around them; the space above his palm is the same flat green background. His hand stays exactly as it is.` |
+| `titan-idle-8` | `the seven rough meteorite shards of the halo above his head are gone; the thin glowing gold ring they float on stays exactly as it is, and wherever a shard was in front of his mane, the mane continues behind it.` |
+| `titan-idle-9` | `his flowing mane and beard, and nothing else, are painted over in one flat, solid, unshaded pure red (#FF0000), like a stencil, with no texture, stars, highlights or glow; his face, his armour and everything else stay exactly as they are.` |
+| `titan-idle-10` | `his long star-field cloak, and nothing else, is painted over in one flat, solid, unshaded pure red (#FF0000), like a stencil, with no texture, stars, highlights or glow; his body, armour, sceptre and everything else stay exactly as they are.` |
+| `titan-idle-11` | `his nebula mane and beard drift as if in a slow cosmic current: the smoky strands curl a little further up and back, their wisps reshaped like drifting smoke and the tiny stars in them carried along; the mane stays about the same size.` |
+
+- **7 and 8 take things away.** Redo one in which his hand changed, a stone or shard is left behind, or the halo's ring went with the shards.
+- **9 and 10 are stencils** for me, not frames: the red must cover the whole mane and beard (or the whole cloak) and nothing else. Redo one in which the red spills onto his face, armour or the background, or leaves part of the mane or cloak uncovered.
+
+**How I play idle** (6 seconds, looping):
+- He breathes slowly and heavily: his chest and shoulders rise and fall.
+- His inner fire breathes with him: the cracks swell brighter as he inhales (1) and sink to embers as he exhales (2).
+- The stones above his palm circle his hand smoothly, tumbling as they go (lifted off with 7).
+- The halo's shards float and turn slowly on their ring (lifted off with 8).
+- His mane and beard drift like smoke and his cloak's folds billow slowly, while the stars in them twinkle (9 and 10 show me where they are; 11 is the smoke's drift).
+- His eyes flare (3) and the sceptre's star pulses (4) with his rage. Once a loop his glare narrows (5) and he snarls (6).
+
+## His gestures · `titan-idle-12` to `-21` (after the pilot)
+
+As with the girls, the game slips a gesture in now and then between his idle loops. Each starts and ends on the idle picture. The in-between drawings (12, 14, 16, 18) are what make a move read like video instead of a jump.
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-idle-12` | `he has begun to turn his head toward the left edge of the picture: his head turned a little to the left, his glowing eyes looking toward the left edge; his body, arms and sceptre stay exactly where they are.` |
+| `titan-idle-13` | `his head is turned toward the left edge of the picture and his glowing eyes glare at the left edge with scorn, as if at something there; his body, arms and sceptre stay exactly where they are.` |
+| `titan-idle-14` | `the fingers of his open left hand curl halfway closed, as if closing on something; nothing floats above the hand any more and the curved trails of light are gone; his arm stays exactly where it is.` |
+| `titan-idle-15` | `his left hand is clenched into a tight fist where it was open, and brilliant white-gold light bursts out between his stone fingers; the cracks on that forearm glow hotter; nothing floats above the hand and the curved trails of light are gone; his arm stays exactly where it is.` |
+| `titan-idle-16` | `he lifts his sceptre a little: his right hand and the sceptre are raised about a hand's width, the foot of the sceptre off the ground and his right arm bent a little more; the sceptre stays upright.` |
+| `titan-idle-17` | `he lifts his sceptre higher, ready to strike the ground with it: his right hand and the sceptre are raised about two hands' width and his right arm is bent more; the sceptre stays upright.` |
+| `titan-idle-18` | `a cruel, mocking half-smile: one corner of his mouth pulled up and a sliver of his stone teeth showing, his brow still drawn down in contempt.` |
+| `titan-idle-19` | `a cruel, mocking laugh: his mouth open, showing his clenched stone teeth, his head tilted back a little and his eyes narrowed with scorn; his body and arms stay exactly where they are.` |
+| `titan-idle-20` | `his nebula mane and beard flare out and up like a solar flare: wilder, fuller and brighter, the smoky strands streaming outward around his head and shoulders, with more stars glittering in them.` |
+| `titan-idle-21` | `every crack in his body blazes white-hot, far brighter than now, a soft white-gold glow surrounds his whole figure like heat haze, and his eyes blaze pure white.` |
+
+**The gestures, as I play them** (3 seconds each):
+- **Glance:** he turns his head to the reels (12, 13), glares at them, turns back to the player (12) and snarls (6).
+- **Crush:** the stones spiral down into his palm, his hand closes (14, 15) and light bursts from his fist and dies down. Then it opens again (14, then 7) and the stones form again above it.
+- **Strike:** he lifts the sceptre (16, 17) and slams it down. On the impact his cracks flare (1), the star flares (4), he jolts, and a shockwave runs out from the sceptre's foot.
+- **Laugh:** a mocking half-smile (18) grows into a cold laugh (19) with his shoulders shaking and his cracks flickering (1, 2), then fades.
+- **Rage:** his mane flares (20), his cracks and eyes blaze white (21, 3), he trembles, and it ebbs away.
+
+## His other poses (after the pilot)
+
+Command, crush, roar, summon and waiting each get a loop of their own while they show:
+- command: the cracks along his pointing arm pulse, and a spark gathers at his fingertip;
+- crush: the light in his fist throbs;
+- roar: the roar itself, the halo spinning, the cracks blazing;
+- summon: the starlight ribbons spiral and the eclipse turns;
+- waiting: his fingers drum on the sceptre.
+
+I write their prompts once the idle works, because the pilot decides which parts need drawings.
+
+## What I do with the drawings
+
+The same steps as Tutti Frutti's combiner (`scripts/art/tutti-frutti-drawn.py`): line each drawing up with its picture, take only what changed, key it, and lay it over the picture by a timing sheet. The Titan adds:
+- **lifting off** the stones and the shards with 7 and 8 (the picture minus the drawing), and moving them myself;
+- **smoke and cloth motion** inside the stencils 9 and 10, with the stars in them twinkling;
+- **his own picture under it all:** the transparent still from round 1, so his glow and the haze of his mane stay exactly as in the game.
+
+The game's side, the clips in the cosmos kit, comes with the pilot.
