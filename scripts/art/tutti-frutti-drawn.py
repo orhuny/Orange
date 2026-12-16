@@ -14,10 +14,15 @@ gesture waits until all its drawings are in.
 
 Per drawing:
 - lined up with the picture: an image tool may hand it back at another size, or shifted or scaled
-  a little, so the best of a small search over shift and scale is taken (none when it already fits);
+  a little, so the best of a small search over shift and scale is taken (none when it already fits,
+  or keeps more than IN_PLACE of her exact to the pixel: edited in place);
 - cut to what changed: where it differs from the picture by more than DIFF levels, specks dropped,
-  grown by GROW px and feathered, so the cut's edge lies where the two agree and leaves no seam.
-  The rest of her is always the picture itself, so her body never flickers between drawings;
+  and on from there through every touching pixel that differs by more than EDGE, to where the
+  tool's edit fades back into the picture; then grown by GROW px and feathered, so the cut's edge
+  lies where the two agree and leaves no seam. (A tool that redraws her legs a shade lighter blends
+  them back into the picture at her ankles: cut at DIFF alone, the lighter leg would stop at a
+  visible line above them, and a patch of it that happens to lie close to the picture would leave
+  a hole.) The rest of her is always the picture itself, so her body never flickers between drawings;
 - a drawing whose unchanged part still differs from the picture (more than DRIFT on average) is
   reported: the tool redrew all of her, and its cut would show a seam;
 - keyed on its own (tutti-frutti-video.py's matte), while its edges are crisp: the drawings are
@@ -26,7 +31,8 @@ Per drawing:
 Per pose, a timing sheet (SHEETS) lays the drawings over the picture by time, like a cartoon's
 exposure sheet: a drawing snaps in (a blink) or dissolves in and out (a smile), several at once
 where they don't overlap, and her whole picture moves: she breathes (her head and shoulders rise
-while her legs stay planted) and sways a little from her soles. Every clip starts and ends on
+while her legs stay planted; less deep where a hand held high would rise out of the picture) and
+sways a little from her soles. Every clip starts and ends on
 the picture, so it loops and swaps with the still without a jump. Breath and sway fit any length,
 so one clip can follow another: a clip breathes as many times as fit, each breath ending still,
 and sways once from side to side, through the middle at the same speed as every other clip
@@ -62,8 +68,10 @@ DRAWN = ART / 'drawn'
 FPS = 24
 F = 1 / FPS  # one frame, in seconds
 DIFF = 10  # levels (0-255, the most of R, G, B) past which a pixel of a drawing counts as changed
+EDGE = 2  # levels past which a pixel touching a change still belongs to it (the tools leave the rest exact)
 GROW, FEATHER = 4, 3  # px the cut grows by, then the softness of its edge
 DRIFT = 3.0  # mean levels over the rest of her past which a drawing is reported as redrawn
+IN_PLACE = 0.02  # the share of her a drawing keeps exact to the pixel past which it is taken as edited in place
 CRF = 35  # the clip's VP9 quality (tutti-frutti-video.py uses 30): a third smaller than 30, the same to the eye
 
 
@@ -269,8 +277,18 @@ def aligned(drawing, picture, box, bg):
         crop = tuple(round(v / f) for v in box)
         return ImageStat.Stat(ImageChops.difference(a.crop(crop), b.crop(crop))).mean[0]
 
+    # A tool that edits in place leaves the rest of her exact to the pixel: a tenth of her or more,
+    # even where a dance redraws most of her, against under 1% in a drawing moved or scaled at all.
+    # The search below can't be the judge of that: where most of her changed, a wrong fit can look
+    # better on average (Luna's hip swing came out 3.5% smaller and 22 px higher).
+    r, g, b = ImageChops.difference(picture.crop(box), Image.new('RGB', (box[2] - box[0], box[3] - box[1]), bg)).split()
+    her = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 1 if v > 60 else 0)
+    r, g, b = ImageChops.difference(picture.crop(box), drawing.crop(box)).split()
+    same = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 1 if v == 0 else 0)
+    if ImageStat.Stat(ImageChops.darker(same, her)).sum[0] > IN_PLACE * ImageStat.Stat(her).sum[0]:
+        return drawing, (1.0, (0, 0))
     best = (score(1, 1.0, (0, 0)), 1.0, (0, 0))
-    if best[0] < 1.0:  # it already fits: a tool that edits in place
+    if best[0] < 1.0:  # it already fits
         return drawing, best[1:]
     # Coarse at a quarter size, then fine at a half, around the best so far.
     for f, scales, shifts in ((4, [1 + i / 100 for i in range(-3, 4)], range(-24, 25, 4)), (2, None, range(-4, 5))):
@@ -282,12 +300,31 @@ def aligned(drawing, picture, box, bg):
 
 
 def cut(drawing, picture):
-    """Where the drawing changed the picture: (the hard cut, the feathered one), as L images."""
+    """Where the drawing changed the picture, as L images: (by how much, the core of the change and its
+    feathered edge, the hard cut, the feathered one). The core alone tells a redrawn drawing (DRIFT)."""
     r, g, b = ImageChops.difference(drawing, picture).split()
     changed = ImageChops.lighter(ImageChops.lighter(r, g), b)
-    hard = changed.point(lambda v: 255 if v > DIFF else 0).filter(ImageFilter.MedianFilter(3))
-    soft = hard.filter(ImageFilter.MaxFilter(GROW * 2 + 1)).filter(ImageFilter.GaussianBlur(FEATHER))
-    return changed, hard, soft
+    core = changed.point(lambda v: 255 if v > DIFF else 0).filter(ImageFilter.MedianFilter(3))
+    hard = spread(core, changed.point(lambda v: 255 if v > EDGE else 0))
+    feather = lambda m: m.filter(ImageFilter.MaxFilter(GROW * 2 + 1)).filter(ImageFilter.GaussianBlur(FEATHER))
+    return changed, feather(core), hard, feather(hard)
+
+
+def spread(core, weak):
+    """`core` grown on through the pixels of `weak` that touch it, as far as they reach."""
+    box = core.getbbox()
+    if not box:
+        return core
+    box = (max(0, box[0] - 64), max(0, box[1] - 64), min(core.width, box[2] + 64), min(core.height, box[3] + 64))
+    c, w = core.crop(box), ImageChops.lighter(weak.crop(box), core.crop(box))
+    for _ in range(64):  # a pixel a step, and the box above gives it room for as many
+        grown = ImageChops.multiply(c.filter(ImageFilter.MaxFilter(3)), w)
+        if not ImageChops.difference(grown, c).getbbox():
+            break
+        c = grown
+    out = core.copy()
+    out.paste(c, box[:2])
+    return out
 
 
 def cels_sheet(name, picture, cels):
@@ -364,9 +401,9 @@ def draw(girl, role, clips, only_stale):
         except ValueError as e:
             faults.append(f'{path.name}: {e}')
             continue
-        changed, hard, soft = cut(im, picture)
-        rest = ImageChops.multiply(changed.crop(box), ImageChops.invert(soft).crop(box).point(lambda v: 255 if v == 255 else 0))
-        n_rest = ImageStat.Stat(ImageChops.invert(soft).crop(box).point(lambda v: 1 if v == 255 else 0)).sum[0]
+        changed, near, hard, soft = cut(im, picture)
+        rest = ImageChops.multiply(changed.crop(box), ImageChops.invert(near).crop(box).point(lambda v: 255 if v == 255 else 0))
+        n_rest = ImageStat.Stat(ImageChops.invert(near).crop(box).point(lambda v: 1 if v == 255 else 0)).sum[0]
         drift = ImageStat.Stat(rest).sum[0] / max(n_rest, 1)
         share = ImageStat.Stat(hard.crop(box)).sum[0] / 255 / area
         fit = '' if (s, d) == (1.0, (0, 0)) else f', lined up (scale {s:.4f}, shift {d[0]:+.1f} {d[1]:+.1f} px)'
@@ -397,6 +434,20 @@ def render(name, sheet, picture, box, her, cels):
     lean *= sway / swing
     height = box[3] - box[1]
     soles = ((box[0] + box[2]) / 2, box[3])
+    bobs = list(sheet.get('bob', ()))
+    # She rises at most this far (her breath, the bobs that lift her, and her lean at the edge), and
+    # her highest drawing leaves this much room above her: a glass held high near the top would be
+    # cut off at each breath, so such a clip breathes less deep. Each breath still ends still, so
+    # the clip joins the others as before.
+    tops = [b[1] for im in [her] + [cels[n][1] for n in {n for n, _ in sheet['tracks']} & set(cels)]
+            if (b := im.getchannel(3).point(lambda v: 255 if v > 128 else 0).getbbox())]
+    rise = (amp + max([0.0] + [u for u, *_ in bobs])) * height
+    room = min(tops) - 4 - math.sin(math.radians(abs(lean))) * picture.width / 2
+    if rise > room:
+        f = max(0.0, room) / rise
+        amp *= f
+        bobs = [(u * f if u > 0 else u, *rest) for u, *rest in bobs]
+        print(f'  {name}: breathes {f:.0%} as deep, or her raised hand would leave the frame')
     count = round(secs * FPS)
     for i in range(count):
         t = i * F
@@ -407,7 +458,7 @@ def render(name, sheet, picture, box, her, cels):
                 _, cel, _, soft = cels[n]
                 frame = Image.composite(cel, frame, soft if v >= 0.998 else soft.point(lambda p, v=v: round(p * v)))
         lift = amp * height * (1 - math.cos(2 * math.pi * t / breath)) / 2
-        for up, each, start, times in sheet.get('bob', ()):
+        for up, each, start, times in bobs:
             if start <= t <= start + each * times:
                 lift += up * height * (1 - math.cos(2 * math.pi * (t - start) / each)) / 2
         tilt = lean * math.sin(2 * math.pi * t / sway)

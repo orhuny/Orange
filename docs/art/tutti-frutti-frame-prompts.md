@@ -15,11 +15,11 @@ The game plays these clips exactly like video clips. Its side is already built.
 
 **Start small.** Make Bella's and Marina's idle drawings first (`bella-idle-1` to `-4`, `marina-idle-1` to `-4`) and deliver them. I build the combiner on them and show you the result before you make the rest.
 
-**Status (2026-12-15):**
+**Status (2026-12-16):**
 - All 10 girls' idle drawings are in, and every girl's idle clip plays in the game. Each drawing was edited in place: nothing but the named part changed. Bella's and Marina's first smiles were barely visible, so idle-3 and idle-4 ask for a clearer change, and their idle-3 was redone with it.
-- **Her gestures** play: now and then, between her idle loops, she does one ([below](#her-gestures--girl-idle-5-to--15)). Every girl has the breeze, wink, air kiss, giggle, glance, lip bite and sip (Marina: her shaker). All 70 drawings idle-5 to idle-11 were clean edits: none had to be lined up, and none drifted.
-- **The dance** plays for Bella and Marina. Their pilot drawings kept her feet and size, so the prompt stays as it is.
-- Next: the dance for the other 8 girls (idle-12 to idle-15, 32 drawings), then win and kiss for every girl.
+- **Her gestures** play: now and then, between her idle loops, she does one ([below](#her-gestures--girl-idle-5-to--15)). Every girl has all eight: the breeze, wink, air kiss, giggle, glance, lip bite, sip (Marina: her shaker) and the dance. All 110 drawings idle-5 to idle-15 were edits in place: none had to be lined up, and none drifted.
+- **Colour in the hip swings:** idle-13 and -14 are edits of an edit, and there the tool redraws her hips and legs a shade warmer or lighter than her picture: 3 to 9 levels for most girls, which reads as part of the move. Luna's are clearly warmer, legs more orange and dress pinker, so her legs warm up on every other beat. Redo Luna's 13 and 14 with the colour line [below](#her-gestures--girl-idle-5-to--15).
+- Next: Luna's 13 and 14 again, then win and kiss for every girl.
 
 **Order after that:** the idle drawings of the other 8 girls, then win and kiss for every girl (the poses players see most), then dance and party, then tease and waiting. The 18+ reveal stays a still: mainstream tools refuse it.
 
@@ -188,11 +188,12 @@ Edit this image. Change only this: {CHANGE} Everything else stays exactly as it 
 |---|---|---|
 | `{girl}-idle-15` | her idle picture | `she starts to dance: both her arms are lifted to shoulder height with the elbows bent, whatever she holds still in her hand and upright (nothing spills), and a happy smile.` |
 | `{girl}-idle-12` | her idle picture | `she dances: both her arms are raised above her head, whatever she holds still in her hand and upright (nothing spills), and a big happy smile.` |
-| `{girl}-idle-13` | **your drawing 12** | `her hips swing out toward the left edge of the picture and her upper body leans a little the other way, as in a dance; her raised arms stay exactly as they are.` |
-| `{girl}-idle-14` | **your drawing 12** | `her hips swing out toward the right edge of the picture and her upper body leans a little the other way, as in a dance; her raised arms stay exactly as they are.` |
+| `{girl}-idle-13` | **your drawing 12** | `her hips swing out toward the left edge of the picture and her upper body leans a little the other way, as in a dance; her raised arms stay exactly as they are. Her skin and her outfit keep exactly the colours, brightness and saturation they have in this image: nothing warmer, lighter or pinker.` |
+| `{girl}-idle-14` | **your drawing 12** | `her hips swing out toward the right edge of the picture and her upper body leans a little the other way, as in a dance; her raised arms stay exactly as they are. Her skin and her outfit keep exactly the colours, brightness and saturation they have in this image: nothing warmer, lighter or pinker.` |
 
 - **13 and 14 are edits of drawing 12, not of the picture** (the one exception to rule 3): her raised arms must be the same in all three, or they would jump between them. Make 12 first, then attach it for 13 and 14.
-- Redo a dance drawing in which her feet moved, she got bigger or smaller, or a hand or arm went out of the picture.
+- **Their last sentence is the colour line.** It was added after the first round: an edit of an edit drew her hips and legs a shade warmer, and Luna's clearly so. The game shows 13 and 14 in turn with 12, so a change of colour flickers.
+- Redo a dance drawing in which her feet moved, she got bigger or smaller, a hand or arm went out of the picture, or her skin or outfit changed colour against drawing 12.
 
 **Bella's and Marina's dance came first**, as a pilot: their feet stayed put, their size held, and the drink and the shaker stayed in hand, so the dance is made the same way for the other girls. For Jade and Stella, use the magenta background as everywhere.
 
@@ -213,8 +214,11 @@ That is 11 more drawings a girl, 110 in all.
 ## What I do with the drawings
 
 `python -I scripts/art/tutti-frutti-drawn.py [name ...]` (ffmpeg on the PATH, or `FFMPEG=`). A name is a clip (`bella-idle-wink`) or a pose (`bella-idle`: its own clip and its gestures). With no names it does every clip whose drawings are in `frames/` and that is missing or older than its picture or drawings. Per pose:
-- **Line up:** a drawing that comes back at another size is resized to her picture, then shifted and scaled to fit it best (a drawing edited in place needs neither).
-- **Take only what changed:** where the drawing differs from her picture by more than 10 levels, grown by 4 px and feathered, so the cut's edge lies where the two agree. The rest of her is always the picture itself, so her body never flickers between drawings.
+- **Line up:** a drawing that comes back at another size is resized to her picture, then shifted and scaled to fit it best.
+  - A drawing edited in place needs neither, and is told by its pixels: it keeps the rest of her exactly. Even a dance drawing keeps 10% or more of her to the pixel, while a drawing moved or scaled at all keeps under 1%.
+  - Left to the search, Luna's hip swing came out 3.5% smaller and 22 px higher: with most of her redrawn, a wrong fit can look better on average.
+- **Take only what changed:** where the drawing differs from her picture by more than 10 levels, and on through every touching pixel that differs by more than 2, to where the tool's edit fades back into her picture. That is then grown by 4 px and feathered, so the cut's edge lies where the two agree. The rest of her is always the picture itself, so her body never flickers between drawings.
+  - The second step is for big edits. A dance drawing redraws her legs a shade lighter and blends them back into the picture at her ankle strap. Cut at 10 levels alone, the lighter leg stopped in a visible line above her ankles, and a patch that happened to lie close to the picture (behind her knee) showed the picture through.
 - **Check for redraws:** a drawing whose unchanged part still differs from her picture is reported: the tool redrew all of her, so it needs redoing as an edit.
 - **Key each drawing on its own:** the key colour comes out of every drawing while its edges are crisp, and the drawings are blended with real transparency. A fabric half faded in over the key colour would mix with it into an olive no keyer can take back out.
 - **Time:** the pose's timing sheet (`SHEETS` in the script) lays the drawings over her picture at 24 frames a second. Several drawings can show at once where they don't overlap, so she can blink while she smiles.
@@ -223,6 +227,7 @@ That is 11 more drawings a girl, 110 in all.
   - The clip starts and ends on her picture, so it loops and swaps with the still without a jump.
 - **Move her whole:** she breathes and sways.
   - **Breathing:** her head and shoulders rise by 1% of her height and settle, once every 3 seconds. Her legs stay planted, and her waist and chest stretch between.
+  - A clip whose highest drawing comes near the top of the picture breathes less deep, so a glass held high stays inside the picture. Stella's and Jade's dance glasses come within 13 to 17 px of the top.
   - **Sway:** she leans 0.4° from her soles to one side and then the other, over the 6 seconds.
   - **Bounces:** the giggle's shoulders and the dance's dips on the beat work the same way. Hops and the dance pose's rock will too.
   - **Any length:** a clip breathes as many times as fit, and each breath ends still. It sways once, through the middle at the same speed as the 6-second sway, so a 3-second gesture sways half as far. Every idle clip therefore starts as the one before it ends, still or moving, and the game can follow her idle with a gesture and the gesture with her idle without a jolt.

@@ -193,6 +193,15 @@
    "secs": 2.958,
    "loop": true
   },
+  "idle-dance": {
+   "src": "clips/aurora-idle-dance.webm",
+   "x": -0.1601,
+   "y": -0.1321,
+   "w": 1.2379,
+   "h": 1.1469,
+   "secs": 4.458,
+   "loop": true
+  },
   "idle-giggle": {
    "src": "clips/aurora-idle-giggle.webm",
    "x": -0.0377,
@@ -265,6 +274,15 @@
    "w": 1.2273,
    "h": 1.0392,
    "secs": 2.958,
+   "loop": true
+  },
+  "idle-dance": {
+   "src": "clips/stella-idle-dance.webm",
+   "x": -0.1251,
+   "y": -0.1497,
+   "w": 1.2122,
+   "h": 1.165,
+   "secs": 4.458,
    "loop": true
   },
   "idle-giggle": {
@@ -341,6 +359,15 @@
    "secs": 2.958,
    "loop": true
   },
+  "idle-dance": {
+   "src": "clips/rosa-idle-dance.webm",
+   "x": -0.0691,
+   "y": -0.1421,
+   "w": 1.31,
+   "h": 1.1572,
+   "secs": 4.458,
+   "loop": true
+  },
   "idle-giggle": {
    "src": "clips/rosa-idle-giggle.webm",
    "x": -0.0375,
@@ -413,6 +440,15 @@
    "w": 1.1006,
    "h": 1.0355,
    "secs": 2.958,
+   "loop": true
+  },
+  "idle-dance": {
+   "src": "clips/gemma-idle-dance.webm",
+   "x": -0.1292,
+   "y": -0.1268,
+   "w": 1.1659,
+   "h": 1.1416,
+   "secs": 4.458,
    "loop": true
   },
   "idle-giggle": {
@@ -489,6 +525,15 @@
    "secs": 2.958,
    "loop": true
   },
+  "idle-dance": {
+   "src": "clips/jade-idle-dance.webm",
+   "x": -0.0801,
+   "y": -0.141,
+   "w": 1.1572,
+   "h": 1.1559,
+   "secs": 4.458,
+   "loop": true
+  },
   "idle-giggle": {
    "src": "clips/jade-idle-giggle.webm",
    "x": -0.0368,
@@ -561,6 +606,15 @@
    "w": 1.0776,
    "h": 1.0385,
    "secs": 2.958,
+   "loop": true
+  },
+  "idle-dance": {
+   "src": "clips/celeste-idle-dance.webm",
+   "x": -0.3109,
+   "y": -0.1081,
+   "w": 1.4737,
+   "h": 1.1233,
+   "secs": 4.458,
    "loop": true
   },
   "idle-giggle": {
@@ -637,6 +691,15 @@
    "secs": 2.958,
    "loop": true
   },
+  "idle-dance": {
+   "src": "clips/luna-idle-dance.webm",
+   "x": -0.116,
+   "y": -0.1237,
+   "w": 1.3444,
+   "h": 1.1387,
+   "secs": 4.458,
+   "loop": true
+  },
   "idle-giggle": {
    "src": "clips/luna-idle-giggle.webm",
    "x": -0.0475,
@@ -709,6 +772,15 @@
    "w": 1.0819,
    "h": 1.0376,
    "secs": 2.958,
+   "loop": true
+  },
+  "idle-dance": {
+   "src": "clips/perla-idle-dance.webm",
+   "x": -0.2313,
+   "y": -0.1279,
+   "w": 1.4665,
+   "h": 1.1428,
+   "secs": 4.458,
    "loop": true
   },
   "idle-giggle": {
