@@ -36,14 +36,19 @@
         .layout-duet .logo-frame { height: calc(var(--bh) * .25); bottom: calc(100% - var(--bh) * .05); }
 
         /* ---- The reels: square cells on bright glass, five columns ---- */
+        /* Dense glass tinted with the scene the frosted blur let through, not the blur itself: with
+           the hostesses' clips playing the page is redrawn every frame, and a backdrop blur is redone
+           with it, a third of a weak graphics card's time (4.5 of 13 ms). The tints were fitted so the
+           pane's colour, region by region, stays what the blur gave (landscape and portrait, day and
+           the Neon Night). */
         .layout-duet .sym { width: calc(100% / 5); height: calc(100% / 3); }
         .layout-duet .board { border-radius: 4px;
                               background: linear-gradient(90deg, transparent calc(100% - 2px), rgba(255, 255, 255, .55) 0) 0 0 / calc(100% / 5) 100% repeat-x,
-                                          linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(214, 246, 255, .58));
-                              -webkit-backdrop-filter: blur(5px) saturate(1.2); backdrop-filter: blur(5px) saturate(1.2);
+                                          linear-gradient(180deg, rgba(233, 242, 248, .8), rgba(169, 232, 255, .75));
+                              -webkit-backdrop-filter: none; backdrop-filter: none;
                               box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), inset 0 10px 30px rgba(0, 90, 130, .18); }
         body.layout-duet.free .board { background: linear-gradient(90deg, transparent calc(100% - 2px), rgba(255, 120, 220, .22) 0) 0 0 / calc(100% / 5) 100% repeat-x,
-                                                   linear-gradient(180deg, rgba(40, 14, 86, .66), rgba(14, 6, 48, .72));
+                                                   linear-gradient(180deg, rgba(40, 16, 93, .78), rgba(18, 10, 59, .82));
                                        box-shadow: inset 0 0 0 1px rgba(255, 140, 230, .35), inset 0 10px 30px rgba(0, 0, 0, .35); }
         .layout-duet .sym > img, .layout-duet .sym .kiss, .layout-duet .sym .basket { width: 88%; height: 88%; filter: drop-shadow(0 5px 5px rgba(0, 50, 80, .28)); }
         .layout-duet.free .sym > img { filter: drop-shadow(0 0 10px rgba(255, 120, 220, .35)) drop-shadow(0 5px 5px rgba(0, 0, 0, .4)); }

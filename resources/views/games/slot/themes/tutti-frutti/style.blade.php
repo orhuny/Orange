@@ -73,7 +73,9 @@
                         color: #fff; text-align: center; font: 600 14px/1.3 var(--round);
                         background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .18), transparent 60%), linear-gradient(180deg, #0f8bb0, #0a4f72 60%, #083a58);
                         box-shadow: 0 0 0 6px rgba(255, 255, 255, .18), 0 30px 80px rgba(0, 0, 0, .55); }
-        .girls-dialog::backdrop { background: rgba(4, 20, 36, .62); backdrop-filter: blur(3px); }
+        /* Dimmed, not blurred: the page behind keeps moving (the hostesses' clips), and a blurred
+           backdrop is redone with every frame (13 of 24 ms on a weak graphics card). */
+        .girls-dialog::backdrop { background: rgba(4, 20, 36, .78); }
         .girls-dialog h2 { margin: 0 0 10px; font: 900 clamp(20px, 3vw, 34px)/1 var(--num); letter-spacing: .08em; color: #fff;
                            text-shadow: 0 3px 0 #b8005c, 0 0 18px rgba(255, 80, 180, .6); }
         .girl-slots { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
