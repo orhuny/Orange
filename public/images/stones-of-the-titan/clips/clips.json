@@ -8,6 +8,24 @@
   "secs": 6.0,
   "loop": true
  },
+ "command-enter": {
+  "src": "clips/titan-command-enter.webm",
+  "x": -0.1544,
+  "y": -0.117,
+  "w": 1.3106,
+  "h": 1.1998,
+  "secs": 0.5,
+  "loop": false
+ },
+ "command-leave": {
+  "src": "clips/titan-command-leave.webm",
+  "x": -0.1544,
+  "y": -0.117,
+  "w": 1.3106,
+  "h": 1.1998,
+  "secs": 0.458,
+  "loop": false
+ },
  "crush": {
   "src": "clips/titan-crush.webm",
   "x": -0.1599,

@@ -109,7 +109,8 @@ PAD = 52  # clip px of room around him for the shadows
 # - treat: how a drawing is taken: 'dim' (only as a dimmer light of the picture's own colours: the
 #   tool tinted some ember drawings olive), 'light' (its light matched to the picture's around it:
 #   a turned head came back duller), 'fill' (what floats, kept out of it, filled in from the
-#   drawing around it), 'inside' (only inside his outline: a glow drawn around him keys off lime);
+#   drawing around it), 'inside' (only inside his outline: a glow drawn around him keys off lime),
+#   'clear' (a limb moved away: around what it took off him, the still's faint rim goes too);
 # - hazy: drawings of his smoke and his head, laid over the haze around him in his still rather
 #   than in place of it (keyed off the green, a drawing's haze comes out patchy, and would grey
 #   it); not those that move a hand or the sceptre, which would leave its glow behind.
@@ -117,7 +118,7 @@ ROLES = {
     'idle': {'lifts': {7: 'stones', 8: 'shards'}, 'stencils': {9: 'mane', 10: 'cloak'}, 'eyes': 3,
              'points': {'grip': (15, 80), 'foot': (16, 'foot')}, 'treat': {12: 'light', 13: 'light', 20: 'fill', 21: 'inside'},
              'hazy': {11, 12, 13, 18, 19, 20}},
-    'command': {'lifts': {4: 'shards'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'points': {'finger': (9, 60)}, 'treat': {2: 'dim'},
+    'command': {'lifts': {4: 'shards'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'points': {'finger': (9, 60)}, 'treat': {2: 'dim', 12: 'clear', 13: 'clear'},
                 'axes': {'arm': (8, 'finger')}, 'hazy': {7}},
     'crush': {'lifts': {4: 'shards', 10: 'fragments'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'points': {'fist': (9, 40)},
               'treat': {8: 'fill', 9: 'fill'}, 'hazy': {7}},
@@ -408,12 +409,12 @@ SHEETS = {
         ],
     },
     'command-leave': {  # back to standing: his arm comes back in (13, then 12) and holds there while he turns
-        'secs': 9 * F,
+        'secs': 11 * F,
         'once': True,
         'breath': 0.006,
-        'tracks': [
-            shown(13, 2 * F, 3 * F),
-            shown(12, 4 * F, 9 * F),
+        'tracks': [  # its first four frames are his still: the kit fades it in over his loop on them (slot-kit-cosmos.js leave())
+            shown(13, 4 * F, 5 * F),
+            shown(12, 6 * F, 11 * F),
         ],
     },
     'crush': {  # the light in his fist throbs with his grip, and rock bursts out of it again and again
@@ -1287,6 +1288,13 @@ class Pose:
             box = cel[3].getbbox()
             if box and n in roles.get('hazy', ()):
                 cel[1].paste(Image.alpha_composite(haze.crop(box), cel[1].crop(box).convert('RGBA')).convert('RGBa'), box[:2])
+            if treat.get(n) == 'clear':  # too faint to count as changed, the still's rim around a limb moved away would stay as a ghost
+                bare = solid(ImageChops.invert(cel[1].getchannel(3)), 240)  # the drawing shows only background there
+                alone = bare.filter(ImageFilter.BoxBlur(5)).point(lambda v: 255 if v > 232 else 0)  # specks the tool left in the background
+                cel[1] = Image.composite(Image.new('RGBa', (W, H)), cel[1], alone)
+                bare = ImageChops.lighter(bare, alone)
+                gone = ImageChops.darker(ImageChops.darker(solid(cel[3], 128), bare), solid(a, 8))
+                cel[3] = ImageChops.lighter(cel[3], ImageChops.darker(grown(gone, 24), bare).filter(ImageFilter.GaussianBlur(2)))
             if treat.get(n) == 'fill':
                 closed = ImageChops.invert(grown(ImageChops.invert(grown(solid(cel[3], 8), 24)), 24))
                 holes = ImageChops.darker(lifted, closed)

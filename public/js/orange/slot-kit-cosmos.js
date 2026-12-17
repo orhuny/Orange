@@ -839,18 +839,39 @@ export function createKit(api) {
         way.classList.add('now');
         if (was) {
             was.classList.remove('now');
-            was.style.opacity = '1'; // under the way out while it fades in
-            way.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' }).finished.catch(() => {}).then(() => { was.style.opacity = ''; });
+            // A way out begins on four frames of his still (1/6 s): over the first three, frame by
+            // frame, it fades in over his clip, which is gone a frame before his arm moves (it would
+            // show where the arm was).
+            if (way.requestVideoFrameCallback) {
+                was.style.opacity = '1';
+                way.style.opacity = '0';
+                const step = (_, frame) => {
+                    const k = Math.min(1, (Math.round(frame.mediaTime * 24) + 1) / 3); // its frames are 1/24 s
+                    if (k < 1 && fig.classList.contains('leaving')) {
+                        way.style.opacity = String(k);
+                        way.requestVideoFrameCallback(step);
+                    } else {
+                        unfade(fig);
+                    }
+                };
+                way.requestVideoFrameCallback(step);
+            }
         }
         way.play().catch(() => left(fig));
         fig.leaving = setTimeout(() => left(fig), ((way.duration || 0.4) + 0.5) * 1000); // in case it never ends (a hidden page)
         return true;
     }
 
+    /** His clips' own opacity again (the class `now` says which shows). */
+    function unfade(fig) {
+        for (const video of fig.querySelectorAll('video.clip')) video.style.opacity = '';
+    }
+
     /** His way out is over: idle shows and his figure fades out (the page's crossfade), its clips back at their start. */
     function left(fig) {
         clearTimeout(fig.leaving);
         if (!fig.classList.contains('leaving')) return;
+        unfade(fig);
         fig.classList.remove('leaving');
         for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');
         syncClips();
@@ -859,6 +880,7 @@ export function createKit(api) {
     /** He takes the pose again on his way out of it: its own clip again. */
     function stay(fig) {
         clearTimeout(fig.leaving);
+        unfade(fig);
         fig.classList.remove('leaving');
         for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');
         turn(fig, fig.querySelector('video.clip'));
@@ -991,6 +1013,7 @@ export function createKit(api) {
         restedAt = Date.now();
         for (const fig of clipFigs) {
             fig.classList.remove('live', 'leaving');
+            unfade(fig);
             for (const video of fig.querySelectorAll('video.clip')) video.pause();
         }
         for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');

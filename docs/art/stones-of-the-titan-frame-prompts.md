@@ -154,6 +154,10 @@ How I play it: light runs down his arm in pulses (8) and gathers at his fingerti
 
 How I play it: the standing pose crossfades into 12, the arm thrusts out through 13 to the point, and his fingertip flashes (9), all in a quarter of a second. Then the pose's loop plays. When the win is over, the arm comes back in (13, then 12), and he turns back to standing from there.
 
+**Built (2026-12-17).** Both came out as clean edits. In 13 the hand sits lower than asked, at his waist, so the arm swings out low and then up into the point. That reads as a natural arc, so I kept it. Two things showed in the build:
+- **The still's faint rim around the outstretched arm stayed as a ghost** where the arm used to be. It was too faint to count as changed. I clear it around whatever a drawing moved away.
+- **The way out fades in over the loop.** The loop can be anywhere in its cycle when he leaves, so the way out holds his still for four frames, fades in over the first three, and drops the loop a frame before the arm moves. Otherwise the loop's arm would show where 12 and 13 leave a gap.
+
 **Crush** (`titan-crush`, his fist raised, light bursting from it):
 
 | Drawing | {CHANGE} |
