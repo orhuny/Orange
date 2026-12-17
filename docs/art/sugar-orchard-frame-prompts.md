@@ -18,7 +18,7 @@ What moves, and how:
 
 **Start with the pilot:** idle and its gestures, drawings 1 to 15. I build her combiner and clips on them and show you the result. Her other poses (cheer, wow, honey, kiss, waiting), and a win built on her idle picture so she never dissolves into another figure, come after, with what the pilot teaches.
 
-**Status (2026-12-17):** prompts and pictures ready; nothing drawn yet.
+**Status (2026-12-17):** the pilot is built. All 15 drawings came in exact. `scripts/art/host-drawn.py queen` makes her idle clip and her five gestures (glance, giggle, kiss, air kiss, tilt) into `public/images/sugar-orchard/clips/`. The drawings were made on her first idle picture (`char-queen-idle`), not on `char-queen-idle-b`, which the game used to show, so the game's idle is now `char-queen-idle` (`scripts/art/process-sugar-orchard.py`). Next: her other poses and a win built on idle.
 
 ## Your pictures
 
@@ -99,4 +99,4 @@ Like the Titan's: line each drawing up with her picture, take only what changed,
 - **effects I draw myself:** the sparkling heart of the blown kiss, honey-gold glints;
 - **her own picture under it all:** the transparent still, so every edge stays exactly as in the game.
 
-In the game, the shared slot page will play her clip over her still while her wings flutter behind it, as the Titan's kit plays his. The stills stay with reduced motion and on a device too slow for video.
+In the game, the shared slot page (`public/js/orange/host-clips.js`, which also plays the Titan's) plays her clip over her still while her wings flutter behind it. The stills stay with reduced motion and on a device too slow for video.

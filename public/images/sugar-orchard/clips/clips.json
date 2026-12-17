@@ -1,0 +1,56 @@
+{
+ "idle": {
+  "src": "clips/queen-idle.webm",
+  "x": -0.0921,
+  "y": -0.1171,
+  "w": 1.2009,
+  "h": 1.1174,
+  "secs": 6.0,
+  "loop": true
+ },
+ "idle-airkiss": {
+  "src": "clips/queen-idle-airkiss.webm",
+  "x": -0.0921,
+  "y": -0.1171,
+  "w": 1.1826,
+  "h": 1.1174,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-giggle": {
+  "src": "clips/queen-idle-giggle.webm",
+  "x": -0.0921,
+  "y": -0.1171,
+  "w": 1.1826,
+  "h": 1.1174,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-glance": {
+  "src": "clips/queen-idle-glance.webm",
+  "x": -0.0921,
+  "y": -0.1171,
+  "w": 1.1826,
+  "h": 1.1174,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-kiss": {
+  "src": "clips/queen-idle-kiss.webm",
+  "x": -0.0921,
+  "y": -0.1171,
+  "w": 1.2009,
+  "h": 1.1174,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-tilt": {
+  "src": "clips/queen-idle-tilt.webm",
+  "x": -0.0921,
+  "y": -0.1171,
+  "w": 1.1826,
+  "h": 1.1174,
+  "secs": 3.0,
+  "loop": true
+ }
+}

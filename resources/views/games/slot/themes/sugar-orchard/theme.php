@@ -76,11 +76,9 @@ return [
     // The host, the Queen Bee: { pose: { src, cx, ar, k, wing, palm? } } for idle, waiting, cheer,
     // wow, honey and kiss. cx: her body's centre (of the width); ar: width / height; k: its height
     // next to idle's at the same scale; wing: her wings' root (x, y) and length (h); palm: where
-    // her bees leave her hand (x, y), all of the image's size.
-    'host' => array_map(
-        static fn (array $pose): array => ['src' => $img((string) $pose['src'])] + $pose,
-        (array) ($art['host'] ?? []),
-    ),
+    // her bees leave her hand (x, y), all of the image's size; clip: the pose in motion
+    // (scripts/art/host-drawn.py), with its gestures (host-clips.php).
+    'host' => (require __DIR__.'/../../host-clips.php')($dir, $img, (array) ($art['host'] ?? [])),
     // Her wing, drawn twice behind her and fluttered by the page: { src, rx, ar }, rx: its root
     // along its bottom edge (of the width).
     'hostWing' => isset($art['host_wing']['src']) ? ['src' => $img((string) $art['host_wing']['src'])] + $art['host_wing'] : null,

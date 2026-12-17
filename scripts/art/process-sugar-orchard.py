@@ -80,7 +80,9 @@ HOST_SRC = REPO / 'storage' / 'app' / 'art' / 'sugar-orchard' / 'round4'
 # - root: where her wings meet her upper back (hidden behind her);
 # - scale: her size next to idle's (her height from antennae to hem, checked on her face).
 HOST_POSES = {  # pose -> (source, chin y, wing root (x, y), scale)
-    'idle': ('char-queen-idle-b', 304, (385, 490), 1.0),  # the picked variant
+    # Idle is the first variant (idle-b was picked first): her motion drawings
+    # (docs/art/sugar-orchard-frame-prompts.md) are edits of it, and her kiss is drawn from it.
+    'idle': ('char-queen-idle', 290, (380, 478), 1.0),
     'waiting': ('char-queen-waiting', 312, (450, 470), 1.0),
     'cheer': ('char-queen-cheer', 357, (555, 540), 1.19),
     'wow': ('char-queen-wow', 436, (505, 545), 1.1),
@@ -91,7 +93,7 @@ HOST_POSES = {  # pose -> (source, chin y, wing root (x, y), scale)
 # pixels, measured by eye. Bees only fly from a pose that has one.
 HOST_PALMS = {
     'kiss': (735, 290),
-    'idle': (880, 305),
+    'idle': (862, 292),
 }
 HOST_BELOW_CHIN = 584  # px (idle's scale) shown below her chin, down to mid-thigh; the panels hide the rest
 HOST_FADE = 120  # px at the bottom that fade out, so no hard edge can show
