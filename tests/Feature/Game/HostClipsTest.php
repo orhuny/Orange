@@ -59,9 +59,6 @@ it('gives a pose its clip, its gestures and its way in and out, and only while t
 
 it('has a whole loop of three seconds in every built clip, and a file for each', function (string $theme, string $host): void {
     $dir = public_path("images/{$theme}");
-    if (! is_file("{$dir}/clips/clips.json")) {
-        $this->markTestSkipped('The clips are not built.');
-    }
     $clips = json_decode((string) file_get_contents("{$dir}/clips/clips.json"), true);
     $art = json_decode((string) file_get_contents("{$dir}/art.json"), true);
 
@@ -81,4 +78,7 @@ it('has a whole loop of three seconds in every built clip, and a file for each',
             ->and($clip['x'] + $clip['w'])->toBeGreaterThanOrEqual(1.0)
             ->and($clip['y'] + $clip['h'])->toBeGreaterThanOrEqual(0.99);
     }
-})->with('hosts');
+})->with('hosts')->skip(
+    fn (): bool => ! is_file(public_path('images/trident-of-poseidon/clips/clips.json')) || ! is_file(public_path('images/sugar-orchard/clips/clips.json')),
+    'The clips are not built.',
+);
