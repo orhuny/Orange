@@ -701,7 +701,12 @@ export function createKit(api) {
     // redrawn with each of its frames, more than a kiosk's graphics can keep up with. The stills
     // stay with reduced motion, in a browser that doesn't show the clips' transparency (tried on
     // the first one that plays), and on a device that drops too many of their frames (a slow
-    // kiosk), measured while they play.
+    // kiosk), measured while they play with the game at rest and in sight (a spin's effects, free
+    // spins' above all, and a hidden or sleeping screen would count against any device). Dropping
+    // them, he shows his stills for now, and his clips come back with the player's next touch, key
+    // or spin's end; only a device that drops them again and again keeps the stills for good. A clip
+    // on show that should play and doesn't (the browser paused it, or its decoder failed) is played
+    // again.
     // His gestures (clip.moves, by name): clips of the same pose that also begin and end on its
     // still, every motion in them in step with its own clip, so one can follow the other on any
     // frame. The pose's own clip then plays without `loop`: each time it ends he plays it again
@@ -714,8 +719,12 @@ export function createKit(api) {
     let seeThrough = null; // whether this browser shows a clip's transparency: null until tried
     let fetched = false;
     let dropping = 0;
-    let primed = false; // the first count only sets where the next one starts: a page that is still starting up drops a few
+    let steady = false; // since the last count: no spin, no dialog, the page in sight (calm()) all along: only such a count is judged
+    let restedAt = 0; // when his clips were last stopped for dropping frames (0: they play)
+    let strikes = 0; // stops for dropping frames, with no two smooth minutes between
+    let smoothSince = 0;
     const counted = new WeakMap();
+    const stuckAt = new WeakMap(); // a clip on show -> its time at the last look, while it doesn't move
     const GESTURE = 0.4; // the chance that a loop of his pose's own clip is followed by a gesture
     let clipFigs = [];
 
@@ -753,6 +762,11 @@ export function createKit(api) {
         const watch = new MutationObserver(syncClips);
         for (const fig of clipFigs) watch.observe(fig, { attributes: true, attributeFilter: ['class'] });
         addEventListener('resize', syncClips); // turned: the other layout's figures are on screen
+        for (const type of ['pointerdown', 'keydown']) addEventListener(type, retryClips, { passive: true }); // the player is here
+        document.addEventListener('visibilitychange', () => {
+            steady = false; // what was dropped while out of sight isn't the device's doing
+            if (!document.hidden) syncClips();
+        });
         syncClips();
     }
 
@@ -819,7 +833,10 @@ export function createKit(api) {
     function live(video) {
         if (seeThrough === null) {
             seeThrough = clear(video);
-            if (seeThrough) setTimeout(watchClips, 4000);
+            if (seeThrough) {
+                smoothSince = Date.now();
+                setTimeout(watchClips, 4000);
+            }
         }
         if (!seeThrough) return stopClips();
         const fig = video.closest('.host-fig');
@@ -844,29 +861,86 @@ export function createKit(api) {
         }
     }
 
-    /** Every 4 s while clips play: a device that drops over a fifth of their frames twice running keeps the stills. */
+    /** Every 4 s while clips play: a device that drops over a fifth of their frames twice running,
+        the game at rest and in sight, gets his stills for now (restClips); a clip on show that
+        doesn't move is played again (unstick). */
     function watchClips() {
         if (!clips) return;
         let total = 0;
         let dropped = 0;
-        if (!document.hidden) {
-            for (const video of document.querySelectorAll('.host-fig.live video.clip')) {
-                const q = video.getVideoPlaybackQuality?.();
-                if (!q) continue;
-                const was = counted.get(video) ?? { total: 0, dropped: 0 };
-                total += q.totalVideoFrames - was.total;
-                dropped += q.droppedVideoFrames - was.dropped;
-                counted.set(video, { total: q.totalVideoFrames, dropped: q.droppedVideoFrames });
-            }
+        for (const video of document.querySelectorAll('.host-fig.live video.clip')) {
+            const q = video.getVideoPlaybackQuality?.();
+            if (!q) continue;
+            const was = counted.get(video) ?? { total: 0, dropped: 0 };
+            total += q.totalVideoFrames - was.total;
+            dropped += q.droppedVideoFrames - was.dropped;
+            counted.set(video, { total: q.totalVideoFrames, dropped: q.droppedVideoFrames });
         }
-        if (primed && total >= 48) dropping = dropped / total > 0.2 ? dropping + 1 : 0;
-        primed = true;
-        if (dropping >= 2) return stopClips();
+        if (steady && total >= 48) dropping = dropped / total > 0.2 ? dropping + 1 : 0;
+        steady = calm();
+        if (dropping >= 2) return restClips();
+        if (strikes && Date.now() - smoothSince > 120_000) strikes = 0;
+        unstick();
         setTimeout(watchClips, 4000);
     }
 
+    /** His clips on show that should play: one paused is played, one whose decoder failed or that
+        hasn't moved for two looks is loaded again (his still, its first frame, until it plays). */
+    function unstick() {
+        if (document.hidden) return;
+        for (const fig of clipFigs) {
+            const video = fig.querySelector('video.clip.now');
+            if (!video || !fig.classList.contains('on') || !fig.getClientRects().length) continue;
+            const was = stuckAt.get(video);
+            const still = !video.paused && video.currentTime === was?.at;
+            stuckAt.set(video, { at: video.currentTime, looks: still ? (was.looks + 1) : 0 });
+            if (video.error || (still && was.looks >= 1)) {
+                fig.classList.remove('live');
+                stuckAt.delete(video);
+                video.load();
+                video.play().catch(() => {});
+            } else if (video.paused) {
+                video.play().catch(() => {});
+            }
+        }
+    }
+
+    /** Too many frames dropped: his stills for now, his clips paused; they come back with the
+        player's next touch, key or spin's end (retryClips). The third time with no two smooth
+        minutes between, for good. */
+    function restClips() {
+        if (++strikes >= 3) return stopClips();
+        clips = false;
+        restedAt = Date.now();
+        for (const fig of clipFigs) {
+            fig.classList.remove('live');
+            for (const video of fig.querySelectorAll('video.clip')) video.pause();
+        }
+    }
+
+    /** The player is here (a touch, a key, a spin's end): clips stopped for dropping frames play
+        again, each from its start, once 20 s have passed. */
+    function retryClips() {
+        if (clips || !restedAt || reducedMotion || Date.now() - restedAt < 20_000) return;
+        restedAt = 0;
+        clips = true;
+        dropping = 0;
+        steady = false;
+        smoothSince = Date.now();
+        for (const fig of clipFigs) {
+            for (const video of fig.querySelectorAll('video.clip')) {
+                video.classList.toggle('now', !video.dataset.move);
+                if (video.readyState) video.currentTime = 0;
+            }
+        }
+        syncClips();
+        setTimeout(watchClips, 4000);
+    }
+
+    /** For good (a browser that doesn't show their transparency, a device too slow for them): his stills. */
     function stopClips() {
         clips = false;
+        restedAt = 0;
         for (const fig of clipFigs) {
             fig.classList.remove('live');
             for (const video of fig.querySelectorAll('video.clip')) {
@@ -876,6 +950,17 @@ export function createKit(api) {
         }
     }
 
+    /** A spin starts: what his clips drop until it has played isn't counted. */
+    function spinStart() {
+        steady = false;
+    }
+
+    /** The game is idle again (slot-game.js hostRest). */
+    function rest() {
+        retryClips();
+        syncClips();
+    }
+
     // ---- Start-up ------------------------------------------------------------------------------------
 
     function preload() {
@@ -883,6 +968,6 @@ export function createKit(api) {
         Object.keys(theme.symbols ?? {}).forEach(shards);
     }
 
-    // rest: the game is idle again (slot-game.js hostRest).
-    return { scenery: cosmos, preload, winStart, charge, burst, multipliers, freeSpins, celebrate, rest: syncClips };
+    // spinStart and rest: a spin starts, and the game is idle again (slot-game.js hostSpin, hostRest).
+    return { scenery: cosmos, preload, winStart, charge, burst, multipliers, freeSpins, celebrate, spinStart, rest };
 }
