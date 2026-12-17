@@ -434,15 +434,16 @@ SHEETS = {
         'fx': [shine('star', STAR_LIGHT, 44, lambda t: 0.6 + 0.3 * math.cos(2 * math.pi * t / (P / 2)))],
     },
     'command-enter': {  # from standing, idle's very figure: his arm sweeps the sceptre up (aim-1..4), light runs up it and the star flares
-        'secs': 32 * F,
-        'start': -32 * F,
+        'secs': 28 * F,
+        'start': -28 * F,
         'once': True,
         'breath': 0.006,
         'tracks': [
             *fire(),
-            # Seven frames as idle while his figure comes in (the page's crossfade), then a drawing
-            # every three frames, each dissolving into the next over those three.
-            *drawn.steps((-25 * F, AIM + 1), (-22 * F, AIM + 2), (-19 * F, AIM + 3), (-16 * F, AIM + 4), (1.0, None), blend=3),
+            # Six frames as idle while his figure comes in (the page's crossfade), then the drawings
+            # cut in, as a cartoon does, three frames of 1 and two each of 2 and 3: a dissolve shows
+            # two sceptres at once, and here every frame of the swing would be one.
+            *drawn.steps((-23 * F, AIM + 1), (-20 * F, AIM + 2), (-18 * F, AIM + 3), (-16 * F, AIM + 4), (1.0, None), blend=1),
         ],
         # The flare settles to where his loop's beat begins (0.9, at its height).
         'fx': [runs_up(('fist', 'star'), -13 * F, 6 * F, STAR_LIGHT, 26),
@@ -455,9 +456,9 @@ SHEETS = {
         'breath': 0.006,
         'tracks': [  # its first five frames are his aim held: the kit fades it in over his loop on them (slot-kit-cosmos.js leave())
             *fire(),
-            *drawn.steps((-23 * F, AIM + 4), (-15 * F, AIM + 3), (-12 * F, AIM + 2), (-9 * F, AIM + 1), (-6 * F, None), blend=3),
+            *drawn.steps((-21 * F, AIM + 4), (-16 * F, AIM + 3), (-14 * F, AIM + 2), (-12 * F, AIM + 1), (-9 * F, None), blend=1),  # cut, as on the way in
         ],
-        'fx': [shine('star', STAR_LIGHT, 44, [(-20 * F, 0.7), (-16 * F, 0.7), (-11 * F, 0)])],
+        'fx': [shine('star', STAR_LIGHT, 44, [(-20 * F, 0.7), (-16 * F, 0)])],  # gone before the star moves: it stays where he aimed
     },
     'crush': {  # the light in his fist throbs with his grip, and rock bursts out of it again and again
         'secs': 6.0,
