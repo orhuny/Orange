@@ -2235,6 +2235,11 @@ export function startSlot(cfg) {
         { transform: 'translateY(0) scale(1.015, .985)', offset: 0.78, easing: 'ease-out' },
         { transform: 'translateY(0) scale(1, 1)' },
     ];
+    const HOST_RISE = [ // theme.hostHop 'rise', for a host too grand to hop: lifted a little, slowly, and settling
+        { transform: 'translateY(0)', easing: 'cubic-bezier(.45, 0, .55, 1)' },
+        { transform: 'translateY(-1.6%)', offset: 0.45, easing: 'cubic-bezier(.45, 0, .55, 1)' },
+        { transform: 'translateY(0)' },
+    ];
     const hostFigs = [...document.querySelectorAll('.host-fig')];
     let hostPose = 'idle';
     let hostBack = 0;
@@ -2265,7 +2270,8 @@ export function startSlot(cfg) {
         const bodies = [...document.querySelectorAll('.host-fig.on .host-body')];
         // A hop still in the air finishes; the next win hops again.
         if (hostHop?.playState !== 'running') {
-            const hops = bodies.map((body) => body.animate?.(HOST_HOP, { duration: dur(kind === 'win' ? 640 : 820) }));
+            const rise = theme.hostHop === 'rise';
+            const hops = bodies.map((body) => body.animate?.(rise ? HOST_RISE : HOST_HOP, { duration: dur(rise ? 1400 : kind === 'win' ? 640 : 820) }));
             hostHop = hops.find(Boolean) ?? null;
         }
         if (theme.fx?.twinkle) {

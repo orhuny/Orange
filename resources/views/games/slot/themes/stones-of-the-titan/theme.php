@@ -117,6 +117,8 @@ return [
         'free' => ['summon', 3600, 5],
         'crush' => ['crush', 1700, 4],
     ],
+    // A win lifts him a little and he settles, slowly; the shared springy hop is for a little host.
+    'hostHop' => 'rise',
     // Not in the cosmos: caramel flames and dew drops (the kit's starfire does that job).
     'effects' => ['flames' => false, 'dew' => false],
     // A winning tumble takes its time: cracks race across the winners before they shatter.

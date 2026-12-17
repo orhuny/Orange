@@ -187,7 +187,7 @@ export function createKit(api) {
         let eclipse = 0;
         const frame = (now) => {
             requestAnimationFrame(frame);
-            if (document.hidden || now - last < 33) return;
+            if (document.hidden || now - last < (lighter ? 100 : 33)) return; // about 30 fps; 10 when the scene is lighter (relieve())
             last = now;
             // Eases into the Eclipse's colours over about a second and a half.
             eclipse += ((document.body.classList.contains('free') ? 1 : 0) - eclipse) * 0.04;
@@ -699,14 +699,18 @@ export function createKit(api) {
     // The still's look on the page (more contrast and colour, the gold rim light, the dark halo and
     // the shadow: the theme's style) is drawn into the clip itself: a filter on the video would be
     // redrawn with each of its frames, more than a kiosk's graphics can keep up with. The stills
-    // stay with reduced motion, in a browser that doesn't show the clips' transparency (tried on
-    // the first one that plays), and on a device that drops too many of their frames (a slow
-    // kiosk), measured while they play with the game at rest and in sight (a spin's effects, free
-    // spins' above all, and a hidden or sleeping screen would count against any device). Dropping
-    // them, he shows his stills for now, and his clips come back with the player's next touch, key
-    // or spin's end; only a device that drops them again and again keeps the stills for good. A clip
-    // on show that should play and doesn't (the browser paused it, or its decoder failed) is played
-    // again.
+    // stay with reduced motion and in a browser that doesn't show the clips' transparency (tried
+    // on the first one that plays). A device that drops too many of their frames (a slow kiosk, a
+    // graphics card busy with something else) is measured while they play with the game at rest
+    // and in sight (a spin's effects, free spins' above all, and a hidden or sleeping screen would
+    // count against any device), and relieved step by step (relieve()): first the scene's own
+    // motion rests for the rest of the visit (body.lighter: the theme's glows and his hover pause,
+    // the nebula slows) and he moves on; dropping them still, he shows his stills for a while, and
+    // his clips come back by themselves (after 20 s, then twice as long each time) or with the
+    // player's next touch, key or spin's end after that; only a device that keeps dropping them,
+    // five times with no two smooth minutes between, keeps the stills for good. Only the clip on
+    // show plays: one out of sight is paused. A clip on show that should play and doesn't (the
+    // browser paused it, or its decoder failed) is played again.
     // His gestures (clip.moves, by name): clips of the same pose that also begin and end on its
     // still, every motion in them in step with its own clip, so one can follow the other on any
     // frame. The pose's own clip then plays without `loop`: each time it ends he plays it again
@@ -725,8 +729,10 @@ export function createKit(api) {
     let fetched = false;
     let dropping = 0;
     let steady = false; // since the last count: no spin, no dialog, the page in sight (calm()) all along: only such a count is judged
-    let restedAt = 0; // when his clips were last stopped for dropping frames (0: they play)
-    let strikes = 0; // stops for dropping frames, with no two smooth minutes between
+    let restedUntil = 0; // his clips rest (his stills) until then, for dropping frames (0: they play)
+    let retryTimer = 0;
+    let strikes = 0; // rests for dropping frames, with no two smooth minutes between
+    let lighter = false; // the scene's own motion rests for his clips' sake (relieve())
     let smoothSince = 0;
     const counted = new WeakMap();
     const stuckAt = new WeakMap(); // a clip on show -> its time at the last look, while it doesn't move
@@ -790,28 +796,48 @@ export function createKit(api) {
         for (const fig of clipFigs) {
             const on = fig.classList.contains('on');
             const turnedOn = on && !wasOn.get(fig);
+            const turnedOff = !on && wasOn.get(fig); // just now: a figure already fading out takes no way out
             wasOn.set(fig, on);
             if (fig.classList.contains('leaving')) {
                 if (!on) continue; // on his way out: left() lets him go
                 stay(fig);
             }
+            if (fig.classList.contains('held')) { // unseen until a way out ends (leave()): it plays once it shows
+                for (const v of fig.querySelectorAll('video.clip')) v.pause();
+                continue;
+            }
             const video = fig.querySelector('video.clip.now');
             if (!video) continue;
-            clearTimeout(fig.stopping);
             if (clips && !reducedMotion && on && fig.getClientRects().length) {
+                clearTimeout(fig.stopping);
+                fig.stopping = 0;
                 if (video.paused && !(turnedOn && enter(fig))) video.play().catch(() => {});
             } else if (!video.paused || fig.classList.contains('live')) {
-                if (clips && leave(fig)) continue;
-                fig.stopping = setTimeout(() => {
+                if (clips && turnedOff && leave(fig)) continue;
+                for (const v of fig.querySelectorAll('video.clip:not(.now)')) v.pause(); // out of sight already
+                fig.stopping ||= setTimeout(() => { // once, from when it began to fade
+                    fig.stopping = 0;
                     fig.classList.remove('live');
                     for (const v of fig.querySelectorAll('video.clip')) { // his pose's own clip on show again, from its start
                         v.pause();
                         v.classList.toggle('now', !v.dataset.move);
                         if (v.readyState) v.currentTime = 0;
                     }
-                }, 340); // once his figure has faded out (.32 s)
+                }, fadeOutMs(fig) + 40); // once his figure has faded out
             }
         }
+    }
+
+    /** How long his figure takes to fade out once it leaves its pose (the page's crossfade: the theme's style), in ms. */
+    function fadeOutMs(fig) {
+        const s = getComputedStyle(fig);
+        const ms = (list) => list.split(',').map((v) => parseFloat(v) * (v.trim().endsWith('ms') ? 1 : 1000) || 0);
+        const props = s.transitionProperty.split(',').map((v) => v.trim());
+        const i = props.findIndex((v) => v === 'opacity' || v === 'all');
+        if (i < 0) return 0;
+        const durations = ms(s.transitionDuration);
+        const delays = ms(s.transitionDelay);
+        return durations[i % durations.length] + delays[i % delays.length];
     }
 
     /** He takes a pose with a way in that has loaded: it shows at once, from its first frame, and plays (true). */
@@ -839,9 +865,9 @@ export function createKit(api) {
         way.classList.add('now');
         if (was) {
             was.classList.remove('now');
-            // A way out begins on four frames of his still (1/6 s): over the first three, frame by
-            // frame, it fades in over his clip, which is gone a frame before his arm moves (it would
-            // show where the arm was).
+            // A way out begins on five frames of his still (about 1/5 s): over the first three,
+            // frame by frame, it fades in over his clip, which is gone well before his arm moves (it
+            // would show where the arm was).
             if (way.requestVideoFrameCallback) {
                 was.style.opacity = '1';
                 way.style.opacity = '0';
@@ -852,9 +878,12 @@ export function createKit(api) {
                         way.requestVideoFrameCallback(step);
                     } else {
                         unfade(fig);
+                        if (!was.classList.contains('now')) was.pause(); // covered: out of sight
                     }
                 };
                 way.requestVideoFrameCallback(step);
+            } else {
+                was.pause();
             }
         }
         way.play().catch(() => left(fig));
@@ -919,6 +948,7 @@ export function createKit(api) {
         if (was && was !== video) {
             video.classList.add('now');
             was.classList.remove('now');
+            was.pause();
             was.currentTime = 0; // back at its start, out of sight, for next time
         }
         video.play().catch(() => {}); // an ended clip plays from its start
@@ -961,8 +991,8 @@ export function createKit(api) {
     }
 
     /** Every 4 s while clips play: a device that drops over a fifth of their frames twice running,
-        the game at rest and in sight, gets his stills for now (restClips); a clip on show that
-        doesn't move is played again (unstick). */
+        the game at rest and in sight, is relieved (relieve()); a clip on show that doesn't move is
+        played again (unstick). */
     function watchClips() {
         if (!clips) return;
         let total = 0;
@@ -977,7 +1007,10 @@ export function createKit(api) {
         }
         if (steady && total >= 48) dropping = dropped / total > 0.2 ? dropping + 1 : 0;
         steady = calm();
-        if (dropping >= 2) return restClips();
+        if (dropping >= 2) {
+            dropping = 0;
+            if (!relieve()) return; // his stills for now: retryClips() looks again
+        }
         if (strikes && Date.now() - smoothSince > 120_000) strikes = 0;
         unstick();
         setTimeout(watchClips, 4000);
@@ -989,7 +1022,7 @@ export function createKit(api) {
         if (document.hidden) return;
         for (const fig of clipFigs) {
             const video = fig.querySelector('video.clip.now');
-            if (!video || !fig.classList.contains('on') || fig.classList.contains('leaving') || !fig.getClientRects().length) continue;
+            if (!video || !fig.classList.contains('on') || fig.classList.contains('leaving') || fig.classList.contains('held') || !fig.getClientRects().length) continue;
             const was = stuckAt.get(video);
             const still = !video.paused && video.currentTime === was?.at;
             stuckAt.set(video, { at: video.currentTime, looks: still ? (was.looks + 1) : 0 });
@@ -1004,13 +1037,29 @@ export function createKit(api) {
         }
     }
 
-    /** Too many frames dropped: his stills for now, his clips paused; they come back with the
-        player's next touch, key or spin's end (retryClips). The third time with no two smooth
-        minutes between, for good. */
+    /** Too many of his clips' frames dropped: first the scene's own motion rests, for the rest of
+        the visit (body.lighter, and the nebula slows), and his clips play on (true); after that,
+        his stills for a while (restClips). */
+    function relieve() {
+        if (lighter) {
+            restClips();
+            return false;
+        }
+        lighter = true;
+        document.body.classList.add('lighter');
+        return true;
+    }
+
+    /** His stills for a while, his clips paused: they come back by themselves after 20 s, twice as
+        long each time, or with the player's next touch, key or spin's end after that (retryClips).
+        The fifth time with no two smooth minutes between, for good. */
     function restClips() {
-        if (++strikes >= 3) return stopClips();
+        if (++strikes >= 5) return stopClips();
         clips = false;
-        restedAt = Date.now();
+        const wait = 20_000 * 2 ** (strikes - 1);
+        restedUntil = Date.now() + wait;
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(retryClips, wait + 50);
         for (const fig of clipFigs) {
             fig.classList.remove('live', 'leaving');
             unfade(fig);
@@ -1019,11 +1068,12 @@ export function createKit(api) {
         for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');
     }
 
-    /** The player is here (a touch, a key, a spin's end): clips stopped for dropping frames play
-        again, each from its start, once 20 s have passed. */
+    /** Their rest is over, or the player is here after it (a touch, a key, a spin's end): clips
+        stopped for dropping frames play again, each from its start. */
     function retryClips() {
-        if (clips || !restedAt || reducedMotion || Date.now() - restedAt < 20_000) return;
-        restedAt = 0;
+        if (clips || !restedUntil || reducedMotion || Date.now() < restedUntil) return;
+        clearTimeout(retryTimer);
+        restedUntil = 0;
         clips = true;
         dropping = 0;
         steady = false;
@@ -1041,7 +1091,8 @@ export function createKit(api) {
     /** For good (a browser that doesn't show their transparency, a device too slow for them): his stills. */
     function stopClips() {
         clips = false;
-        restedAt = 0;
+        restedUntil = 0;
+        clearTimeout(retryTimer);
         for (const fig of clipFigs) {
             fig.classList.remove('live', 'leaving');
             for (const video of fig.querySelectorAll('video.clip')) {

@@ -169,11 +169,6 @@ def held(t, t0, t1, rise, fall):
     return min(ease((t - t0) / rise), ease((t1 - t) / fall))
 
 
-def shown(n, t0, t1):
-    """Drawing `n` shown whole on the frames from t0 to t1, as a cartoon cuts it in and out."""
-    return (n, [(t0 - F / 2, 0), (t0 - F / 2, 1), (t1 + F / 2, 1), (t1 + F / 2, 0)])
-
-
 def waves(peak, every, start, count, width):
     """Opacity at t: `count` bumps up to `peak`, `every` s apart from `start`, each `width` s wide."""
     def at(t):
@@ -394,27 +389,27 @@ SHEETS = {
             (3, [(4.3, 0), (4.7, 1), (5.2, 1), (5.7, 0)]),
         ],
     },
-    'command-enter': {  # from standing: his arm, drawn back to his chest (12), thrusts out (13) to point, and his fingertip flashes
-        'secs': 0.5,
-        'start': -0.5,
+    'command-enter': {  # from standing: his arm, drawn back to his chest (12), sweeps out low (13) and up to point, and his fingertip flashes
+        'secs': 24 * F,
+        'start': -24 * F,
         'once': True,
         'breath': 0.006,
         'tracks': [
             *fire(),
             swell(7, 6.0, 0.8),
             pulse(10, P / 2, 0.85),
-            shown(12, -0.5, -0.5 + 3 * F),
-            shown(13, -0.5 + 4 * F, -0.5 + 5 * F),
-            (9, [(-0.5 + 5.5 * F, 0), (-0.5 + 6 * F, 1), (-0.5 + 8 * F, 1), (-F, 0)]),
+            # Soft: 12 holds while his figure fades in (the page's crossfade, about .45 s), then each
+            # drawing dissolves into the next over four frames (1/6 s), not cut.
+            *drawn.steps((-28 * F, 12), (-16 * F, 13), (-11 * F, None), blend=4),
+            (9, [(-7.5 * F, 0), (-6.5 * F, 1), (-5 * F, 1), (-F, 0)]),
         ],
     },
-    'command-leave': {  # back to standing: his arm comes back in (13, then 12) and holds there while he turns
-        'secs': 11 * F,
+    'command-leave': {  # back to standing: his arm comes back in, low (13) and up to his chest (12), and holds there while he turns
+        'secs': 20 * F,
         'once': True,
         'breath': 0.006,
-        'tracks': [  # its first four frames are his still: the kit fades it in over his loop on them (slot-kit-cosmos.js leave())
-            shown(13, 4 * F, 5 * F),
-            shown(12, 6 * F, 11 * F),
+        'tracks': [  # its first five frames are his still: the kit fades it in over his loop on them (slot-kit-cosmos.js leave())
+            *drawn.steps((4 * F, 13), (10 * F, 12), (22 * F, None), blend=4),
         ],
     },
     'crush': {  # the light in his fist throbs with his grip, and rock bursts out of it again and again

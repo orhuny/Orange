@@ -29,7 +29,7 @@
     $v = fn (string $path): string => asset($path).'?v='.filemtime(public_path($path));
     // What the script needs of the theme (@json splits its argument on commas: pass one variable).
     $pageTheme = array_intersect_key($theme, array_flip(['sound', 'symbols', 'stars', 'tiers', 'fragments', 'fx', 'banners', 'host', 'hostWing', 'hostBee',
-        'hostReactions', 'effects', 'pace', 'text', 'kitArt', 'music', 'wilds', 'girls', 'pair', 'girlFrame', 'idle', 'lineColours']));
+        'hostReactions', 'hostHop', 'effects', 'pace', 'text', 'kitArt', 'music', 'wilds', 'girls', 'pair', 'girlFrame', 'idle', 'lineColours']));
     // Recorded sound (theme 'audio': its folder in public/audio/, built by scripts/audio/build.mjs):
     // audio.json's takes, each with its versioned url. Without it the pack synthesises everything.
     $pageTheme['audio'] = \App\Support\GameAudio::manifest(is_string($theme['audio'] ?? null) ? $theme['audio'] : null);

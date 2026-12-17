@@ -152,11 +152,16 @@ How I play it: light runs down his arm in pulses (8) and gathers at his fingerti
 | `titan-command-12` | `his outstretched pointing arm is pulled back in, ready to point: his right arm is bent sharply at the elbow with the elbow down at his side, and his right hand is a clenched stone fist held up in front of his right shoulder at chest height; the arm keeps its black obsidian stone, glowing cracks and gold armour exactly as now. Where the outstretched arm reached is now the same flat chroma-key green background, and his head, body, cloak, left hand and sceptre stay exactly where they are.` |
 | `titan-command-13` | `his pointing arm is only half extended: his right arm reaches out toward the left edge of the picture, the elbow still bent and lower than now, his hand about halfway between his chest and where it points now, its index finger starting to point toward the left edge; the arm keeps its black obsidian stone, glowing cracks and gold armour exactly as now. Where the arm reached beyond that is now the same flat chroma-key green background, and his head, body, cloak, left hand and sceptre stay exactly where they are.` |
 
-How I play it: the standing pose crossfades into 12, the arm thrusts out through 13 to the point, and his fingertip flashes (9), all in a quarter of a second. Then the pose's loop plays. When the win is over, the arm comes back in (13, then 12), and he turns back to standing from there.
+How I play it: the standing pose crossfades into 12, the arm thrusts out through 13 to the point, and his fingertip flashes (9), each drawing dissolving into the next (see Softened below). Then the pose's loop plays. When the win is over, the arm comes back in (13, then 12), and he turns back to standing from there.
 
 **Built (2026-12-17).** Both came out as clean edits. In 13 the hand sits lower than asked, at his waist, so the arm swings out low and then up into the point. That reads as a natural arc, so I kept it. Two things showed in the build:
 - **The still's faint rim around the outstretched arm stayed as a ghost** where the arm used to be. It was too faint to count as changed. I clear it around whatever a drawing moved away.
 - **The way out fades in over the loop.** The loop can be anywhere in its cycle when he leaves, so the way out holds his still for four frames, fades in over the first three, and drops the loop a frame before the arm moves. Otherwise the loop's arm would show where 12 and 13 leave a gap.
+
+**Softened (2026-12-17).** The first build cut from drawing to drawing in a quarter of a second, which read as a jolt. Both ways now take about a second:
+- **Way in:** 12 holds while his figure fades in. Then 13 dissolves in over four frames, and the point dissolves in over four more, followed by the flash.
+- **Way out:** five frames of his still, then the arm dissolves back through 13 to 12 over four frames each. 12 holds briefly before he turns.
+- **The page's crossfade:** the theme makes it softer too. The new pose rises in over half a second with no springy bounce, and a win lifts him slowly instead of hopping (theme `hostHop: 'rise'`). More in-between drawings would make the arm smoother still.
 
 **Crush** (`titan-crush`, his fist raised, light bursting from it):
 

@@ -15,15 +15,21 @@
         .bg::after { background: radial-gradient(ellipse at center, transparent 46%, rgba(6, 2, 14, .55)); }
         .lantern, #fireflies { display: none; }
 
-        /* Crystal outcrops in the lower corners (the shared "branch" slots): they glow brighter in the Eclipse. */
-        .branch { bottom: -3vh; width: clamp(150px, 17vw, 330px); }
+        /* Crystal outcrops in the lower corners (the shared "branch" slots): a cyan glow breathes
+           behind them, ember in the Eclipse. The glow is its own layer fading in and out (only its
+           opacity moves); the crystals' filter stays still, drawn once (an animated filter is
+           redrawn on the graphics card every frame). */
+        .branch { bottom: -3vh; width: clamp(150px, 17vw, 330px); isolation: isolate; }
         .branch.left { left: -1vw; }
         .branch.right { right: -1vw; }
-        .branch img { transform-origin: 30% 100%; animation: crystal-glow 5.5s ease-in-out infinite alternate; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .5)); }
+        .branch img { position: relative; z-index: 1; transform-origin: 30% 100%; animation: none; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .5)); }
         body.free .branch img { filter: brightness(.6) saturate(1.3) drop-shadow(0 0 18px rgba(255, 120, 70, .55)); }
+        .branch::before { content: ''; position: absolute; z-index: 0; left: 4%; right: 4%; top: 8%; bottom: 4%; border-radius: 50%; pointer-events: none; opacity: .25;
+                          background: radial-gradient(closest-side, rgba(120, 230, 240, .36), rgba(120, 230, 240, .12) 58%, rgba(120, 230, 240, 0)); }
+        body.free .branch::before { background: radial-gradient(closest-side, rgba(255, 130, 80, .34), rgba(255, 110, 60, .1) 58%, rgba(255, 110, 60, 0)); }
+        @media (prefers-reduced-motion: no-preference) { .branch::before { animation: crystal-glow 5.5s ease-in-out infinite alternate; } }
         @media (orientation: portrait) { .branch { top: auto; bottom: -2vh; width: clamp(110px, 30vw, 240px); } }
-        @keyframes crystal-glow { from { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .5)) brightness(.95); }
-                                  to { filter: drop-shadow(0 0 16px rgba(120, 230, 240, .45)) brightness(1.08); } }
+        @keyframes crystal-glow { to { opacity: 1; } }
 
         .logo { filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .65)); }
 
@@ -52,12 +58,27 @@
            he goes back to waits unseen; then the page's crossfade. */
         .host-fig.leaving { opacity: 1; transform: none; }
         .host-fig.on.held { opacity: 0; transition: none; }
+        /* His poses change softly (the shared page's swap is quick and springy, made for a little
+           host): the new pose rises in over half a second on top of the old, which stays beneath
+           until it is nearly covered and is gone as the new one is whole; his size eases, with no
+           bounce. The kit
+           reads how long the old one takes to go (slot-kit-cosmos.js fadeOutMs). */
+        @media (prefers-reduced-motion: no-preference) {
+            .host-fig { transform: scale(.985); transition: opacity .4s cubic-bezier(.5, 0, .75, .3) .05s, transform .6s ease-in-out; }
+            .host-fig.on { transform: none; transition: opacity .45s cubic-bezier(.25, .6, .4, 1), transform .6s ease-out; }
+        }
+        /* A device that drops his clips' frames (slot-kit-cosmos.js relieve()): the scene's own motion
+           rests where it is (the glows, his hover, SPIN's breath, the asteroids' blur) so he can
+           move on; the kit slows the nebula too. */
+        body.lighter .branch::before, body.lighter .throne .host::after, body.lighter .host, body.lighter .spin { animation-play-state: paused; }
+        body.lighter .cosmos-rock { filter: none !important; }
         .throne .host::before { background: radial-gradient(closest-side, rgba(6, 3, 14, .7), rgba(6, 3, 14, .45) 58%, rgba(6, 3, 14, 0)); }
-        .throne .host::after { content: ''; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; mix-blend-mode: screen;
+        /* (Plain alpha, not a blend mode: blending reads back the sky under it every frame.) */
+        .throne .host::after { content: ''; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%;
                                left: calc(var(--bh) * var(--hk) * .405); top: 4%; width: calc(var(--bh) * var(--hk) * .46); height: 34%; translate: -50% 0;
-                               background: radial-gradient(closest-side, rgba(255, 196, 100, .42), rgba(255, 150, 60, .14) 55%, rgba(255, 150, 60, 0));
+                               background: radial-gradient(closest-side, rgba(255, 196, 100, .36), rgba(255, 150, 60, .12) 55%, rgba(255, 150, 60, 0));
                                animation: titan-aura 4.8s ease-in-out infinite; }
-        body.free .throne .host::after { background: radial-gradient(closest-side, rgba(255, 120, 70, .45), rgba(200, 40, 40, .15) 55%, rgba(200, 40, 40, 0)); }
+        body.free .throne .host::after { background: radial-gradient(closest-side, rgba(255, 120, 70, .4), rgba(200, 40, 40, .13) 55%, rgba(200, 40, 40, 0)); }
         .layout-throne .host-peek::before { content: ''; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%;
                                             left: 50%; top: 2%; width: 110%; height: 120%; translate: -44% 0;
                                             background: radial-gradient(closest-side, rgba(8, 4, 16, .72), rgba(8, 4, 16, .5) 55%, rgba(8, 4, 16, 0)); }
@@ -80,12 +101,16 @@
         .toggle[aria-pressed=true] { background: linear-gradient(180deg, #1aa59a, #45e6d8); border-color: rgba(200, 255, 250, .6);
                                      box-shadow: inset 0 2px 4px rgba(0, 40, 40, .35), 0 0 12px rgba(70, 230, 220, .55); }
 
-        /* The grid: a pane of smoked obsidian glass with faint column lines, ember-dark in the Eclipse. */
-        .board { background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(255, 220, 150, .09) 0) 0 0 / calc(100% / 6) 100% repeat-x,
-                             radial-gradient(ellipse at 50% 30%, rgba(52, 36, 78, .58), rgba(10, 6, 20, .8));
+        /* The grid: a pane of smoked obsidian glass with faint column lines, ember-dark in the Eclipse.
+           Dense glass tinted with the warm light the shared frosted blur let through, not the blur
+           itself: the nebula behind it moves, and a backdrop blur over moving sky is redone every
+           frame, a quarter of a weak graphics card's time. */
+        .board { -webkit-backdrop-filter: none; backdrop-filter: none;
+                 background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(255, 220, 150, .09) 0) 0 0 / calc(100% / 6) 100% repeat-x,
+                             radial-gradient(ellipse at 50% 30%, rgba(94, 67, 86, .74), rgba(22, 13, 22, .87));
                  box-shadow: inset 0 0 0 1px rgba(255, 214, 140, .16), inset 0 14px 36px rgba(0, 0, 0, .5); }
         body.free .board { background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(255, 150, 110, .1) 0) 0 0 / calc(100% / 6) 100% repeat-x,
-                                       radial-gradient(ellipse at 50% 30%, rgba(80, 18, 24, .58), rgba(12, 2, 8, .84));
+                                       radial-gradient(ellipse at 50% 30%, rgba(95, 26, 24, .74), rgba(18, 4, 8, .89));
                            box-shadow: inset 0 0 0 1px rgba(255, 140, 100, .2), inset 0 14px 36px rgba(0, 0, 0, .55); }
         .sym > img, .sym .star, .sym .basket { filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .55)); }
         .sym.win > img, .sym.win .star, .sym.win .basket { filter: drop-shadow(0 0 10px #fff1c4) drop-shadow(0 0 22px rgba(255, 190, 80, .85)); }
@@ -114,7 +139,9 @@
         .tool[aria-pressed=true] { background: radial-gradient(circle at 35% 28%, #bffcf4, #36cfc2 58%, #0b6f6a); border-color: #e4fffb;
                                    box-shadow: 0 5px 12px rgba(0, 0, 0, .5), 0 0 14px rgba(70, 230, 220, .55), inset 0 2px 0 rgba(255, 255, 255, .4); }
         .tool .count { background: linear-gradient(180deg, #ffd76a, #e09a1e); border-color: #fff3c4; color: #3a2400; }
-        @keyframes breathe { 50% { scale: 1.035; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .55)) drop-shadow(0 0 18px rgba(255, 200, 100, .6)); } }
+        /* SPIN breathes in size only, its warm glow still (an animated filter is redrawn every frame). */
+        .spin { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .55)) drop-shadow(0 0 12px rgba(255, 200, 100, .38)); }
+        @keyframes breathe { 50% { scale: 1.035; } }
 
         .bet-list { background: linear-gradient(180deg, rgba(36, 24, 54, .97), rgba(10, 6, 18, .98)) padding-box, linear-gradient(180deg, #ffe9a8, #b8862a) border-box; }
         .bet-list::after { background: rgb(10, 6, 18); border-color: #b8862a; }
