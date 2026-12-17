@@ -293,14 +293,17 @@
         .fp-m { left: calc(var(--bh) * var(--ml) - 1px); right: calc(var(--bh) * var(--mr) - 1px); background: var(--frame-fill) 0 0 / 100% 100% no-repeat; }
         .frame-art { display: none; }
         /* Deep candy glass behind the symbols, with faint column lines: the fruit stands out
-           sharply against it. */
+           sharply against it. Dense glass tinted with the orchard a frosted blur used to let
+           through, not a backdrop blur: the queen, her wings and the scenery behind it move, and
+           a blur over moving things is redone every frame, nearly half of a weak graphics card's
+           time. The tints were fitted so the pane's colour, region by region, stays what the
+           blur gave (landscape and portrait). */
         .board { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; cursor: pointer;
                  background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(255, 226, 170, .1) 0) 0 0 / calc(100% / 6) 100% repeat-x,
-                             radial-gradient(ellipse at 50% 35%, rgba(98, 47, 17, .6), rgba(36, 13, 3, .76));
-                 -webkit-backdrop-filter: blur(6px) saturate(1.1); backdrop-filter: blur(6px) saturate(1.1);
+                             radial-gradient(ellipse at 50% 35%, rgba(136, 87, 49, .8), rgba(53, 31, 5, .9));
                  box-shadow: inset 0 0 0 1px rgba(255, 214, 150, .18), inset 0 12px 34px rgba(0, 0, 0, .38); transition: background 1.2s ease; }
         body.free .board { background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(180, 210, 255, .1) 0) 0 0 / calc(100% / 6) 100% repeat-x,
-                                       radial-gradient(ellipse at 50% 35%, rgba(36, 52, 124, .58), rgba(9, 13, 42, .76));
+                                       radial-gradient(ellipse at 50% 35%, rgba(38, 60, 123, .8), rgba(20, 21, 37, .9));
                            box-shadow: inset 0 0 0 1px rgba(170, 200, 255, .2), inset 0 12px 34px rgba(0, 0, 20, .45); }
         .frame-art { position: absolute; left: var(--fl); top: var(--ft); width: var(--fw); height: var(--fh); z-index: 3; pointer-events: none;
                      filter: drop-shadow(0 14px 22px rgba(40, 14, 0, .45)); }
