@@ -712,8 +712,13 @@ export function createKit(api) {
     // frame. The pose's own clip then plays without `loop`: each time it ends he plays it again
     // or, now and then (GESTURE), a gesture he hasn't done lately, which loads while the loop
     // before it plays and is skipped if it hasn't arrived. Only the clip on show (.now) is seen.
-    // The page shows a pose by giving its figure the class `on` (slot-game.js hostShow); the kit
-    // follows that class.
+    // His way into a pose and out of it (clip.moves.enter and .leave, played once): as he takes a
+    // pose that has one, its way in plays first, from his figure's first frame on screen (it ends
+    // on the frame before the pose's own clip's first, so the clip follows on); and as he goes back
+    // to idle from it, its way out plays first, his figure kept on screen (.leaving) and idle's
+    // held back (.held) until it ends, then the page's crossfade. Each is skipped when it hasn't
+    // loaded. The page shows a pose by giving its figure the class `on` (slot-game.js hostShow);
+    // the kit follows that class.
 
     let clips = !reducedMotion && typeof HTMLVideoElement === 'function';
     let seeThrough = null; // whether this browser shows a clip's transparency: null until tried
@@ -727,6 +732,8 @@ export function createKit(api) {
     const stuckAt = new WeakMap(); // a clip on show -> its time at the last look, while it doesn't move
     const GESTURE = 0.4; // the chance that a loop of his pose's own clip is followed by a gesture
     let clipFigs = [];
+    const ways = new WeakMap(); // figure -> { enter, leave }: his way into its pose and out of it
+    const wasOn = new WeakMap(); // figure -> whether it was on when last looked at
 
     /** Lays each pose's clips into its figures (the throne's and the portrait peek's). */
     function hostClips() {
@@ -734,7 +741,7 @@ export function createKit(api) {
         clipFigs = [...document.querySelectorAll('.host-fig')].filter((fig) => theme.host?.[fig.dataset.pose]?.clip?.src);
         for (const fig of clipFigs) {
             const c = theme.host[fig.dataset.pose].clip;
-            const moves = Object.entries(c.moves ?? {});
+            const moves = Object.entries(c.moves ?? {}).filter(([move]) => move !== 'enter' && move !== 'leave'); // his gestures
             const body = fig.querySelector('.host-body');
             const video = (v, move) => {
                 const el = document.createElement('video');
@@ -757,6 +764,14 @@ export function createKit(api) {
             };
             const videos = [video(c, ''), ...moves.map(([move, v]) => video(v, move))];
             if (videos.length > 1) gestures(fig, videos);
+            const enter = c.moves?.enter ? video(c.moves.enter, 'enter') : null;
+            const leave = c.moves?.leave ? video(c.moves.leave, 'leave') : null;
+            if (enter || leave) ways.set(fig, { enter, leave });
+            enter?.addEventListener('ended', () => {
+                if (videos[0].readyState < 2) fig.classList.remove('live'); // his still (its first frame) until his clip can play
+                turn(fig, videos[0]);
+            });
+            leave?.addEventListener('ended', () => left(fig));
         }
         if (!clipFigs.length) return;
         const watch = new MutationObserver(syncClips);
@@ -773,12 +788,20 @@ export function createKit(api) {
     /** Plays the clip on show of the pose he shows on this screen; the others stop once faded out, back at their start. */
     function syncClips() {
         for (const fig of clipFigs) {
+            const on = fig.classList.contains('on');
+            const turnedOn = on && !wasOn.get(fig);
+            wasOn.set(fig, on);
+            if (fig.classList.contains('leaving')) {
+                if (!on) continue; // on his way out: left() lets him go
+                stay(fig);
+            }
             const video = fig.querySelector('video.clip.now');
             if (!video) continue;
             clearTimeout(fig.stopping);
-            if (clips && !reducedMotion && fig.classList.contains('on') && fig.getClientRects().length) {
-                if (video.paused) video.play().catch(() => {});
+            if (clips && !reducedMotion && on && fig.getClientRects().length) {
+                if (video.paused && !(turnedOn && enter(fig))) video.play().catch(() => {});
             } else if (!video.paused || fig.classList.contains('live')) {
+                if (clips && leave(fig)) continue;
                 fig.stopping = setTimeout(() => {
                     fig.classList.remove('live');
                     for (const v of fig.querySelectorAll('video.clip')) { // his pose's own clip on show again, from its start
@@ -786,9 +809,59 @@ export function createKit(api) {
                         v.classList.toggle('now', !v.dataset.move);
                         if (v.readyState) v.currentTime = 0;
                     }
-                }, 300);
+                }, 340); // once his figure has faded out (.32 s)
             }
         }
+    }
+
+    /** He takes a pose with a way in that has loaded: it shows at once, from its first frame, and plays (true). */
+    function enter(fig) {
+        const way = ways.get(fig)?.enter;
+        if (!way || way.readyState < 2 || seeThrough !== true) return false;
+        fig.querySelector('video.clip.now')?.classList.remove('now');
+        way.classList.add('now');
+        fig.classList.add('live');
+        fig.querySelector('video.clip').preload = 'auto'; // the pose's own clip, which follows
+        way.play().catch(() => turn(fig, fig.querySelector('video.clip')));
+        return true;
+    }
+
+    /** He leaves a pose with a way out that has loaded, back to idle: it plays first, faded in over
+        his clip (which may be anywhere in its loop), his figure kept on screen and idle's held back (true). */
+    function leave(fig) {
+        const way = ways.get(fig)?.leave;
+        const was = fig.querySelector('video.clip.now');
+        const to = [...fig.parentElement.children].find((f) => f.classList?.contains('host-fig') && f.classList.contains('on'));
+        if (!way || way === was || way.readyState < 2 || !fig.classList.contains('live') || to?.dataset.pose !== 'idle') return false;
+        fig.classList.add('leaving');
+        to.classList.add('held');
+        way.currentTime = 0;
+        way.classList.add('now');
+        if (was) {
+            was.classList.remove('now');
+            was.style.opacity = '1'; // under the way out while it fades in
+            way.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' }).finished.catch(() => {}).then(() => { was.style.opacity = ''; });
+        }
+        way.play().catch(() => left(fig));
+        fig.leaving = setTimeout(() => left(fig), ((way.duration || 0.4) + 0.5) * 1000); // in case it never ends (a hidden page)
+        return true;
+    }
+
+    /** His way out is over: idle shows and his figure fades out (the page's crossfade), its clips back at their start. */
+    function left(fig) {
+        clearTimeout(fig.leaving);
+        if (!fig.classList.contains('leaving')) return;
+        fig.classList.remove('leaving');
+        for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');
+        syncClips();
+    }
+
+    /** He takes the pose again on his way out of it: its own clip again. */
+    function stay(fig) {
+        clearTimeout(fig.leaving);
+        fig.classList.remove('leaving');
+        for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');
+        turn(fig, fig.querySelector('video.clip'));
     }
 
     /** His gestures in a pose: `base`, the pose's own clip, and the gestures' clips (see above). */
@@ -844,7 +917,11 @@ export function createKit(api) {
         if (!fetched) {
             fetched = true;
             // His other poses' clips load now, so a short pose has its clip when he takes it.
-            clipFigs.forEach((f) => { if (f.getClientRects().length) f.querySelector('video.clip')?.setAttribute('preload', 'auto'); });
+            clipFigs.forEach((f) => {
+                if (!f.getClientRects().length) return;
+                f.querySelector('video.clip')?.setAttribute('preload', 'auto');
+                for (const way of Object.values(ways.get(f) ?? {})) way?.setAttribute('preload', 'auto');
+            });
         }
     }
 
@@ -890,7 +967,7 @@ export function createKit(api) {
         if (document.hidden) return;
         for (const fig of clipFigs) {
             const video = fig.querySelector('video.clip.now');
-            if (!video || !fig.classList.contains('on') || !fig.getClientRects().length) continue;
+            if (!video || !fig.classList.contains('on') || fig.classList.contains('leaving') || !fig.getClientRects().length) continue;
             const was = stuckAt.get(video);
             const still = !video.paused && video.currentTime === was?.at;
             stuckAt.set(video, { at: video.currentTime, looks: still ? (was.looks + 1) : 0 });
@@ -913,9 +990,10 @@ export function createKit(api) {
         clips = false;
         restedAt = Date.now();
         for (const fig of clipFigs) {
-            fig.classList.remove('live');
+            fig.classList.remove('live', 'leaving');
             for (const video of fig.querySelectorAll('video.clip')) video.pause();
         }
+        for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');
     }
 
     /** The player is here (a touch, a key, a spin's end): clips stopped for dropping frames play
@@ -942,12 +1020,13 @@ export function createKit(api) {
         clips = false;
         restedAt = 0;
         for (const fig of clipFigs) {
-            fig.classList.remove('live');
+            fig.classList.remove('live', 'leaving');
             for (const video of fig.querySelectorAll('video.clip')) {
                 video.pause();
                 video.remove();
             }
         }
+        for (const held of document.querySelectorAll('.host-fig.held')) held.classList.remove('held');
     }
 
     /** A spin starts: what his clips drop until it has played isn't counted. */

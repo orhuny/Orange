@@ -48,6 +48,10 @@
         .host-body .clip { position: absolute; z-index: 1; display: block; max-width: none; opacity: 0; pointer-events: none; }
         .host-fig.live .clip.now { opacity: 1; }
         .host-fig.live .host-body .pose { opacity: 0; }
+        /* His way out of a pose (the kit): his figure stays on screen while it plays, and the pose
+           he goes back to waits unseen; then the page's crossfade. */
+        .host-fig.leaving { opacity: 1; transform: none; }
+        .host-fig.on.held { opacity: 0; transition: none; }
         .throne .host::before { background: radial-gradient(closest-side, rgba(6, 3, 14, .7), rgba(6, 3, 14, .45) 58%, rgba(6, 3, 14, 0)); }
         .throne .host::after { content: ''; position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; mix-blend-mode: screen;
                                left: calc(var(--bh) * var(--hk) * .405); top: 4%; width: calc(var(--bh) * var(--hk) * .46); height: 34%; translate: -50% 0;

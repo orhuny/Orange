@@ -168,6 +168,11 @@ def held(t, t0, t1, rise, fall):
     return min(ease((t - t0) / rise), ease((t1 - t) / fall))
 
 
+def shown(n, t0, t1):
+    """Drawing `n` shown whole on the frames from t0 to t1, as a cartoon cuts it in and out."""
+    return (n, [(t0 - F / 2, 0), (t0 - F / 2, 1), (t1 + F / 2, 1), (t1 + F / 2, 0)])
+
+
 def waves(peak, every, start, count, width):
     """Opacity at t: `count` bumps up to `peak`, `every` s apart from `start`, each `width` s wide."""
     def at(t):
@@ -301,6 +306,10 @@ def spiral_in(t0, t1, back0, back1):
 # `lift` and `tilt`: more rise (a share of his height) and a lean (degrees) at t, from his soles.
 # `stones`: how the stones above his palm move (spiral_in()); `swing`: how far (radians) the halo's
 # shards sweep to and fro along it; `fx`: effects over him; `room`: canvas px above and below him.
+# `once`: a clip played once, not looped (his way into a pose, `{pose}-enter`, and out of it,
+# `{pose}-leave`), of any length; `start`: the time of its first frame (a way in runs up to 0, so its
+# last frame is the one before his loop's first, and every motion it shares with the loop leads on
+# into it).
 # Every idle clip holds the same light, smoke, cloth, stones and shards in step (IDLE), so a
 # gesture can follow his loop, and the loop a gesture, on any whole P.
 IDLE = [*fire(), pulse(4, P / 2, 0.85)]
@@ -382,6 +391,29 @@ SHEETS = {
             (9, waves(1.0, P, 1.05, 2, 1.1)),
             (11, [(2.1, 0), (2.5, 1), (3.6, 1), (4.0, 0)]),
             (3, [(4.3, 0), (4.7, 1), (5.2, 1), (5.7, 0)]),
+        ],
+    },
+    'command-enter': {  # from standing: his arm, drawn back to his chest (12), thrusts out (13) to point, and his fingertip flashes
+        'secs': 0.5,
+        'start': -0.5,
+        'once': True,
+        'breath': 0.006,
+        'tracks': [
+            *fire(),
+            swell(7, 6.0, 0.8),
+            pulse(10, P / 2, 0.85),
+            shown(12, -0.5, -0.5 + 3 * F),
+            shown(13, -0.5 + 4 * F, -0.5 + 5 * F),
+            (9, [(-0.5 + 5.5 * F, 0), (-0.5 + 6 * F, 1), (-0.5 + 8 * F, 1), (-F, 0)]),
+        ],
+    },
+    'command-leave': {  # back to standing: his arm comes back in (13, then 12) and holds there while he turns
+        'secs': 9 * F,
+        'once': True,
+        'breath': 0.006,
+        'tracks': [
+            shown(13, 2 * F, 3 * F),
+            shown(12, 4 * F, 9 * F),
         ],
     },
     'crush': {  # the light in his fist throbs with his grip, and rock bursts out of it again and again
@@ -1392,8 +1424,8 @@ class Pose:
 def render(pose, clip, sheet, scale, crf, keep):
     """One clip -> clips/titan-{clip}.webm; returns its clips.json entry."""
     name = f'titan-{clip}'
-    secs = sheet['secs']
-    if abs(secs / P - round(secs / P)) > 1e-6:
+    secs, once, start = sheet['secs'], sheet.get('once', False), sheet.get('start', 0.0)
+    if not once and abs(secs / P - round(secs / P)) > 1e-6:
         raise ValueError(f'{name}: {secs} s is not a whole number of {P} s')
     served = Image.open(PUBLIC / 'host' / f'titan-{pose.pose}.webp')
     sx0, sy0, sx1, sy1 = pose.still.getchannel(3).getbbox()
@@ -1424,7 +1456,7 @@ def render(pose, clip, sheet, scale, crf, keep):
     picks = {round(t * count) for t in (0, 0.125, 0.25, 0.375, 0.5)} | {count - 1}
     kept, reach, first, last = [], None, None, None
     for i in range(count):
-        t = i * F
+        t = start + i * F
         frame = pose.frame(sheet, t)
         if lossless:
             lossless.stdin.write(frame.tobytes())
@@ -1440,7 +1472,7 @@ def render(pose, clip, sheet, scale, crf, keep):
         if i in picks:
             kept.append(out)
         if i % 24 == 0:
-            print(f'  {name}: {t:.0f} s', end='\r', flush=True)
+            print(f'  {name}: {i * F:.0f} s', end='\r', flush=True)
     enc.stdin.close()
     if lossless:
         lossless.stdin.close()
@@ -1468,13 +1500,13 @@ def render(pose, clip, sheet, scale, crf, keep):
 
     size = tmp.stat().st_size
     tmp.replace(CLIPS_OUT / f'{name}.webm')
-    print(f'{name}: {count} frames ({secs:g} s), {ow}x{oh}, {size / 1024:.0f} KB; first frame against the still {d_start:.2f}, '
-          f'last against first {d_loop:.2f}')
+    ends = f'last against the still {video.difference(last.crop(pose.box), pose.her.convert("RGBA").crop(pose.box)):.2f}' if once else f'last against first {d_loop:.2f}'
+    print(f'{name}: {count} frames ({secs:g} s), {ow}x{oh}, {size / 1024:.0f} KB; first frame against the still {d_start:.2f}, {ends}')
     # Its box on the still (in fractions of the still's own box, which the page lays out).
     to_still = lambda x, y: (x / pose.c, (y - pose.top) / pose.c)  # noqa: E731
     (bx0, by0), (bx1, by1) = to_still(crop[0] - PAD / kx, crop[1] - PAD / ky), to_still(crop[0] + (ow - PAD) / kx, crop[1] + (oh - PAD) / ky)
     return {'src': f'clips/{name}.webm', 'x': round((bx0 - sx0) / (sx1 - sx0), 4), 'y': round((by0 - sy0) / (sy1 - sy0), 4),
-            'w': round((bx1 - bx0) / (sx1 - sx0), 4), 'h': round((by1 - by0) / (sy1 - sy0), 4), 'secs': round(count / FPS, 3), 'loop': True}
+            'w': round((bx1 - bx0) / (sx1 - sx0), 4), 'h': round((by1 - by0) / (sy1 - sy0), 4), 'secs': round(count / FPS, 3), 'loop': not once}
 
 
 def main():
@@ -1491,6 +1523,14 @@ def main():
             sys.exit(f'{clip}: no timing sheet (one of {", ".join(SHEETS)})')
         by_pose.setdefault(clip.split('-')[0], []).append(clip)
     for pose_name, clips in by_pose.items():
+        have = {int(p.stem.rsplit('-', 1)[1]) for p in DRAWINGS.glob(f'titan-{pose_name}-*.png') if p.stem.rsplit('-', 1)[1].isdigit()}
+        for clip in list(clips):
+            waiting = sorted({track[0] for track in SHEETS[clip]['tracks'] if isinstance(track[0], int)} - have)
+            if waiting and clip != pose_name:
+                print(f'titan-{clip}: waiting for drawing {", ".join(map(str, waiting))}')
+                clips.remove(clip)
+        if not clips:
+            continue
         needs = {track[0] for c in clips for track in SHEETS[c]['tracks'] if isinstance(track[0], int)} | role_drawings(pose_name)
         try:
             pose = Pose(pose_name, needs, '--parts' in args)

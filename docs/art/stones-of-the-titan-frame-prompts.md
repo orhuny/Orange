@@ -145,6 +145,15 @@ Command, crush, roar, summon and waiting each get a loop of their own while they
 
 How I play it: light runs down his arm in pulses (8) and gathers at his fingertip into a spark that flares and fades (9), his glare hardens (11), the star beats (10).
 
+**From standing to pointing** (round 3, 2026-12-17: `titan-command-12` and `-13`, from the same `video-in/titan-command.png`). A win turns him from standing to pointing at the reels. These two drawings let his arm move between the two instead of the poses just crossfading. The two poses hold the sceptre in different hands, so that change stays a quick crossfade. The arm itself moves: drawn back to his chest, then thrust out to point. When the win is over it comes back in before he turns back to standing. Both drawings move the whole arm. Check them for a hand that grew or lost fingers, and for anything else that moved (rule 5).
+
+| Drawing | {CHANGE} |
+|---|---|
+| `titan-command-12` | `his outstretched pointing arm is pulled back in, ready to point: his right arm is bent sharply at the elbow with the elbow down at his side, and his right hand is a clenched stone fist held up in front of his right shoulder at chest height; the arm keeps its black obsidian stone, glowing cracks and gold armour exactly as now. Where the outstretched arm reached is now the same flat chroma-key green background, and his head, body, cloak, left hand and sceptre stay exactly where they are.` |
+| `titan-command-13` | `his pointing arm is only half extended: his right arm reaches out toward the left edge of the picture, the elbow still bent and lower than now, his hand about halfway between his chest and where it points now, its index finger starting to point toward the left edge; the arm keeps its black obsidian stone, glowing cracks and gold armour exactly as now. Where the arm reached beyond that is now the same flat chroma-key green background, and his head, body, cloak, left hand and sceptre stay exactly where they are.` |
+
+How I play it: the standing pose crossfades into 12, the arm thrusts out through 13 to the point, and his fingertip flashes (9), all in a quarter of a second. Then the pose's loop plays. When the win is over, the arm comes back in (13, then 12), and he turns back to standing from there.
+
 **Crush** (`titan-crush`, his fist raised, light bursting from it):
 
 | Drawing | {CHANGE} |

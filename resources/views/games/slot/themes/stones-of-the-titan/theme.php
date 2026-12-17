@@ -42,7 +42,8 @@ $meteors = array_map($img, (array) ($art['meteors'] ?? []));
 // The Titan's poses, and a pose's clip where one has been made (clips/clips.json,
 // scripts/art/stones-of-the-titan-drawn.py): the kit plays it in place of the still. Its gestures
 // ({pose}-{move} there, e.g. idle-glance) go with it as `moves`, by name: the kit slips one in now
-// and then between its loops.
+// and then between its loops. Two names are not gestures: `enter` and `leave` (command-enter), his
+// way into the pose and back out of it to idle, which the kit plays once as he takes it and leaves it.
 /** @var array<string, array<string, mixed>> $clips */
 $clips = is_file("{$dir}/clips/clips.json") ? (array) json_decode((string) file_get_contents("{$dir}/clips/clips.json"), true) : [];
 $there = static fn (array $clip): bool => is_file("{$dir}/".($clip['src'] ?? ''));
