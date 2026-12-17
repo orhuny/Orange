@@ -205,6 +205,45 @@ How I play it: the eclipse (lifted off with 8) turns slowly in its swirl and its
 
 How I play it: his fingers drum on the sceptre (8, 9, in turn), his eyelids droop (10) and lift, the star glows lazily (11), his breath slow.
 
+## Aiming the sceptre at the stones (round 4) · attach `video-in/titan-aim.png`
+
+**Why.** The pointing pose (`titan-command`) is a different picture from standing: the sceptre is in his other hand, the stones above his palm are gone, and his stance and cloak differ. No movement can join those two, so any change between them dissolves one figure into another. On a win he now aims the sceptre he already holds at the reels instead. Every drawing is made from his standing picture, so only his arm, the sceptre and his head move, and the stones keep circling his other palm.
+
+**The picture.** `video-in/titan-aim.png` is the standing picture at 72% of its size, against the right edge, with his feet on the same line, so there is green on the left for the sceptre to swing into. (`scripts/art/stones-of-the-titan-video-frames.py` makes it.) Keep him exactly where he is in it: same size, same place.
+
+**Order.** Make `titan-aim-4` (the aim itself) first and check it against the list below. Then make 1, 2 and 3, each with both images attached: `titan-aim.png` first and your `titan-aim-4.png` second. They are the steps between, so they need to see where he ends up. New chat for this round. Same delivery folder: `storage/app/art/stones-of-the-titan/frames/`.
+
+### `titan-aim-4` · attach `titan-aim.png`
+
+```text
+Edit this image. Change only this: he aims his sceptre at the left edge of the picture like a sorcerer aiming his staff. His right arm (on our left) reaches forward and out to the left at shoulder height, his hand gripping the shaft, and the sceptre slants at about 45 degrees: its gold cage with the glowing star is high and out to the left beyond his hand, pointing at the upper left of the picture, and its lower end angles down and across in front of his body toward his left knee. The star in the cage blazes brighter, white-hot at its core, with short rays. His head turns a little toward the left edge and his glowing eyes look along the sceptre. His left hand with the three small glowing stones floating above it, his body, legs, armour, cloak, mane, beard and halo stay exactly where they are. The sceptre stays the same sceptre, with the same length, shape and gold cage. Everything else stays exactly as it is: the same titan with the same face, black obsidian body and glowing cracks, the same size and position in the picture, the same detailed 3D render style, materials, colours and lighting, and the same perfectly flat bright chroma-key green background with no shadow, floor or gradient. He stays black obsidian with white-gold eyes: never purple, grey or blue skin, never red eyes, no helmet, no horns, no glove or gauntlet. Do not move, crop, zoom or redraw anything else, and keep the image the same shape. No text, and no effects beyond what this change asks for.
+```
+
+### `titan-aim-1`, `-2`, `-3` · attach `titan-aim.png` first, then your `titan-aim-4.png`
+
+```text
+Edit the first image. The second image shows the same titan a moment later, aiming his sceptre. Change only his right arm (on our left), his right hand, his sceptre and his head, to {STEP} The sceptre stays the same sceptre, with the same length, shape and gold cage, and his hand grips it the same way as in the second image. His left hand with the three small glowing stones floating above it, his body, legs, armour, cloak, mane, beard and halo stay exactly as they are in the first image. Everything else stays exactly as it is in the first image: the same titan with the same face, black obsidian body and glowing cracks, the same size and position in the picture, the same detailed 3D render style, materials, colours and lighting, and the same perfectly flat bright chroma-key green background with no shadow, floor or gradient. He stays black obsidian with white-gold eyes: never purple, grey or blue skin, never red eyes, no helmet, no horns, no glove or gauntlet. Do not move, crop, zoom or redraw anything else, and keep the image the same shape. No text, and no effects beyond what this change asks for.
+```
+
+| Drawing | {STEP} |
+|---|---|
+| `titan-aim-1` | `a quarter of the way from the first image to the second: the sceptre lifted a little off the ground and leaning a little toward the left, his right arm only starting to rise, his head only just beginning to turn. The star stays as bright as in the first image.` |
+| `titan-aim-2` | `halfway between the first image and the second: his right arm raised halfway toward shoulder height, the sceptre leaning halfway toward its slant in the second image, his head turned halfway. The star a little brighter than in the first image.` |
+| `titan-aim-3` | `three quarters of the way from the first image to the second, nearly there but not quite: his arm almost at shoulder height, the sceptre almost at its slant in the second image, his head almost turned. The star nearly as bright as in the second image.` |
+
+**Redo a drawing when:**
+- he grew, shrank or moved in the picture, or his stones hand, cloak, legs or halo changed;
+- the sceptre changed: longer, shorter, another cage, another colour, or two sceptres;
+- his hand grew or lost fingers, or doesn't hold the shaft;
+- in 1 to 3: the step doesn't sit between its neighbours. The star should travel steadily from where it stands to where 4 has it: about a quarter, half and three quarters of the way.
+
+**How I'll play it:**
+- **Way in (about 1 s):** standing → 1 → 2 → 3 → 4. Steps this small can cut or blend briefly without showing two sceptres. As he arrives, light runs up the shaft and the star flashes.
+- **While he aims:** the star pulses, his cracks breathe, and the stones keep circling his palm. These are the same motions as standing.
+- **Way out:** 4 → 3 → 2 → 1 → standing.
+
+The body never changes, so the game no longer dissolves one figure into another. If the swing still looks jumpy, I'll ask for one or two more steps between.
+
 ## What I do with the drawings
 
 `scripts/art/stones-of-the-titan-drawn.py` takes the same steps as Tutti Frutti's combiner (`scripts/art/tutti-frutti-drawn.py`): line each drawing up with its picture, take only what changed, key it, and lay it over the picture by a timing sheet. The Titan adds:
