@@ -14,7 +14,7 @@
   "y": -0.1211,
   "w": 1.1729,
   "h": 1.2009,
-  "secs": 1.167,
+  "secs": 1.458,
   "loop": false
  },
  "command-leave": {
@@ -23,14 +23,14 @@
   "y": -0.1211,
   "w": 1.1729,
   "h": 1.2009,
-  "secs": 0.833,
+  "secs": 1.125,
   "loop": false
  },
  "crush": {
   "src": "clips/titan-crush.webm",
-  "x": -0.1293,
+  "x": -0.1294,
   "y": -0.1345,
-  "w": 1.2597,
+  "w": 1.2914,
   "h": 1.2091,
   "secs": 6.0,
   "loop": true
@@ -46,9 +46,9 @@
  },
  "idle-crush": {
   "src": "clips/titan-idle-crush.webm",
-  "x": -0.1556,
+  "x": -0.1295,
   "y": -0.1031,
-  "w": 1.3112,
+  "w": 1.2643,
   "h": 1.1769,
   "secs": 3.0,
   "loop": true
@@ -66,7 +66,7 @@
   "src": "clips/titan-idle-strike.webm",
   "x": -0.1556,
   "y": -0.2278,
-  "w": 1.3112,
+  "w": 1.2841,
   "h": 1.3027,
   "secs": 3.0,
   "loop": true

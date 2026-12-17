@@ -114,6 +114,7 @@ DRAWN_ON = {'aim': 'idle'}
 PAGE_POSE = {'aim': 'command'}
 CLIP_POSE = {page: pose for pose, page in PAGE_POSE.items()}
 AIM = 100
+SWING = (5, 1, 6, 2, 7, 3, 8, 4)  # his aim's drawings from standing to aiming (5 to 8 are the steps between)
 AIM_ROOM = 480  # still px
 MADE = ART / 'made'
 STAR_LIGHT = (255, 236, 190)  # the light of the sceptre's star
@@ -149,10 +150,11 @@ ROLES = {
              'points': {'grip': (15, 80), 'foot': (16, 'foot')}, 'treat': {12: 'light', 13: 'light', 20: 'fill', 21: 'inside'},
              'hazy': {11, 12, 13, 18, 19, 20}, 'faceless': {21}},
     # His aim: idle's figure with his arm raising the sceptre to aim its star at the stones
-    # (frames/titan-aim-1..4, AIM + 1..4); the rest of him moves as in idle (its drawings).
+    # (frames/titan-aim-1..8, AIM + 1..8: 5 to 8 are the steps between still, 1, 2, 3 and 4); the
+    # rest of him moves as in idle (its drawings).
     'aim': {'lifts': {7: 'stones', 8: 'shards'}, 'stencils': {9: 'mane', 10: 'cloak'}, 'eyes': 3,
-            'moves': {AIM + 1, AIM + 2, AIM + 3, AIM + 4}, 'treat': {AIM + n: 'clear' for n in (1, 2, 3, 4)},
-            'marks': {'star': (105, 775), 'fist': (255, 920)}, 'still': AIM + 4, 'head_turns': {AIM + 1, AIM + 2, AIM + 3, AIM + 4}},
+            'moves': {AIM + n for n in range(1, 9)}, 'treat': {AIM + n: 'clear' for n in range(1, 9)},
+            'marks': {'star': (105, 775), 'fist': (255, 920)}, 'still': AIM + 4, 'head_turns': {AIM + n for n in range(1, 9)}},
     'crush': {'lifts': {4: 'shards', 10: 'fragments'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'points': {'fist': (9, 40)},
               'treat': {8: 'fill', 9: 'fill'}, 'hazy': {7}},
     'roar': {'lifts': {4: 'shards'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'hazy': {7}},
@@ -356,7 +358,8 @@ def spiral_in(t0, t1, back0, back1):
 # `breath`: how far his chest and shoulders rise (a share of his height); a breath takes P.
 # `lift` and `tilt`: more rise (a share of his height) and a lean (degrees) at t, from his soles.
 # `stones`: how the stones above his palm move (spiral_in()); `swing`: how far (radians) the halo's
-# shards sweep to and fro along it; `fx`: effects over him; `room`: canvas px above and below him.
+# shards sweep to and fro along it; `fx`: effects over him; `room`: canvas px above and below him;
+# `side`: canvas px beside him, left and right, for what flies out past the drawings (SIDE each).
 # `once`: a clip played once, not looped (his way into a pose, `{pose}-enter`, and out of it,
 # `{pose}-leave`), of any length; `start`: the time of its first frame (a way in runs up to 0, so its
 # last frame is the one before his loop's first, and every motion it shares with the loop leads on
@@ -379,7 +382,10 @@ SHEETS = {
         'stones': spiral_in(0.15, 0.95, 2.15, 2.95),
         'tracks': [
             *IDLE,
-            *drawn.steps((0.7, 14), (0.98, 15), (1.95, 14), (2.25, None), blend=3),
+            # Cuts, two frames each (a dissolve shows two hands): closing through 24, 14 and 25 to
+            # the fist (15), and opening back the same way.
+            *drawn.steps((17 * F, 24), (19 * F, 14), (21 * F, 25), (23 * F, 15),
+                         (47 * F, 25), (49 * F, 14), (51 * F, 24), (53 * F, None), blend=1),
         ],
         'fx': [glow('grip', (255, 240, 200), 1.02, 0.06, 0.7, 120)],
     },
@@ -389,12 +395,16 @@ SHEETS = {
         'lift': lambda t: -0.004 * math.exp(-(t - 1.3) / 0.12) * math.cos(2 * math.pi * 6 * (t - 1.3)) * ease((3.0 - t) / 0.5) if t > 1.3 else 0.0,
         'tracks': [
             *IDLE,
-            *drawn.steps((0.25, 16), (0.6, 17), (1.25, None), blend=1),  # cuts: a sceptre 230 px apart would cross-fade double
+            # Cuts (a sceptre 230 px apart would cross-fade double): up through 22, 16 and 23 to 17,
+            # two frames each; held; then slammed down through them a frame each into the impact.
+            *drawn.steps((6 * F, 22), (8 * F, 16), (10 * F, 23), (12 * F, 17),
+                         (27 * F, 23), (28 * F, 16), (29 * F, 22), (30 * F, None), blend=1),
             (1, [(1.25, 0), (1.33, 1), (1.7, 1), (2.4, 0)]),
             (4, [(1.25, 0), (1.33, 1), (1.6, 1), (2.3, 0)]),
         ],
         'fx': [shockwave('foot', 1.3), glow('foot', (255, 236, 180), 1.3, 0.05, 0.45, 90, squash=0.5)],
         'room': (240, 23),
+        'side': (SIDE + 40, SIDE),  # the shockwave runs out past the sceptre's foot
     },
     'idle-rage': {  # his mane flares, his cracks blaze white, he trembles, and it ebbs away
         'secs': 3.0,
@@ -417,32 +427,33 @@ SHEETS = {
         'tracks': [*fire(), (AIM + 4, lambda t: 1.0)],
         'fx': [shine('star', STAR_LIGHT, 44, lambda t: 0.6 + 0.3 * math.cos(2 * math.pi * t / (P / 2)))],
     },
-    'command-enter': {  # from standing, idle's very figure: his arm sweeps the sceptre up (aim-1..4), light runs up it and the star flares
-        'secs': 28 * F,
-        'start': -28 * F,
+    'command-enter': {  # from standing, idle's very figure: his arm sweeps the sceptre up (aim-5, 1, 6, 2, 7, 3, 8, 4), light runs up it and the star flares
+        'secs': 35 * F,
+        'start': -35 * F,
         'once': True,
         'breath': 0.006,
         'tracks': [
             *fire(),
             # Six frames as idle while his figure comes in (the page's crossfade), then the drawings
-            # cut in, as a cartoon does, three frames of 1 and two each of 2 and 3: a dissolve shows
-            # two sceptres at once, and here every frame of the swing would be one.
-            *drawn.steps((-23 * F, AIM + 1), (-20 * F, AIM + 2), (-18 * F, AIM + 3), (-16 * F, AIM + 4), (1.0, None), blend=1),
+            # cut in, as a cartoon does, two frames each: a dissolve shows two sceptres at once, and
+            # here every frame of the swing would be one.
+            *drawn.steps(*[((-30 + 2 * i) * F, AIM + n) for i, n in enumerate(SWING)], (1.0, None), blend=1),
         ],
         # The flare settles to where his loop's beat begins (0.9, at its height).
         'fx': [runs_up(('fist', 'star'), -13 * F, 6 * F, STAR_LIGHT, 26),
                shine('star', STAR_LIGHT, 44, [(-9 * F, 0), (-6 * F, 1.7), (-F, 0.9)])],
     },
-    'command-leave': {  # back to standing: his arm brings the sceptre down (aim-4..1), and he is idle's figure again
-        'secs': 20 * F,
-        'start': -20 * F,  # it ends where idle's loop begins, which follows it
+    'command-leave': {  # back to standing: his arm brings the sceptre down (aim-4, 8, 3, 7, 2, 6, 1, 5), and he is idle's figure again
+        'secs': 27 * F,
+        'start': -27 * F,  # it ends where idle's loop begins, which follows it
         'once': True,
         'breath': 0.006,
         'tracks': [  # its first five frames are his aim held: the page fades it in over his loop on them (host-clips.js leave())
             *fire(),
-            *drawn.steps((-21 * F, AIM + 4), (-16 * F, AIM + 3), (-14 * F, AIM + 2), (-12 * F, AIM + 1), (-9 * F, None), blend=1),  # cut, as on the way in
+            # Cut, as on the way in, two frames each, then eight frames of idle's figure.
+            *drawn.steps((-28 * F, AIM + 4), *[((-23 + 2 * i) * F, AIM + n) for i, n in enumerate(SWING[-2::-1])], (-9 * F, None), blend=1),
         ],
-        'fx': [shine('star', STAR_LIGHT, 44, [(-20 * F, 0.7), (-16 * F, 0)])],  # gone before the star moves: it stays where he aimed
+        'fx': [shine('star', STAR_LIGHT, 44, [(-27 * F, 0.7), (-23 * F, 0)])],  # gone before the star moves: it stays where he aimed
     },
     'crush': {  # the light in his fist throbs with his grip, and rock bursts out of it again and again
         'secs': 6.0,
@@ -454,6 +465,7 @@ SHEETS = {
             (9, lambda t: 0.8 * max(0.0, -math.sin(2 * math.pi * t / (P / 2)))),
         ],
         'room': (110, 23),  # the rock flies up past his head
+        'side': (SIDE, SIDE + 60),  # and out past his fist, as far as the canvas
     },
     'roar': {  # he holds his roar, his cracks and the star blazing in waves, the halo's shards sweeping to and fro
         'secs': 6.0,
@@ -1516,9 +1528,10 @@ def render(pose, clip, sheet, scale, crf, keep):
     # of the clip that reaches past him (a sceptre raised, a mane flared); at the sides, as far as
     # he or a drawing reaches, and SIDE more.
     above, below = sheet.get('room', (70, 23))
+    left, right = sheet.get('side', (SIDE, SIDE))
     boxes = [pose.cels[track[0]][4] for track in sheet['tracks'] if track[0] in pose.cels and pose.cels[track[0]][4]]
-    crop = (max(0, min([pose.box[0]] + [b[0] for b in boxes]) - SIDE), max(0, min([pose.box[1] - above] + [b[1] - 30 for b in boxes])),
-            min(W, max([pose.box[2]] + [b[2] for b in boxes]) + SIDE), min(H, max([pose.box[3] + below] + [b[3] + 10 for b in boxes])))
+    crop = (max(0, min([pose.box[0]] + [b[0] for b in boxes]) - left), max(0, min([pose.box[1] - above] + [b[1] - 30 for b in boxes])),
+            min(W, max([pose.box[2]] + [b[2] for b in boxes]) + right), min(H, max([pose.box[3] + below] + [b[3] + 10 for b in boxes])))
     cw, ch = round((crop[2] - crop[0]) * k), round((crop[3] - crop[1]) * k)
     ow, oh = (cw + 2 * PAD + 1) // 2 * 2, (ch + 2 * PAD + 1) // 2 * 2
     kx, ky = cw / (crop[2] - crop[0]), ch / (crop[3] - crop[1])

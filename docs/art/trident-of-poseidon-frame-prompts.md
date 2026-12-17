@@ -18,7 +18,7 @@ What moves, and how:
 
 **Start with the pilot:** idle and its gestures, drawings 1 to 22. I build his combiner and clips on them and show you the result. The loops of his other poses (strike, roar, summon, waiting) come after, with what the pilot teaches.
 
-**Status (2026-12-17):** the pilot is built. Round 3 (smoother moves, below) is waiting for drawings 23 to 26. All 22 drawings came in exact (no drift, no line-up needed). `scripts/art/host-drawn.py poseidon` makes his idle clip, his gestures (strike, sphere and surge; the glance and laugh were dropped with his face moves), his point and its way in and out, into `public/images/trident-of-poseidon/clips/`. His point is now idle's figure with drawing 21 (`storage/app/art/trident-of-poseidon/made/`). Next: the loops of strike, roar, summon and waiting.
+**Status (2026-12-17):** the pilot is built, and so is round 3 (smoother moves, below: drawings 23 to 26). All 22 drawings came in exact (no drift, no line-up needed). `scripts/art/host-drawn.py poseidon` makes his idle clip, his gestures (strike, sphere and surge; the glance and laugh were dropped with his face moves), his point and its way in and out, into `public/images/trident-of-poseidon/clips/`. His point is now idle's figure with drawing 21 (`storage/app/art/trident-of-poseidon/made/`). Next: the loops of strike, roar, summon and waiting.
 
 ## Your pictures
 
@@ -134,9 +134,9 @@ For 24, attach `poseidon-idle-15.png` as the second image and, if the tool takes
 
 **Redo a drawing when** the trident changed length, lost or changed its serpent, became two or left his hand; the hand grew or lost fingers; his head, face or anything else moved; or the step doesn't sit between its neighbours.
 
-**How I'll play them:**
-- **Strike:** the lift goes idle → 23 → 14 → 24 → 15, two frames each (a third of a second), and the strike down 15 → 24 → 14 → idle, one frame each, into the impact.
-- **Point:** idle → 25 → 20 → 26 → 21 on the way in, two frames each, and back the same way.
+**Built (2026-12-17).** All four came out as clean edits: each changed only the trident and its hand, or the pointing hand, and each step sits between its neighbours (the trident's tip rises evenly, 23 and 24 about halfway). How they play, every frame one drawing:
+- **Strike:** the lift goes idle → 23 → 14 → 24 → 15, two frames each (a third of a second), then he holds it. He drives it down 15 → 24 → 14 → 23 → idle, one frame each, landing on the same frame as before, into the impact.
+- **Point:** on the way in, after six frames of his figure coming in, idle → 25 → 20 → 26 → 21, two frames each (the way in is 18 frames now). On the way out, five frames of the point held, then 21 → 26 → 20 → 25 → idle, two frames each, and five frames of idle (17 frames).
 
 ## What I do with the drawings
 

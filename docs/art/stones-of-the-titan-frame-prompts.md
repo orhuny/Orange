@@ -44,7 +44,7 @@ What the build showed:
 - **The sceptre's lift and slam are cuts, not dissolves.** A dissolve between two drawings 230 px apart shows two sceptres.
 - **What's left is small.** The mane's drift (11 in idle, 7 in the other poses) dissolves, so midway its two shapes show faintly at once.
 
-**Round 5 (2026-12-17): his face stays still, and his moves need more steps.** His face no longer moves in any clip (see "His face stays as in his picture" under his gestures). The glance and laugh gestures are gone. The sceptre's lift, the closing hand and the aim jump in steps, so 8 more drawings are asked for in "Smoother moves (round 5)" near the end.
+**Round 5 (2026-12-17): his face stays still, and his moves need more steps.** His face no longer moves in any clip (see "His face stays as in his picture" under his gestures). The glance and laugh gestures are gone. The sceptre's lift, the closing hand and the aim jumped in steps, so 8 more drawings were asked for in "Smoother moves (round 5)" near the end. They are in and built.
 
 ## Your pictures
 
@@ -256,7 +256,7 @@ The body never changes, so the game no longer dissolves one figure into another.
 **Built (2026-12-17).** All four came out as clean edits. Only his arm, the sceptre and a small patch of his face changed; the right side of the picture is untouched. How it plays:
 - **His aim is idle's own figure.** The aim is built on the smaller picture. Idle's drawings, made smaller the same way, move the rest of him: his cracks breathe, the stones circle his palm, the shards drift, and his mane and cloak flow. Those drawings stay off everything the aim drawings change, so the old arm never shows through. His smoke and cloth hold still there, so they don't bend the sceptre.
 - **His still for the page** is idle's own still, with drawing 4 laid over it, on a canvas wider at the left for the sceptre. The game stands it exactly where idle stands, with the same feet and the same body centre.
-- **Way in (1.2 s):** six frames of idle's very figure while his figure comes in over idle (a quick 0.2 s change, since only the moving light and the stones differ). Then the drawings cut in, as a cartoon times them: three frames of 1, then two each of 2 and 3, then 4. Then light runs from his fist up the shaft, and the star flares and settles into its beat.
+- **Way in (1.2 s):** six frames of idle's very figure while his figure comes in over idle (a quick 0.2 s change, since only the moving light and the stones differ). Then the drawings cut in, as a cartoon times them: three frames of 1, then two each of 2 and 3, then 4. (Round 5 below puts a step between each, two frames each.) Then light runs from his fist up the shaft, and the star flares and settles into its beat.
 - **Cut, not dissolved (2026-12-17):** the first build dissolved each drawing into the next over three frames. That showed two sceptres at once through the whole swing, which looked bad. Now every frame is one drawing. The star's light also goes out before the sceptre moves on the way out; otherwise it stayed hanging where he had aimed. More steps between would make the swing smoother.
 - **While he aims:** the star beats twice every 3 seconds, and the rest of him moves as when he stands.
 - **Way out (0.8 s):** five frames of the aim held (the kit fades this in over the loop), then 3, 2 and 1 cut back to standing. It ends on the frame before idle's loop begins, so the change back to idle is all but a cut.
@@ -302,10 +302,11 @@ Edit the first image. The other images show the same titan a moment later, raisi
 - his head or face moved or turned, or anything else moved (rule 5);
 - the step doesn't sit between its neighbours. The sceptre's foot (in 22 and 23), the fingertips (24, 25) or the star (5 to 8) should land about halfway between where the two drawings around it have them.
 
-**How I'll play them** (every frame one drawing, as now):
-- **Strike:** the lift goes idle → 22 → 16 → 23 → 17, two frames each, and the slam down 17 → 23 → 16 → 22 → idle, one frame each, into the impact.
-- **Crush:** his hand closes idle → 24 → 14 → 25 → 15 and opens back the same way, two frames each.
-- **Aim:** standing → 5 → 1 → 6 → 2 → 7 → 3 → 8 → 4, two frames each (two thirds of a second), and back the same way.
+**Built (2026-12-17).** All eight came out as clean edits: each changed only the sceptre and its arm, or the hand, and each step sits between its neighbours (the sceptre's top rises evenly, 23 almost exactly halfway between 16 and 17). The new aim drawings left his head alone, as asked; the head turn of 1 to 4 is still dropped. How they play, every frame one drawing:
+- **Strike:** the lift goes idle → 22 → 16 → 23 → 17, two frames each, then he holds it. The slam goes down 17 → 23 → 16 → 22 → idle, one frame each, landing on the same frame as before, into the impact.
+- **Crush:** his hand closes idle → 24 → 14 → 25 → 15, two frames each, the fist landing as the light bursts, and opens back the same way.
+- **Aim, way in (35 frames, about 1.5 s):** six frames of idle's figure while his figure comes in, then standing → 5 → 1 → 6 → 2 → 7 → 3 → 8 → 4, two frames each (two thirds of a second). The light runs up the shaft as before.
+- **Aim, way out (27 frames):** five frames of the aim held, then 4 → 8 → 3 → 7 → 2 → 6 → 1 → 5, two frames each, and eight frames of idle's figure.
 
 ## What I do with the drawings
 

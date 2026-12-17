@@ -350,7 +350,8 @@ def tides():
 SEA_LIGHT = (175, 255, 245)  # the aqua-white of his power
 MARKS = tides()
 PRONGS = [(3.3, 0), (3.7, 0.9), (4.2, 0.9), (4.8, 0)]
-POINTED = {20, 21}  # his win: his hand moves (his face stays as in his still)
+POINTED = {20, 21, 25, 26}  # his win: his hand moves (his face stays as in his still)
+LIFTED = {14, 15, 23, 24}  # his strike: the trident is lifted
 POSEIDON = {
     'idle': {
         'secs': 6.0,
@@ -367,11 +368,14 @@ POSEIDON = {
     'idle-strike': {  # he lifts his trident and drives it down: his markings and the prongs flare, a ring of water bursts out
         'secs': 3.0,
         'breath': 0.006,
-        'hold': {14, 15},
+        'hold': LIFTED,
         'lift': lambda t: -0.004 * math.exp(-(t - 1.3) / 0.12) * math.cos(2 * math.pi * 6 * (t - 1.3)) * ease((3.0 - t) / 0.5) if t > 1.3 else 0.0,
         'tracks': [
             *MARKS,
-            *drawn.steps((0.25, 14), (0.55, 15), (1.25, None), blend=1),  # cuts: a trident in two places would show twice
+            # Cuts (a trident in two places would show twice): up through 23, 14 and 24 to 15, two
+            # frames each; held; then driven down through them a frame each into the impact.
+            *drawn.steps((6 * F, 23), (8 * F, 14), (10 * F, 24), (12 * F, 15),
+                         (27 * F, 24), (28 * F, 14), (29 * F, 23), (30 * F, None), blend=1),
             (1, [(1.25, 0), (1.33, 1), (1.7, 1), (2.4, 0)]),
             (4, [(1.25, 0), (1.33, 1), (1.6, 1), (2.3, 0)]),
         ],
@@ -405,29 +409,29 @@ POSEIDON = {
         'hold': POINTED,
         'tracks': [*MARKS, (21, lambda t: 1.0)],
     },
-    'point-enter': {  # from idle's very figure: his hand closes (20) and points (21), cut; his markings flare
-        'secs': 16 * F,
-        'start': -16 * F,
+    'point-enter': {  # from idle's very figure: his hand closes (25, 20) and points (26, 21), cut; his markings flare
+        'secs': 18 * F,
+        'start': -18 * F,
         'once': True,
         'breath': 0.006,
         'hold': POINTED,
         'tracks': [
             *MARKS,
-            # Six frames as idle while his figure comes in (the page's crossfade), then the cuts: a
-            # hand in two places at once would show twice.
-            *drawn.steps((-10 * F, 20), (-7 * F, 21), (1.0, None), blend=1),
-            (1, [(-9 * F, 0), (-6 * F, 0.9), (-F, 0.15)]),
+            # Six frames as idle while his figure comes in (the page's crossfade), then the cuts, two
+            # frames each: a hand in two places at once would show twice.
+            *drawn.steps((-12 * F, 25), (-10 * F, 20), (-8 * F, 26), (-6 * F, 21), (1.0, None), blend=1),
+            (1, [(-9 * F, 0), (-5 * F, 0.9), (-F, 0.15)]),
         ],
     },
-    'point-leave': {  # back to idle: his hand opens (20)
-        'secs': 14 * F,
-        'start': -14 * F,  # it ends where idle's loop begins, which follows it
+    'point-leave': {  # back to idle: his hand opens (26, 20, 25)
+        'secs': 17 * F,
+        'start': -17 * F,  # it ends where idle's loop begins, which follows it
         'once': True,
         'breath': 0.006,
         'hold': POINTED,
         'tracks': [  # its first five frames are the point held: the page fades it in over his loop on them (host-clips.js leave())
             *MARKS,
-            *drawn.steps((-15 * F, 21), (-9 * F, 20), (-6 * F, None), blend=1),
+            *drawn.steps((-18 * F, 21), (-12 * F, 26), (-10 * F, 20), (-8 * F, 25), (-6 * F, None), blend=1),
         ],
     },
 }
