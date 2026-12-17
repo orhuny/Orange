@@ -29,6 +29,7 @@ export function createKit(api) {
     const scenery = document.querySelector('.scenery');
     const motion = () => !reducedMotion && !state.quick;
     const calm = () => !document.hidden && !state.busy && $('overlay').hidden;
+    const resting = () => document.body.classList.contains('lighter'); // the scene rests for the host's clips (host-clips.js lighten())
 
     // ---- The cosmos ------------------------------------------------------------------------
 
@@ -47,7 +48,7 @@ export function createKit(api) {
      * (kitArt.flow: each background and a mask of where its streams are, found by the art
      * build), mapped as the page's background is (centred, covering). Drawn at a quarter of the
      * pixels at about 30 fps and screened over the background; none without WebGL or with
-     * reduced motion.
+     * reduced motion. While the scene rests it holds, drawn again only as its colours change.
      */
     function nebula() {
         if (reducedMotion) return;
@@ -185,12 +186,19 @@ export function createKit(api) {
         const started = performance.now();
         let last = 0;
         let eclipse = 0;
+        let held = false; // drawn as it stays while the scene rests
+        addEventListener('resize', () => { held = false; }); // a new size clears it: drawn again even at rest
         const frame = (now) => {
             requestAnimationFrame(frame);
-            if (document.hidden || now - last < (document.body.classList.contains('lighter') ? 100 : 33)) return; // about 30 fps; 10 when the scene is lighter (host-clips.js relieve())
+            const rests = resting();
+            if (document.hidden || now - last < (rests ? 100 : 33)) return; // about 30 fps; 10 while its colours change in a resting scene
+            const to = document.body.classList.contains('free') ? 1 : 0;
+            if (rests && held && eclipse === to) return; // the scene rests (host-clips.js lighten()): it holds
             last = now;
+            held = rests;
             // Eases into the Eclipse's colours over about a second and a half.
-            eclipse += ((document.body.classList.contains('free') ? 1 : 0) - eclipse) * 0.04;
+            eclipse += (to - eclipse) * (rests ? 0.12 : 0.04);
+            if (Math.abs(to - eclipse) < 0.005) eclipse = to;
             gl.uniform1f(uT, (now - started) / 1000);
             gl.uniform1f(uEclipse, eclipse);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -201,6 +209,13 @@ export function createKit(api) {
     /** Asteroids float across at different depths, turning slowly; a few at a time. */
     function asteroidLoop() {
         setTimeout(asteroidLoop, rand(3500, 7000));
+        if (resting()) { // the scene rests: those still on their way (up to a minute) fade out
+            for (const r of document.querySelectorAll('.cosmos-rock:not(.going)')) {
+                r.classList.add('going');
+                r.animate([{ opacity: getComputedStyle(r).opacity }, { opacity: 0 }], 800).finished.catch(() => {}).then(() => r.remove());
+            }
+            return;
+        }
         const pool = art.asteroids ?? [];
         if (!pool.length || document.hidden || document.querySelectorAll('.cosmos-rock').length > 5) return;
         const depth = rand(0.25, 1);
@@ -230,7 +245,7 @@ export function createKit(api) {
     function shootingStarLoop() {
         setTimeout(shootingStarLoop, rand(7000, 15000));
         const src = theme.fx?.comet;
-        if (!src || !calm()) return;
+        if (!src || !calm() || resting()) return;
         const img = document.createElement('img');
         img.className = 'cosmos-streak';
         img.src = src;
@@ -259,7 +274,7 @@ export function createKit(api) {
         const fall = () => {
             setTimeout(fall, rand(260, 520));
             const rock = document.querySelector('.throne .pedestal')?.getBoundingClientRect();
-            if (document.hidden || !rock?.width || document.querySelectorAll('.cosmos-dust').length > 18) return;
+            if (document.hidden || resting() || !rock?.width || document.querySelectorAll('.cosmos-dust').length > 18) return;
             const dot = document.createElement('img');
             dot.className = 'cosmos-dust';
             dot.src = pool[Math.floor(Math.random() * pool.length)];

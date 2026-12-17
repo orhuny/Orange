@@ -215,8 +215,12 @@
         .host-fig.leaving { opacity: 1; transform: none; }
         .host-fig.on.held { opacity: 0; transition: none; }
         /* A device that drops the clips' frames (host-clips.js relieve()): the scene's own motion rests
-           where it is, so the host can move on. */
+           where it is, so the host can move on (host-clips.js also holds every endless animation in
+           the scene). In the bar, the spin button's breathing (a filter, drawn again each frame) and
+           the perch's hops rest too; the button still turns while it spins. As specific as the rules
+           that start them, whose shorthand would set them running again. */
         body.lighter .host, body.lighter .host-body, body.lighter .branch img, body.lighter .lantern, body.lighter .fireflies i { animation-play-state: paused; }
+        body.lighter .spin:not(:disabled):not(.busy), body.lighter .perch img { animation-play-state: paused; }
         @keyframes host-sway { 0%, 100% { rotate: -.7deg; } 50% { rotate: .7deg; scale: 1.012; } }
         @keyframes host-hover { 50% { translate: 0 -.8vmin; } }
         @keyframes wing-flutter { from { rotate: var(--wr); scale: 1 1; } to { rotate: calc(var(--wr) - 9deg); scale: .8 1; } }

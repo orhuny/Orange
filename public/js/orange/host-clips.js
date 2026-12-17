@@ -13,8 +13,11 @@
  * (a slow kiosk, a graphics card busy with something else) is measured while they play with the
  * game at rest and in sight (a spin's effects, free spins' above all, and a hidden or sleeping
  * screen would count against any device), and relieved step by step (relieve()): first the
- * scene's own motion rests for the rest of the visit (body.lighter: the theme's glows and the
- * host's hover pause; a kit may slow its own effects too) and the clips play on; dropping them
+ * scene's own motion rests (lighten(): body.lighter, every endless animation in the scene holds
+ * where it is, and the kits hold their canvases and send nothing new across the scene), for this
+ * visit and the next day's (LIGHTER_MS), and the clips play on. Anything moving in the scene has
+ * the whole screen drawn again, so only a scene at rest lets a weak graphics card keep up with
+ * the clips (the clip alone is cheap: only its own box is drawn). Dropping them
  * still, the host shows the stills for a while, and the clips come back by themselves (after
  * 20 s, then twice as long each time) or with the player's next touch, key or spin's end after
  * that; only a device that keeps dropping them, five times with no two smooth minutes between,
@@ -56,6 +59,8 @@ export function createHostClips({ theme, reducedMotion, rand, calm }) {
     const counted = new WeakMap();
     const stuckAt = new WeakMap(); // a clip on show -> its time at the last look, while it doesn't move
     const GESTURE = 0.4; // the chance that a loop of the pose's own clip is followed by a gesture
+    const LIGHTER_KEY = 'orange.lighter'; // until when (ms) this device's visits start with the scene at rest
+    const LIGHTER_MS = 24 * 3600_000;
     let clipFigs = [];
     const ways = new WeakMap(); // figure -> { enter, leave }: the way into its pose and out of it
     const wasOn = new WeakMap(); // figure -> whether it was on when last looked at
@@ -99,6 +104,7 @@ export function createHostClips({ theme, reducedMotion, rand, calm }) {
             leave?.addEventListener('ended', () => left(fig));
         }
         if (!clipFigs.length) return;
+        if (Number(stored(LIGHTER_KEY)) > Date.now()) lighten(); // this device dropped frames lately: no stutter before the guard finds it again
         const watch = new MutationObserver(syncClips);
         for (const fig of clipFigs) watch.observe(fig, { attributes: true, attributeFilter: ['class'] });
         addEventListener('resize', syncClips); // turned: the other layout's figures are on screen
@@ -331,6 +337,7 @@ export function createHostClips({ theme, reducedMotion, rand, calm }) {
             if (!relieve()) return; // the stills for now: retryClips() looks again
         }
         if (strikes && Date.now() - smoothSince > 120_000) strikes = 0;
+        if (lighter) hush(); // endless animations started since (a pose, free spins)
         unstick();
         setTimeout(watchClips, 4000);
     }
@@ -356,17 +363,53 @@ export function createHostClips({ theme, reducedMotion, rand, calm }) {
         }
     }
 
-    /** Too many of the clips' frames dropped: first the scene's own motion rests, for the rest of
-        the visit (body.lighter), and the clips play on (true); after that, the stills for a while
-        (restClips). */
+    /** Too many of the clips' frames dropped: first the scene's own motion rests, for this visit and
+        the next day's (lighten()), and the clips play on (true); after that, the stills for a
+        while (restClips). */
     function relieve() {
         if (lighter) {
             restClips();
             return false;
         }
+        lighten();
+        store(LIGHTER_KEY, String(Date.now() + LIGHTER_MS));
+        return true;
+    }
+
+    /** The scene rests: body.lighter (the theme's CSS and the kits, which hold their canvases and
+        start nothing new across the scene) and every endless animation holds (hush()). */
+    function lighten() {
         lighter = true;
         document.body.classList.add('lighter');
-        return true;
+        hush();
+    }
+
+    /** Every endless animation running in the scene holds where it is: its drift, glows and sway,
+        the host's hover and sway, the meters' turning. The play's own play on (the reels', the
+        bar's, a dialog's: a win's pulse, the spin button turning while it spins, a big win), and
+        so does anything that ends by itself. */
+    function hush() {
+        for (const a of document.getAnimations?.() ?? []) {
+            if (a.playState !== 'running' || a.effect?.getTiming?.().iterations !== Infinity) continue;
+            if (a.effect.target?.closest?.('dialog, .board, .bar')) continue;
+            a.pause();
+        }
+    }
+
+    function stored(key) {
+        try {
+            return localStorage.getItem(key);
+        } catch (_) {
+            return null; // no storage here (a sandboxed frame): each visit finds out again
+        }
+    }
+
+    function store(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        } catch (_) {
+            // as above
+        }
     }
 
     /** The stills for a while, the clips paused: they come back by themselves after 20 s, twice as

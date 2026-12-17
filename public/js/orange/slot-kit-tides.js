@@ -25,6 +25,7 @@ export function createKit(api) {
     const scenery = document.querySelector('.scenery');
     const motion = () => !reducedMotion && !state.quick;
     const calm = () => !document.hidden && !state.busy && $('overlay').hidden;
+    const resting = () => document.body.classList.contains('lighter'); // the scene rests for the host's clips (host-clips.js lighten())
 
     // ---- The sea ---------------------------------------------------------------------------
 
@@ -52,10 +53,11 @@ export function createKit(api) {
 
     /**
      * Caustic light: bright, slowly warping filaments, as sunlight makes through a rippling
-     * surface, stronger near the top. Drawn small (a quarter of the pixels) at about 30 fps;
-     * none without WebGL or with reduced motion. The canvas is light on clear: each pixel's
-     * colour already multiplied by its own alpha, the light's strength, so the page lays it
-     * over the sea with plain blending and it brightens what is under it as a screen would.
+     * surface, stronger near the top. Drawn small (a quarter of the pixels) at about 30 fps,
+     * holding while the scene rests; none without WebGL or with reduced motion. The canvas is
+     * light on clear: each pixel's colour already multiplied by its own alpha, the light's
+     * strength, so the page lays it over the sea with plain blending and it brightens what is
+     * under it as a screen would.
      * Not mix-blend-mode: a blend mode makes the graphics card copy out the whole sea under
      * a full-screen canvas every frame, a quarter of a weak card's time.
      */
@@ -122,9 +124,10 @@ export function createKit(api) {
         addEventListener('resize', fitGl);
         const started = performance.now();
         let last = 0;
+        addEventListener('resize', () => { last = 0; }); // a new size clears it: drawn again even at rest
         const frame = (now) => {
             requestAnimationFrame(frame);
-            if (document.hidden || now - last < (document.body.classList.contains('lighter') ? 100 : 33)) return; // 10 fps when the scene is lighter (host-clips.js relieve())
+            if (document.hidden || now - last < 33 || (resting() && last)) return; // about 30 fps; it holds while the scene rests
             last = now;
             gl.uniform1f(uT, (now - started) / 1000);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -138,7 +141,7 @@ export function createKit(api) {
         if (!pool.length) return;
         const rise = () => {
             setTimeout(rise, rand(260, 640));
-            if (document.hidden || document.querySelectorAll('.tides-bubble').length > 26) return;
+            if (document.hidden || resting() || document.querySelectorAll('.tides-bubble').length > 26) return;
             const host = Math.random() < 0.3 ? document.querySelector('.host-fig.on')?.getBoundingClientRect() : null;
             const x = host?.width ? rand(host.left + host.width * 0.25, host.right - host.width * 0.25) : rand(0, innerWidth);
             const y0 = host?.width ? host.bottom - host.height * 0.05 : innerHeight + 20;
@@ -169,7 +172,7 @@ export function createKit(api) {
     function fishLoop() {
         setTimeout(fishLoop, rand(16000, 32000));
         const pool = art.fish ?? [];
-        if (!pool.length || !calm()) return;
+        if (!pool.length || !calm() || resting()) return;
         const right = Math.random() < 0.5; // swims to the right (the art faces right)
         const n = Math.floor(rand(6, 12));
         const band = rand(0.18, 0.62) * innerHeight;
