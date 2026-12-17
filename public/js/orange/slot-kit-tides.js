@@ -52,14 +52,18 @@ export function createKit(api) {
 
     /**
      * Caustic light: bright, slowly warping filaments, as sunlight makes through a rippling
-     * surface, stronger near the top. Drawn small (a quarter of the pixels) at about 30 fps
-     * and screened over the background; none without WebGL or with reduced motion.
+     * surface, stronger near the top. Drawn small (a quarter of the pixels) at about 30 fps;
+     * none without WebGL or with reduced motion. The canvas is light on clear: each pixel's
+     * colour already multiplied by its own alpha, the light's strength, so the page lays it
+     * over the sea with plain blending and it brightens what is under it as a screen would.
+     * Not mix-blend-mode: a blend mode makes the graphics card copy out the whole sea under
+     * a full-screen canvas every frame, a quarter of a weak card's time.
      */
     function caustics() {
         if (reducedMotion) return;
         const c = document.createElement('canvas');
         c.className = 'tides-caustics';
-        const gl = c.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false });
+        const gl = c.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
         if (!gl) return;
         document.querySelector('.bg.night')?.after(c);
         const vs = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
@@ -75,7 +79,8 @@ export function createKit(api) {
                 vec2 uv = gl_FragCoord.xy / res.y;
                 float c = web(uv, 6.0, 1.0) * 0.65 + web(uv + vec2(3.1, 1.7), 10.0, 1.3) * 0.45;
                 float depth = smoothstep(-0.1, 1.0, gl_FragCoord.y / res.y);
-                gl_FragColor = vec4(vec3(0.55, 0.95, 1.0) * c * (0.25 + 0.75 * depth), 1.0);
+                float k = min(1.0, c * (0.25 + 0.75 * depth));
+                gl_FragColor = vec4(vec3(0.55, 0.95, 1.0) * k, k);
             }`;
         const shader = (type, src) => {
             const s = gl.createShader(type);

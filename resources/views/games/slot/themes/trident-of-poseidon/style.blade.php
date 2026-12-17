@@ -44,12 +44,17 @@
         .toggle[aria-pressed=true] { background: linear-gradient(180deg, #0c9fb0, #3ee6ec); border-color: rgba(200, 255, 255, .6);
                                      box-shadow: inset 0 2px 4px rgba(0, 40, 50, .35), 0 0 10px rgba(60, 230, 236, .5); }
 
-        /* The grid: a pane of sea glass, darker in the Abyss. */
-        .board { background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(170, 245, 255, .1) 0) 0 0 / calc(100% / 6) 100% repeat-x,
-                             radial-gradient(ellipse at 50% 30%, rgba(14, 104, 128, .5), rgba(2, 34, 52, .74));
+        /* The grid: a pane of sea glass, darker in the Abyss. Dense glass tinted with the sea the
+           shared frosted blur let through, not the blur itself: the caustics behind it move, and a
+           backdrop blur over moving light is redone every frame, a quarter of a weak graphics
+           card's time. The tints were fitted so the pane's colour, region by region, stays what
+           the blur gave. */
+        .board { -webkit-backdrop-filter: none; backdrop-filter: none;
+                 background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(170, 245, 255, .1) 0) 0 0 / calc(100% / 6) 100% repeat-x,
+                             radial-gradient(ellipse at 50% 30%, rgba(0, 135, 167, .8), rgba(32, 50, 55, .9));
                  box-shadow: inset 0 0 0 1px rgba(160, 240, 255, .2), inset 0 12px 34px rgba(0, 10, 25, .4); }
         body.free .board { background: linear-gradient(90deg, transparent calc(100% - 1px), rgba(120, 240, 240, .1) 0) 0 0 / calc(100% / 6) 100% repeat-x,
-                                       radial-gradient(ellipse at 50% 30%, rgba(4, 64, 84, .55), rgba(0, 10, 22, .8));
+                                       radial-gradient(ellipse at 50% 30%, rgba(0, 56, 75, .8), rgba(7, 24, 30, .9));
                            box-shadow: inset 0 0 0 1px rgba(90, 240, 230, .22), inset 0 12px 34px rgba(0, 0, 10, .5); }
         .sym > img, .sym .star, .sym .basket { filter: drop-shadow(0 4px 4px rgba(0, 16, 26, .55)); }
         .sym.win > img, .sym.win .star, .sym.win .basket { filter: drop-shadow(0 0 10px #c9fbff) drop-shadow(0 0 22px rgba(60, 230, 240, .8)); }
@@ -114,10 +119,13 @@
         .toast { background: rgba(6, 60, 84, .94); }
         .intro { background: #021a26; }
 
-        /* ---- The kit's layers (slot-kit-tides.js) ---- */
-        .tides-caustics { position: fixed; inset: 0; z-index: 0; pointer-events: none; mix-blend-mode: screen; opacity: .5; transition: opacity 1.4s ease; }
+        /* ---- The kit's layers (slot-kit-tides.js) ----
+           The caustics and the light shafts are light on clear, laid on with plain blending: no
+           mix-blend-mode, which would have the graphics card copy out the sea under them every
+           frame (the caustics' canvas is drawn premultiplied, so it brightens as a screen would). */
+        .tides-caustics { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5; transition: opacity 1.4s ease; }
         body.free .tides-caustics { opacity: .16; }
-        .tides-rays { position: absolute; left: -5vw; right: -5vw; top: -4vh; height: 75vh; pointer-events: none; opacity: .5; mix-blend-mode: screen;
+        .tides-rays { position: absolute; left: -5vw; right: -5vw; top: -4vh; height: 75vh; pointer-events: none; opacity: .5;
                       background: var(--rays) center top / 100% 100% no-repeat; transform-origin: 50% 0; animation: rays 11s ease-in-out infinite alternate; transition: opacity 1.4s ease; }
         body.free .tides-rays { opacity: 0; }
         @keyframes rays { from { transform: skewX(-4deg) scaleX(1.02); opacity: .38; } to { transform: skewX(5deg) scaleX(.98); opacity: .58; } }
