@@ -39,27 +39,9 @@ foreach ($names as $letter => [$name, $colour]) {
 }
 $frame = (array) ($art['frame'] ?? []);
 $meteors = array_map($img, (array) ($art['meteors'] ?? []));
-// The Titan's poses, and a pose's clip where one has been made (clips/clips.json,
-// scripts/art/stones-of-the-titan-drawn.py): the kit plays it in place of the still. Its gestures
-// ({pose}-{move} there, e.g. idle-glance) go with it as `moves`, by name: the kit slips one in now
-// and then between its loops. Two names are not gestures: `enter` and `leave` (command-enter), his
-// way into the pose and back out of it to idle, which the kit plays once as he takes it and leaves it.
-/** @var array<string, array<string, mixed>> $clips */
-$clips = is_file("{$dir}/clips/clips.json") ? (array) json_decode((string) file_get_contents("{$dir}/clips/clips.json"), true) : [];
-$there = static fn (array $clip): bool => is_file("{$dir}/".($clip['src'] ?? ''));
-$host = [];
-foreach ((array) ($art['host'] ?? []) as $pose => $meta) {
-    $host[$pose] = ['src' => $img((string) $meta['src'])] + (array) $meta;
-    $clip = $clips[$pose] ?? null;
-    if (is_array($clip) && $there($clip)) {
-        $host[$pose]['clip'] = ['src' => $img((string) $clip['src'])] + $clip;
-        foreach ($clips as $key => $move) {
-            if (is_array($move) && str_starts_with((string) $key, "{$pose}-") && $there($move)) {
-                $host[$pose]['clip']['moves'][substr((string) $key, strlen((string) $pose) + 1)] = ['src' => $img((string) $move['src'])] + $move;
-            }
-        }
-    }
-}
+// The Titan's poses, each with its clip where one has been made (scripts/art/stones-of-the-titan-drawn.py):
+// the page plays it in place of the still (host-clips.php, host-clips.js).
+$host = (require __DIR__.'/../../host-clips.php')($dir, $img, (array) ($art['host'] ?? []));
 
 return [
     'layout' => 'throne',
@@ -111,7 +93,7 @@ return [
     // his rock by `feet`). Command is his aim, idle's own figure with the sceptre raised at the
     // reels, standing exactly where idle stands (the theme's style changes between the two
     // quickly). The points are where the kit's effects leave or reach his hands; `clip` is the
-    // pose in motion (see $clips above).
+    // pose in motion (see $host above).
     'host' => $host,
     'hostReactions' => [
         'win' => ['command', 2400, 3],

@@ -204,6 +204,19 @@
         .host-body .wing.far { --wr: 22deg; height: calc(var(--wh) * 82%); filter: brightness(.8); animation-delay: -.16s; }
         .host-fig:is([data-pose=cheer], [data-pose=wow]) .wing { animation-duration: .17s; }
         .host-peek { display: none; }
+        /* A pose's clip (host-clips.js): over the still's box, with the still's look drawn into it
+           (scripts/art/host-drawn.py), so it has no filter of its own: one on a playing video would be
+           redrawn with every frame. Once it plays (.live) the still hides under it. On the way out of
+           a pose the figure stays on screen while its way out plays, and the pose it goes back to
+           waits unseen (.held); then the crossfade. */
+        .host-body .clip { position: absolute; z-index: 1; display: block; max-width: none; opacity: 0; pointer-events: none; }
+        .host-fig.live .clip.now { opacity: 1; }
+        .host-fig.live .host-body .pose { opacity: 0; }
+        .host-fig.leaving { opacity: 1; transform: none; }
+        .host-fig.on.held { opacity: 0; transition: none; }
+        /* A device that drops the clips' frames (host-clips.js relieve()): the scene's own motion rests
+           where it is, so the host can move on. */
+        body.lighter .host, body.lighter .host-body, body.lighter .branch img, body.lighter .lantern, body.lighter .fireflies i { animation-play-state: paused; }
         @keyframes host-sway { 0%, 100% { rotate: -.7deg; } 50% { rotate: .7deg; scale: 1.012; } }
         @keyframes host-hover { 50% { translate: 0 -.8vmin; } }
         @keyframes wing-flutter { from { rotate: var(--wr); scale: 1 1; } to { rotate: calc(var(--wr) - 9deg); scale: .8 1; } }

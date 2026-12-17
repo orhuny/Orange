@@ -264,4 +264,4 @@ The body never changes, so the game no longer dissolves one figure into another.
 - **his own picture under it all:** the transparent still from round 1, so his glow and the haze of his mane stay exactly as in the game;
 - **the game's look drawn in:** the filter the page puts on his still, so the clip needs none.
 
-Every motion repeats every 3 seconds and every clip lasts a whole number of them, so each clip starts and ends on his still and a gesture can follow his loop without a jolt. In the game, the cosmos kit (`public/js/orange/slot-kit-cosmos.js`, "His clips") plays a pose's clip over its still while he holds the pose. The stills stay with reduced motion and on a device too slow for video.
+Every motion repeats every 3 seconds and every clip lasts a whole number of them, so each clip starts and ends on his still and a gesture can follow his loop without a jolt. In the game, the page (`public/js/orange/host-clips.js`) plays a pose's clip over its still while he holds the pose. The stills stay with reduced motion and on a device too slow for video.

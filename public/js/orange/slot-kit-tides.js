@@ -124,7 +124,7 @@ export function createKit(api) {
         let last = 0;
         const frame = (now) => {
             requestAnimationFrame(frame);
-            if (document.hidden || now - last < 33) return;
+            if (document.hidden || now - last < (document.body.classList.contains('lighter') ? 100 : 33)) return; // 10 fps when the scene is lighter (host-clips.js relieve())
             last = now;
             gl.uniform1f(uT, (now - started) / 1000);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

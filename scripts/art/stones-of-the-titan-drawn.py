@@ -6,7 +6,7 @@ Reads each pose's picture, storage/app/art/stones-of-the-titan/video-in/titan-{p
 still on green, scripts/art/stones-of-the-titan-video-frames.py), the drawings made from it,
 frames/titan-{pose}-{n}.png, and his still itself (round1/char-titan-{pose}.png). Writes
 public/images/stones-of-the-titan/clips/titan-{clip}.webm (VP9 with transparency) and clips.json
-there, which the theme hands to the cosmos kit (slot-kit-cosmos.js, "His clips"). With no names it
+there, which the theme hands to the page (public/js/orange/host-clips.js). With no names it
 does every clip whose drawings are in. --parts also writes video-out/titan-{pose}-parts.png: what
 was lifted off and where the smoke and the cloth move. --keep keeps drawn/titan-{clip}.mkv, the
 frames before the page's look is drawn in (FFV1, lossless).
@@ -344,7 +344,7 @@ def spiral_in(t0, t1, back0, back1):
 
 
 # Timing sheets, by clip: a pose's own loop ('roar') and, for idle, his gestures ('idle-glance'),
-# which the game slips in now and then between idle loops (slot-kit-cosmos.js, "His clips").
+# which the game slips in now and then between idle loops (host-clips.js).
 # `tracks` are laid over his picture in order, each (drawing, keys) as in tutti-frutti-drawn.py
 # (keys: (seconds, opacity), eased) or (drawing, opacity at t).
 # `breath`: how far his chest and shoulders rise (a share of his height); a breath takes P.
@@ -454,7 +454,7 @@ SHEETS = {
         'start': -20 * F,  # it ends where idle's loop begins, which follows it
         'once': True,
         'breath': 0.006,
-        'tracks': [  # its first five frames are his aim held: the kit fades it in over his loop on them (slot-kit-cosmos.js leave())
+        'tracks': [  # its first five frames are his aim held: the page fades it in over his loop on them (host-clips.js leave())
             *fire(),
             *drawn.steps((-21 * F, AIM + 4), (-16 * F, AIM + 3), (-14 * F, AIM + 2), (-12 * F, AIM + 1), (-9 * F, None), blend=1),  # cut, as on the way in
         ],

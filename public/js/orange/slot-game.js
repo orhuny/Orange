@@ -6,6 +6,7 @@
  * the outcome it is given (slot-timeline.js turns it into steps). A plain ES module.
  */
 import { createGameBridge } from './bridge.js';
+import { createHostClips } from './host-clips.js';
 import { __, locale, upper } from './i18n.js';
 import {
     COLS, ROWS, MULTIPLIER, SCATTER, WILD, affordable, costsFrom, money, plan, playableSteps, setGrid, stake, starTier, toUnits, winAmount, winTier,
@@ -2241,6 +2242,8 @@ export function startSlot(cfg) {
         { transform: 'translateY(0)' },
     ];
     const hostFigs = [...document.querySelectorAll('.host-fig')];
+    // The host in motion: a pose's clips play over its still where the theme has them (host-clips.js).
+    const hostClips = createHostClips({ theme, reducedMotion, rand, calm: () => !document.hidden && !state.busy && $('overlay').hidden });
     let hostPose = 'idle';
     let hostBack = 0;
     let hostWait = 0;
@@ -2302,6 +2305,7 @@ export function startSlot(cfg) {
     /** A spin starts: she stops waiting, and calls back a bee that is out. */
     function hostSpin() {
         kit?.spinStart?.();
+        hostClips.spinStart();
         clearTimeout(hostWait);
         if (hostPose === 'waiting') hostShow('idle');
         beeShoo();
@@ -2310,6 +2314,7 @@ export function startSlot(cfg) {
     /** The game is idle again: she waits after a while, and now and then sends a bee out. */
     function hostRest() {
         kit?.rest?.();
+        hostClips.rest();
         clearTimeout(hostWait);
         if (hostFigs.length) hostWait = setTimeout(() => { if (!state.busy) hostShow('waiting'); }, HOST_WAIT_MS);
         beeWanderLater();
@@ -2702,6 +2707,7 @@ export function startSlot(cfg) {
     lineMarks();
     scenery();
     kit?.scenery?.();
+    hostClips.start();
     setTimeout(() => {
         preload();
         kit?.preload?.();

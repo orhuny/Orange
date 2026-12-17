@@ -48,21 +48,13 @@
         body.free .throne .host-body .pose, body.free .host-peek .host-body .pose {
                            filter: contrast(1.28) brightness(1.18) saturate(1.22) drop-shadow(0 0 1.5px rgba(255, 225, 190, 1)) drop-shadow(0 0 3px rgba(255, 140, 80, .95))
                                    drop-shadow(0 0 22px rgba(4, 2, 10, .9)) drop-shadow(0 16px 20px rgba(0, 0, 0, .6)); }
-        /* His pose's clip (slot-kit-cosmos.js "His clips"): over the still's box, the filter above
-           drawn into it (scripts/art/stones-of-the-titan-drawn.py, GRADE and SHADOWS), so it has
-           none of its own. Once it plays (.live) the still hides under it. */
-        .host-body .clip { position: absolute; z-index: 1; display: block; max-width: none; opacity: 0; pointer-events: none; }
-        .host-fig.live .clip.now { opacity: 1; }
-        .host-fig.live .host-body .pose { opacity: 0; }
-        /* His way out of a pose (the kit): his figure stays on screen while it plays, and the pose
-           he goes back to waits unseen; then the page's crossfade. */
-        .host-fig.leaving { opacity: 1; transform: none; }
-        .host-fig.on.held { opacity: 0; transition: none; }
+        /* His clips (host-clips.js, the shared page's .clip rules) carry the filter above drawn into
+           them (scripts/art/stones-of-the-titan-drawn.py, GRADE and SHADOWS). */
         /* His poses change softly (the shared page's swap is quick and springy, made for a little
            host): the new pose rises in over half a second on top of the old, which stays beneath
            until it is nearly covered and is gone as the new one is whole; his size eases, with no
            bounce. The kit
-           reads how long the old one takes to go (slot-kit-cosmos.js fadeOutMs). */
+           reads how long the old one takes to go (host-clips.js fadeOutMs). */
         @media (prefers-reduced-motion: no-preference) {
             .host-fig { transform: scale(.985); transition: opacity .4s cubic-bezier(.5, 0, .75, .3) .05s, transform .6s ease-in-out; }
             .host-fig.on { transform: none; transition: opacity .45s cubic-bezier(.25, .6, .4, 1), transform .6s ease-out; }
@@ -78,7 +70,7 @@
             .host-fig[data-pose=idle].on ~ .host-fig[data-pose=command].live:not(.on) { transition: opacity .1s linear .1s; }
             .host-fig[data-pose=idle].on:has(~ .host-fig[data-pose=command].live:not(.on)) { transition: opacity .1s linear; }
         }
-        /* A device that drops his clips' frames (slot-kit-cosmos.js relieve()): the scene's own motion
+        /* A device that drops his clips' frames (host-clips.js relieve()): the scene's own motion
            rests where it is (the glows, his hover, SPIN's breath, the asteroids' blur) so he can
            move on; the kit slows the nebula too. */
         body.lighter .branch::before, body.lighter .throne .host::after, body.lighter .host, body.lighter .spin { animation-play-state: paused; }
