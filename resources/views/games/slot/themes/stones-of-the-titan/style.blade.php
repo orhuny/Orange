@@ -66,6 +66,17 @@
         @media (prefers-reduced-motion: no-preference) {
             .host-fig { transform: scale(.985); transition: opacity .4s cubic-bezier(.5, 0, .75, .3) .05s, transform .6s ease-in-out; }
             .host-fig.on { transform: none; transition: opacity .45s cubic-bezier(.25, .6, .4, 1), transform .6s ease-out; }
+            /* His aim (command) is idle's very figure with his arm moved, so between the two his size
+               stays. With his clips playing (idle's .live as he turns to it, the aim's as he turns
+               back), whose way in begins on idle's still and way out ends on it, the aim comes in
+               quickly over idle (only what floats and flickers on him differs) and goes back as all
+               but a cut (the way out ends where idle's clip begins); with his stills only, the
+               softer change above, his arm dissolving. */
+            .host-fig[data-pose=command], .host-fig[data-pose=idle]:has(~ .host-fig[data-pose=command]:is(.on, .live)) { transform: none; }
+            .host-fig[data-pose=idle].live ~ .host-fig[data-pose=command].on { transition: opacity .2s ease-out; }
+            .host-fig[data-pose=idle].live:not(.on):has(~ .host-fig[data-pose=command].on) { transition: opacity .1s linear .12s; }
+            .host-fig[data-pose=idle].on ~ .host-fig[data-pose=command].live:not(.on) { transition: opacity .1s linear .1s; }
+            .host-fig[data-pose=idle].on:has(~ .host-fig[data-pose=command].live:not(.on)) { transition: opacity .1s linear; }
         }
         /* A device that drops his clips' frames (slot-kit-cosmos.js relieve()): the scene's own motion
            rests where it is (the glows, his hover, SPIN's breath, the asteroids' blur) so he can

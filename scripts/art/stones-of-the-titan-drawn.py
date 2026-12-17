@@ -31,13 +31,16 @@ like Tutti Frutti's girls (tutti-frutti-drawn.py, whose line-up, cut and key thi
 His gestures (idle-glance, -crush, -strike, -laugh, -rage) are idle clips too, over the same
 light, smoke, cloth, stones and shards (IDLE), with drawings 12-21 cut in by a cartoon's timing
 and effects drawn over him (glow, shockwave, heat_haze): the stones spiral into his fist and form
-again, the sceptre is lifted and slammed down, his body jolting from his soles. The other poses
-(command, crush, roar, summon, waiting) loop the same way over their own drawings (ROLES says
-what each is for): light running down his pointing arm (sweep), rock bursting from his fist
-(Fragments), the halo's shards sweeping to and fro, the eclipse turning in its swirl with its
-corona brightening as drawing 10 shows it (Eclipse) and ribbons of light spiralling up (Ribbons),
-fingers drumming on the sceptre. Places on him (his face, a fingertip, a fist, a foot) are
-found from the drawings, not art.json, whose points are off by up to 130 px.
+again, the sceptre is lifted and slammed down, his body jolting from his soles. His aim (the
+page's command pose) is idle's figure too, on a smaller picture of it with room for his arm
+(DRAWN_ON): drawings aim-1..4 raise the sceptre to aim its star at the stones, idle's drawings
+move the rest of him, and light runs up the shaft into the star, which flares and then beats
+(runs_up, shine); it makes his still for the page as well (made_still). The other poses (crush,
+roar, summon, waiting) loop the same way over their own drawings (ROLES says what each is for):
+rock bursting from his fist (Fragments), the halo's shards sweeping to and fro, the eclipse
+turning in its swirl with its corona brightening as drawing 10 shows it (Eclipse) and ribbons of
+light spiralling up (Ribbons), fingers drumming on the sceptre. Places on him (his face, a fist, a
+foot) are found from the drawings, not art.json, whose points are off by up to 130 px.
 Every motion repeats every P seconds and every clip lasts a whole number of them, so each clip
 starts and ends on his still and any clip can follow any other without a jolt.
 
@@ -56,6 +59,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath, ImageStat
+from PIL.PngImagePlugin import PngInfo
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -96,6 +100,22 @@ GRADE = (1.28, 1.18, 1.22)
 SHADOWS = [(0, 0, 1.5, (255, 246, 215, 1.0)), (0, 0, 3, (255, 205, 110, .95)), (0, 0, 22, (4, 2, 10, .9)), (0, 16, 20, (0, 0, 0, .6))]
 CSS_PX = 1.0  # clip px per CSS px: the clip is shown at about its own size on a 1080p screen
 PAD = 52  # clip px of room around him for the shadows
+SIDE = 40  # canvas px of room beside him, for his smoke and the stones' ring
+
+# A pose drawn on another's picture, made smaller on its own to give his arm room (video-in/
+# titan-aim.png, stones-of-the-titan-video-frames.py on_aim()): its drawings change that picture,
+# and the other pose's drawings, made smaller the same way, move the rest of him. In its tracks its
+# own drawing n is AIM + n. The page shows it as another pose's figure (PAGE_POSE: his aim is how he
+# takes 'command', so the clips are command, command-enter and command-leave), with a still made
+# here (made_still(): the other's still at its own size, AIM_ROOM px wider at the left for the
+# sceptre, under its drawing) for process-stones-of-the-titan.py, which places it on the other's.
+DRAWN_ON = {'aim': 'idle'}
+PAGE_POSE = {'aim': 'command'}
+CLIP_POSE = {page: pose for pose, page in PAGE_POSE.items()}
+AIM = 100
+AIM_ROOM = 480  # still px
+MADE = ART / 'made'
+STAR_LIGHT = (255, 236, 190)  # the light of the sceptre's star
 
 # What each pose's drawings are for, beyond a timing sheet's dissolves (the doc's tables):
 # - lifts: drawings that take a floating thing off him, so it can move on its own;
@@ -105,7 +125,6 @@ PAD = 52  # clip px of room around him for the shadows
 # - eyes: the drawing whose change is his eyes (the centre of his face);
 # - points: places found from a drawing: (drawing, how far a pixel changed to count), or 'foot',
 #   the lowest point of what it changed;
-# - axes: a drawing's length, for light running along it: (drawing, the point at its 0 end);
 # - treat: how a drawing is taken: 'dim' (only as a dimmer light of the picture's own colours: the
 #   tool tinted some ember drawings olive), 'light' (its light matched to the picture's around it:
 #   a turned head came back duller), 'fill' (what floats, kept out of it, filled in from the
@@ -113,13 +132,21 @@ PAD = 52  # clip px of room around him for the shadows
 #   'clear' (a limb moved away: around what it took off him, the still's faint rim goes too);
 # - hazy: drawings of his smoke and his head, laid over the haze around him in his still rather
 #   than in place of it (keyed off the green, a drawing's haze comes out patchy, and would grey
-#   it); not those that move a hand or the sceptre, which would leave its glow behind.
+#   it); not those that move a hand or the sceptre, which would leave its glow behind;
+# - moves (a pose drawn on another's picture, DRAWN_ON): its own drawings, which move part of him;
+#   the other's drawings are kept off all they change (they would paint the part back where it
+#   was), and so are his smoke's and cloth's motion (they would bend it);
+# - marks: places measured on its own drawings, on its picture (where no drawing changes only them);
+# - still: the drawing his still for the page shows (made_still()).
 ROLES = {
     'idle': {'lifts': {7: 'stones', 8: 'shards'}, 'stencils': {9: 'mane', 10: 'cloak'}, 'eyes': 3,
              'points': {'grip': (15, 80), 'foot': (16, 'foot')}, 'treat': {12: 'light', 13: 'light', 20: 'fill', 21: 'inside'},
              'hazy': {11, 12, 13, 18, 19, 20}},
-    'command': {'lifts': {4: 'shards'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'points': {'finger': (9, 60)}, 'treat': {2: 'dim', 12: 'clear', 13: 'clear'},
-                'axes': {'arm': (8, 'finger')}, 'hazy': {7}},
+    # His aim: idle's figure with his arm raising the sceptre to aim its star at the stones
+    # (frames/titan-aim-1..4, AIM + 1..4); the rest of him moves as in idle (its drawings).
+    'aim': {'lifts': {7: 'stones', 8: 'shards'}, 'stencils': {9: 'mane', 10: 'cloak'}, 'eyes': 3,
+            'moves': {AIM + 1, AIM + 2, AIM + 3, AIM + 4}, 'treat': {AIM + n: 'clear' for n in (1, 2, 3, 4)},
+            'marks': {'star': (105, 775), 'fist': (255, 920)}, 'still': AIM + 4},
     'crush': {'lifts': {4: 'shards', 10: 'fragments'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'points': {'fist': (9, 40)},
               'treat': {8: 'fill', 9: 'fill'}, 'hazy': {7}},
     'roar': {'lifts': {4: 'shards'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'hazy': {7}},
@@ -133,7 +160,16 @@ STENCIL_PIECE = 600  # quarter px: a stencil's smaller pieces are hot cracks or 
 def role_drawings(pose):
     r = ROLES[pose]
     found = {n for n, _ in r.get('points', {}).values()}
-    return set(r.get('lifts', {})) | set(r.get('stencils', {})) | set(r.get('swirls', {})) | set(r.get('lights', {})) | {r['eyes']} | found
+    return (set(r.get('lifts', {})) | set(r.get('stencils', {})) | set(r.get('swirls', {})) | set(r.get('lights', {})) | {r['eyes']} | found
+            | set(r.get('moves', ())) | ({r['still']} if 'still' in r else set()))
+
+
+def drawing_paths(pose):
+    """A pose's drawings by number: frames/titan-{pose}-{n}.png; for a pose drawn on another's
+    picture (DRAWN_ON), the other's by their numbers and its own as AIM + n."""
+    def of(name, plus=0):
+        return {plus + int(p.stem.rsplit('-', 1)[1]): p for p in DRAWINGS.glob(f'titan-{name}-*.png') if p.stem.rsplit('-', 1)[1].isdigit()}
+    return {**of(DRAWN_ON[pose]), **of(pose, AIM)} if pose in DRAWN_ON else of(pose)
 
 
 def fire(breath=P):
@@ -169,42 +205,25 @@ def held(t, t0, t1, rise, fall):
     return min(ease((t - t0) / rise), ease((t1 - t) / fall))
 
 
-def waves(peak, every, start, count, width):
-    """Opacity at t: `count` bumps up to `peak`, `every` s apart from `start`, each `width` s wide."""
-    def at(t):
-        v = 0.0
-        for i in range(count):
-            u = (t - start - i * every) / width
-            if 0 < u < 1:
-                v = max(v, peak * math.sin(math.pi * u) ** 2)
-        return v
-    return at
-
-
 def flicker(n, peak, t0, t1, rate, phase):
     """Drawing `n` flickering up to `peak` between t0 and t1."""
     return (n, lambda t: peak * held(t, t0, t1, 0.2, 0.3) * max(0.0, math.sin(2 * math.pi * rate * t + phase)) ** 2)
 
 
-def sweep(n, axis, start, every, count, secs, width=0.22, rest=0.25):
-    """Drawing `n` shown as a band of light running along it, from `axis`'s 1 end to its 0 end
-    (see Pose.axes), starting at `start` and every `every` s after, `count` times, each taking
-    `secs`; behind the band it fades from `rest`."""
-    def shape(u, t):
-        best = 0.0
-        for i in range(count):
-            p = (t - start - i * every) / secs
-            if -0.05 < p < 1.35:
-                s = 1.12 - 1.3 * p  # where the band is: from beyond the 1 end to past the 0 end
-                d = u - s
-                head = max(0.0, 1 - abs(d) / width) ** 1.5
-                tail = rest * math.exp(-d / 0.35) * min(1.0, (1.35 - p) / 0.35) if d > 0 else 0.0
-                best = max(best, head, tail)
-        return best
-    return (n, lambda t: 1.0, (axis, shape))
-
-
 # Effects drawn over his frame (RGBA, before his breath), each fx(pose, frame, t) -> frame.
+
+def disc(frame, x, y, r, k, colour, squash=1.0):
+    """`frame` with a soft round light over (x, y), about 1.4 r across, at strength k (0-1)."""
+    size = (4 * r + 1, max(5, round((4 * r + 1) * squash)))  # room for the blur: none of it cut off
+    a = Image.new('L', size)
+    ImageDraw.Draw(a).ellipse((r * 1.3, size[1] * 0.325, size[0] - r * 1.3, size[1] * 0.675), fill=255)
+    a = a.filter(ImageFilter.GaussianBlur(r * 0.32)).point(lambda v: round(v * k))
+    light = Image.new('RGBA', size, colour)
+    light.putalpha(a)
+    layer = Image.new('RGBA', frame.size)
+    layer.paste(light, (round(x - size[0] / 2), round(y - size[1] / 2)))
+    return Image.alpha_composite(frame, layer)
+
 
 def glow(at, colour, t0, rise, fall, radius, peak=1.0, squash=1.0):
     """A soft round light at a point of his (pose.points[at]) that flares at t0 and dies down."""
@@ -214,16 +233,47 @@ def glow(at, colour, t0, rise, fall, radius, peak=1.0, squash=1.0):
             return frame
         k = peak * (ease((u + rise) / rise) if u < 0 else (1 - u / fall) ** 1.6)
         x, y = pose.points[at]
-        r = round(radius * (1 + 0.25 * max(0.0, u) / fall))
-        size = (4 * r + 1, max(5, round((4 * r + 1) * squash)))  # room for the blur: none of it cut off
-        a = Image.new('L', size)
-        ImageDraw.Draw(a).ellipse((r * 1.3, size[1] * 0.325, size[0] - r * 1.3, size[1] * 0.675), fill=255)
-        a = a.filter(ImageFilter.GaussianBlur(r * 0.32)).point(lambda v: round(v * k))
-        light = Image.new('RGBA', size, colour)
-        light.putalpha(a)
-        layer = Image.new('RGBA', frame.size)
-        layer.paste(light, (round(x - size[0] / 2), round(y - size[1] / 2)))
-        return Image.alpha_composite(frame, layer)
+        return disc(frame, x, y, round(radius * (1 + 0.25 * max(0.0, u) / fall)), k, colour, squash)
+    return fx
+
+
+def shine(at, colour, radius, keys):
+    """A soft round light at a point of his as strong as `keys` say at t (keys or a function of t,
+    as a track's); past 1 it grows instead, as the square root (at 2, 1.41 times as wide)."""
+    def fx(pose, frame, t):
+        v = level(keys, t)
+        if v < 0.002:
+            return frame
+        x, y = pose.points[at]
+        return disc(frame, x, y, round(radius * max(1.0, v) ** 0.5), min(1.0, v), colour)
+    return fx
+
+
+def runs_up(path, t0, secs, colour, radius):
+    """A spot of light running along a line through points of his (`path`, their names) from t0,
+    over `secs`, gathering speed, a fading tail behind it; it sinks into the last point."""
+    def fx(pose, frame, t):
+        u = (t - t0) / secs
+        if not 0 < u < 1.3:
+            return frame
+        points = [pose.points[p] for p in path]
+        legs = [math.dist(a, b) for a, b in zip(points, points[1:])]
+
+        def along(v):  # the point v (0-1) of the way along
+            d = v * sum(legs)
+            for (ax, ay), (bx, by), leg in zip(points, points[1:], legs):
+                if d <= leg:
+                    return ax + (bx - ax) * d / leg, ay + (by - ay) * d / leg
+                d -= leg
+            return points[-1]
+
+        fade = min(1.0, (1.3 - u) / 0.3)
+        for lag, size, k in ((0.24, 0.6, 0.3), (0.12, 0.8, 0.55), (0.0, 1.0, 1.0)):
+            v = u - lag
+            if v > 0:
+                x, y = along(min(1.0, v) ** 2)
+                frame = disc(frame, x, y, round(radius * size), k * fade, colour)
+        return frame
     return fx
 
 
@@ -296,8 +346,7 @@ def spiral_in(t0, t1, back0, back1):
 # Timing sheets, by clip: a pose's own loop ('roar') and, for idle, his gestures ('idle-glance'),
 # which the game slips in now and then between idle loops (slot-kit-cosmos.js, "His clips").
 # `tracks` are laid over his picture in order, each (drawing, keys) as in tutti-frutti-drawn.py
-# (keys: (seconds, opacity), eased) or (drawing, opacity at t), or (drawing, opacity at t,
-# (axis, shape)) for a drawing shown only where shape(u, t) says (see sweep()).
+# (keys: (seconds, opacity), eased) or (drawing, opacity at t).
 # `breath`: how far his chest and shoulders rise (a share of his height); a breath takes P.
 # `lift` and `tilt`: more rise (a share of his height) and a lean (degrees) at t, from his soles.
 # `stones`: how the stones above his palm move (spiral_in()); `swing`: how far (radians) the halo's
@@ -376,41 +425,39 @@ SHEETS = {
         'fx': [heat_haze([(0.35, 0), (0.85, 1), (1.95, 1), (2.6, 0)]), ring_back([(0.15, 0), (0.75, 1), (2.0, 1), (2.75, 0)])],
         'room': (130, 30),
     },
-    'command': {  # light runs down his pointing arm and gathers at his fingertip, his glare hardens, the star beats
-        'secs': 6.0,
+    # His aim (the aim pose, shown as the page's 'command'): idle's figure, the rest of him moving
+    # as in idle, his arm raising the sceptre to aim its star at the stones.
+    'command': {  # he holds his aim, the star beating twice in each P
+        'secs': P,
         'breath': 0.006,
-        'tracks': [
-            *fire(),
-            swell(7, 6.0, 0.8),
-            pulse(10, P / 2, 0.85),
-            sweep(8, 'arm', 0.3, P, 2, 1.0),
-            (9, waves(1.0, P, 1.05, 2, 1.1)),
-            (11, [(2.1, 0), (2.5, 1), (3.6, 1), (4.0, 0)]),
-            (3, [(4.3, 0), (4.7, 1), (5.2, 1), (5.7, 0)]),
-        ],
+        'tracks': [*fire(), (AIM + 4, lambda t: 1.0)],
+        'fx': [shine('star', STAR_LIGHT, 44, lambda t: 0.6 + 0.3 * math.cos(2 * math.pi * t / (P / 2)))],
     },
-    'command-enter': {  # from standing: his arm, drawn back to his chest (12), sweeps out low (13) and up to point, and his fingertip flashes
-        'secs': 24 * F,
-        'start': -24 * F,
+    'command-enter': {  # from standing, idle's very figure: his arm sweeps the sceptre up (aim-1..4), light runs up it and the star flares
+        'secs': 32 * F,
+        'start': -32 * F,
         'once': True,
         'breath': 0.006,
         'tracks': [
             *fire(),
-            swell(7, 6.0, 0.8),
-            pulse(10, P / 2, 0.85),
-            # Soft: 12 holds while his figure fades in (the page's crossfade, about .45 s), then each
-            # drawing dissolves into the next over four frames (1/6 s), not cut.
-            *drawn.steps((-28 * F, 12), (-16 * F, 13), (-11 * F, None), blend=4),
-            (9, [(-7.5 * F, 0), (-6.5 * F, 1), (-5 * F, 1), (-F, 0)]),
+            # Seven frames as idle while his figure comes in (the page's crossfade), then a drawing
+            # every three frames, each dissolving into the next over those three.
+            *drawn.steps((-25 * F, AIM + 1), (-22 * F, AIM + 2), (-19 * F, AIM + 3), (-16 * F, AIM + 4), (1.0, None), blend=3),
         ],
+        # The flare settles to where his loop's beat begins (0.9, at its height).
+        'fx': [runs_up(('fist', 'star'), -13 * F, 6 * F, STAR_LIGHT, 26),
+               shine('star', STAR_LIGHT, 44, [(-9 * F, 0), (-6 * F, 1.7), (-F, 0.9)])],
     },
-    'command-leave': {  # back to standing: his arm comes back in, low (13) and up to his chest (12), and holds there while he turns
+    'command-leave': {  # back to standing: his arm brings the sceptre down (aim-4..1), and he is idle's figure again
         'secs': 20 * F,
+        'start': -20 * F,  # it ends where idle's loop begins, which follows it
         'once': True,
         'breath': 0.006,
-        'tracks': [  # its first five frames are his still: the kit fades it in over his loop on them (slot-kit-cosmos.js leave())
-            *drawn.steps((4 * F, 13), (10 * F, 12), (22 * F, None), blend=4),
+        'tracks': [  # its first five frames are his aim held: the kit fades it in over his loop on them (slot-kit-cosmos.js leave())
+            *fire(),
+            *drawn.steps((-23 * F, AIM + 4), (-15 * F, AIM + 3), (-12 * F, AIM + 2), (-9 * F, AIM + 1), (-6 * F, None), blend=3),
         ],
+        'fx': [shine('star', STAR_LIGHT, 44, [(-20 * F, 0.7), (-16 * F, 0.7), (-11 * F, 0)])],
     },
     'crush': {  # the light in his fist throbs with his grip, and rock bursts out of it again and again
         'secs': 6.0,
@@ -513,21 +560,6 @@ def lit_like(im, picture, where, r=40):
         bands.append(ImageMath.lambda_eval(lambda m: m['d'] * m['min'](m['max']((m['n'] + 0.5) / (m['e'] + 0.5), 0.8), 1.4),
                                            d=dc.convert('F'), n=num, e=den).convert('L'))
     return Image.composite(Image.merge('RGB', bands), im, where)
-
-
-def axis(mask, box, end):
-    """How far along a drawing's change each pixel of `box` lies (L, 0-255): 0 at `end` (a place
-    on him), 255 at the far end of `mask`, along the line from `end` through its middle."""
-    cx, cy = centre(mask)
-    ex, ey = end
-    length = math.hypot(cx - ex, cy - ey)
-    ux, uy = (cx - ex) / length, (cy - ey) / length
-    m = mask.crop(box)
-    far = max(((box[0] + x - ex) * ux + (box[1] + y - ey) * uy for y in range(0, m.height, 3) for x in range(0, m.width, 3) if m.getpixel((x, y)) > 128),
-              default=length * 2)
-    out = Image.new('L', (box[2] - box[0], box[3] - box[1]))
-    out.putdata([round(255 * min(1.0, max(0.0, ((x - ex) * ux + (y - ey) * uy) / far))) for y in range(box[1], box[3]) for x in range(box[0], box[2])])
-    return out
 
 
 def pieces(mask, smallest):
@@ -1175,13 +1207,25 @@ class Pose:
 
     def __init__(self, pose, needs, parts_sheet=False):
         self.pose = pose
+        self.page = PAGE_POSE.get(pose, pose)  # the page's pose whose figure plays its clips
+        on = DRAWN_ON.get(pose)
         picture = Image.open(PICTURES / f'titan-{pose}.png').convert('RGB')
-        still = dusted(Image.open(ART / 'round1' / f'char-titan-{pose}.png'))
+        still = dusted(Image.open(ART / 'round1' / f'char-titan-{on or pose}.png'))
         self.still = still
-        self.c = W / still.width  # canvas px per still px
-        self.top = H - pictures.BOTTOM - round(still.height * self.c)
+        # A point (x, y) of the still is at (left + c * x, top + cy * y) on the canvas.
+        self.c = self.cy = W / still.width
+        self.left, self.top = 0, H - pictures.BOTTOM - round(still.height * self.c)
         base = Image.new('RGBA', (W, H))
         base.paste(resized(still, (W, round(still.height * self.c))), (0, self.top))
+        self.place = None
+        if on:  # the other's picture made smaller, as on this one's picture (on_aim())
+            scale, x, y = self.place = pictures.aim_place(Image.open(PICTURES / f'titan-{on}.png'))
+            size = (round(W * scale), round(H * scale))
+            small = Image.new('RGBA', (W, H))
+            small.paste(resized(base, size), (x, y))
+            base = small
+            self.c, self.cy = self.c * size[0] / W, self.cy * size[1] / H
+            self.left, self.top = x, y + self.top * size[1] / H
         self.her = base.convert('RGBa')
         figure = solid(base.getchannel(3), 24)
         self.box = figure.filter(ImageFilter.MinFilter(5)).getbbox()
@@ -1190,14 +1234,17 @@ class Pose:
         roles = ROLES[pose]
         lifts, stencils, swirls, lights, treat = (roles.get(k, {}) for k in ('lifts', 'stencils', 'swirls', 'lights', 'treat'))
         keep_changed = set(lifts) | set(swirls) | {roles['eyes']} | {n for n, _ in roles.get('points', {}).values()}
-        paths = {int(p.stem.rsplit('-', 1)[1]): p for p in DRAWINGS.glob(f'titan-{pose}-*.png') if p.stem.rsplit('-', 1)[1].isdigit()}
+        paths = drawing_paths(pose)
         missing = sorted(set(needs) - set(paths))
         if missing:
             raise FileNotFoundError(f'titan-{pose}: no drawing {", ".join(map(str, missing))}')
         self.cels, self.masks, self.changed, self.lights, faults = {}, {}, {}, {}, []
         area = (self.box[2] - self.box[0]) * (self.box[3] - self.box[1])
         for n in sorted(needs):
-            im, (s, d) = drawn.aligned(Image.open(paths[n]).convert('RGB'), picture, self.box, bg)
+            drawing = Image.open(paths[n]).convert('RGB')
+            if self.place and n < AIM:  # the other pose's, made smaller as its picture is
+                drawing = pictures.on_aim(drawing, self.place)
+            im, (s, d) = drawn.aligned(drawing, picture, self.box, bg)
             if n in stencils:
                 self.masks[stencils[n]] = big_pieces(ImageChops.darker(stencil(im), figure))
                 print(f'  {paths[n].name}: the {stencils[n]}, {ImageStat.Stat(self.masks[stencils[n]]).sum[0] / 255 / area:.1%} of his box')
@@ -1238,6 +1285,7 @@ class Pose:
                 self.points[name] = (b[0] + x, b[3] - 30 + y)
             else:
                 self.points[name] = centre(solid(self.changed[n], how))
+        self.points.update(roles.get('marks', {}))
 
         # His still with the floating things taken off, for good: the stones' whole patch from
         # drawing 7 (the ring and the haze there are drawn back over it from the still, see Stones),
@@ -1277,7 +1325,12 @@ class Pose:
         away = ImageChops.invert(grown(solid(a, 220), 6)).filter(ImageFilter.GaussianBlur(1.5))
         haze = Image.composite(self.rest, Image.new('RGBa', (W, H)), ImageChops.multiply(thin, away)).convert('RGBA')  # what floats, lifted off
         inside = None
-        for n, cel in self.cels.items():
+        # A pose drawn on another's picture: the other's drawings keep off all its own change (moves).
+        moves = roles.get('moves', set())
+        moved = Image.new('L', (W, H))
+        keep_off = None
+        for n in sorted(self.cels, key=lambda n: n not in moves):  # its own first
+            cel = self.cels[n]
             if n in lifts:
                 continue
             box = cel[3].getbbox()
@@ -1304,14 +1357,21 @@ class Pose:
                 if inside is None:
                     inside = ImageChops.invert(grown(ImageChops.invert(solid(self.her.getchannel(3), 200)), 3)).filter(ImageFilter.GaussianBlur(1.5))
                 cel[3] = ImageChops.darker(cel[3], inside)
+            if n in moves:
+                moved = ImageChops.lighter(moved, cel[3])
+            elif moves:
+                if keep_off is None:
+                    keep_off = ImageChops.invert(grown(solid(moved, 8), 4)).filter(ImageFilter.GaussianBlur(2))
+                cel[3] = ImageChops.darker(cel[3], keep_off)
             cel.append(cel[3].getbbox())
-        # Lengths along drawings, for light running along them (sweep()): 0 at a place on him, 1 at the far end.
-        self.axes = {}
-        for name, (n, at) in roles.get('axes', {}).items():
-            if n in self.cels and at in self.points:
-                self.axes[name] = axis(self.cels[n][2], self.cels[n][4], self.points[at])
+        self.moved = moved
 
         self.flows = []
+        if moves:  # his smoke and cloth hold still where a drawing of its own moves part of him, nor do their stars twinkle there
+            held = grown(solid(moved, 8), 6)
+            lifted = ImageChops.lighter(lifted, held)
+            for part, mask in self.masks.items():
+                self.masks[part] = ImageChops.darker(mask, ImageChops.invert(held))
         if 'mane' in self.masks:
             head = self.points['eyes']
             self.mane = flow_weight(self.masks['mane'], figure, lifted, face=head)
@@ -1325,8 +1385,33 @@ class Pose:
         twinkling = [(self.masks[p], k, colour) for p, k, colour in (('mane', 22, (255, 240, 205)), ('cloak', 40, (215, 228, 255))) if p in self.masks]
         self.twinkles = Twinkles(self.her, twinkling, random.Random(5))
         print(f'  points: {", ".join(f"{k} ({x:.0f}, {y:.0f})" for k, (x, y) in self.points.items())}')
+        if 'still' in roles:
+            self.made_still(still, roles['still'], on)
         if parts_sheet:
             self.parts_sheet()
+
+    def made_still(self, under, n, on):
+        """His still for the page, made/char-titan-{pose}.png: `under`, the other pose's still, at its
+        own size on a canvas AIM_ROOM px wider at the left for the sceptre, with drawing n laid over
+        it where it changes him (made bigger to that size). The PNG notes where the other's still
+        lies in it ('drawn-on': pose, x, y) for process-stones-of-the-titan.py, which places it on
+        that one's. From here on the still is this one (the clips' boxes are on it)."""
+        size = (under.width + AIM_ROOM, under.height)
+        self.left -= self.c * AIM_ROOM
+        to_canvas = (self.c, 0, self.left, 0, self.cy, self.top)
+        _, cel, _, soft, _ = self.cels[n]
+        out = Image.new('RGBa', size)
+        out.paste(under.convert('RGBa'), (AIM_ROOM, 0))
+        out = Image.composite(cel.transform(size, Image.AFFINE, to_canvas, resample=Image.BICUBIC), out,
+                              soft.transform(size, Image.AFFINE, to_canvas, resample=Image.BICUBIC))
+        out = dusted(out.convert('RGBA'))
+        info = PngInfo()
+        info.add_text('drawn-on', f'{on} {AIM_ROOM} 0')
+        MADE.mkdir(parents=True, exist_ok=True)
+        out.save(MADE / f'char-titan-{self.pose}.png', pnginfo=info)
+        self.still = out
+        print(f'  {(MADE / f"char-titan-{self.pose}.png").relative_to(REPO)}: {size[0]} x {size[1]}; its points: '
+              + ', '.join(f'{k} ({(x - self.left) / self.c:.0f}, {(y - self.top) / self.cy:.0f})' for k, (x, y) in self.points.items()))
 
     def frame(self, sheet, t):
         """His frame at `t` s on the canvas (RGBA)."""
@@ -1343,9 +1428,6 @@ class Pose:
             if not box:
                 continue
             mask = soft.crop(box)
-            if len(track) > 2:  # shown only where its shape says, along an axis
-                name, shape = track[2]
-                mask = ImageChops.multiply(mask, self.axes[name].point([round(255 * shape(i / 255, t)) for i in range(256)]))
             if v < 0.998:
                 mask = mask.point(lambda p, v=v: round(p * v))
             frame.paste(Image.composite(cel.crop(box), frame.crop(box), mask), box[:2])
@@ -1430,15 +1512,19 @@ def render(pose, clip, sheet, scale, crf, keep):
     secs, once, start = sheet['secs'], sheet.get('once', False), sheet.get('start', 0.0)
     if not once and abs(secs / P - round(secs / P)) > 1e-6:
         raise ValueError(f'{name}: {secs} s is not a whole number of {P} s')
-    served = Image.open(PUBLIC / 'host' / f'titan-{pose.pose}.webp')
+    served = Image.open(PUBLIC / 'host' / f'titan-{pose.page}.webp')
     sx0, sy0, sx1, sy1 = pose.still.getchannel(3).getbbox()
+    if abs(served.width / served.height - (sx1 - sx0) / (sy1 - sy0)) > 0.005:
+        print(f'  ! host/titan-{pose.page}.webp is not his still yet: run process-stones-of-the-titan.py --only-host, then this again')
     q = served.height / (sy1 - sy0)  # served px per still px
     k = q * scale / pose.c  # clip px per canvas px
     # Canvas px above and below him for what rises, floats and billows, and room for any drawing
-    # of the clip that reaches past him (a sceptre raised, a mane flared).
+    # of the clip that reaches past him (a sceptre raised, a mane flared); at the sides, as far as
+    # he or a drawing reaches, and SIDE more.
     above, below = sheet.get('room', (70, 23))
     boxes = [pose.cels[track[0]][4] for track in sheet['tracks'] if track[0] in pose.cels and pose.cels[track[0]][4]]
-    crop = (0, max(0, min([pose.box[1] - above] + [b[1] - 30 for b in boxes])), W, min(H, max([pose.box[3] + below] + [b[3] + 10 for b in boxes])))
+    crop = (max(0, min([pose.box[0]] + [b[0] for b in boxes]) - SIDE), max(0, min([pose.box[1] - above] + [b[1] - 30 for b in boxes])),
+            min(W, max([pose.box[2]] + [b[2] for b in boxes]) + SIDE), min(H, max([pose.box[3] + below] + [b[3] + 10 for b in boxes])))
     cw, ch = round((crop[2] - crop[0]) * k), round((crop[3] - crop[1]) * k)
     ow, oh = (cw + 2 * PAD + 1) // 2 * 2, (ch + 2 * PAD + 1) // 2 * 2
     kx, ky = cw / (crop[2] - crop[0]), ch / (crop[3] - crop[1])
@@ -1482,8 +1568,10 @@ def render(pose, clip, sheet, scale, crf, keep):
         lossless.wait()
     if enc.wait():
         sys.exit(f'{name}: ffmpeg failed to encode')
-    if reach[1] <= crop[1] + 1 or reach[3] >= crop[3] - 1:
+    if reach[1] <= crop[1] + 1 or reach[3] >= crop[3] - 1 or (reach[0] <= crop[0] + 1 and crop[0] > 0) or (reach[2] >= crop[2] - 1 and crop[2] < W):
         print(f'  ! {name}: he reaches past the clip\'s box ({reach} beyond {crop}): give it more room')
+    if reach[0] <= 0 or reach[2] >= W:
+        print(f'  ! {name}: he reaches past the canvas ({reach})')
     d_start = video.difference(first.crop(pose.box), pose.her.convert('RGBA').crop(pose.box))
     d_loop = video.difference(first.crop(pose.box), last.crop(pose.box))
 
@@ -1506,7 +1594,7 @@ def render(pose, clip, sheet, scale, crf, keep):
     ends = f'last against the still {video.difference(last.crop(pose.box), pose.her.convert("RGBA").crop(pose.box)):.2f}' if once else f'last against first {d_loop:.2f}'
     print(f'{name}: {count} frames ({secs:g} s), {ow}x{oh}, {size / 1024:.0f} KB; first frame against the still {d_start:.2f}, {ends}')
     # Its box on the still (in fractions of the still's own box, which the page lays out).
-    to_still = lambda x, y: (x / pose.c, (y - pose.top) / pose.c)  # noqa: E731
+    to_still = lambda x, y: ((x - pose.left) / pose.c, (y - pose.top) / pose.cy)  # noqa: E731
     (bx0, by0), (bx1, by1) = to_still(crop[0] - PAD / kx, crop[1] - PAD / ky), to_still(crop[0] + (ow - PAD) / kx, crop[1] + (oh - PAD) / ky)
     return {'src': f'clips/{name}.webm', 'x': round((bx0 - sx0) / (sx1 - sx0), 4), 'y': round((by0 - sy0) / (sy1 - sy0), 4),
             'w': round((bx1 - bx0) / (sx1 - sx0), 4), 'h': round((by1 - by0) / (sy1 - sy0), 4), 'secs': round(count / FPS, 3), 'loop': not once}
@@ -1524,12 +1612,12 @@ def main():
     for clip in wanted:
         if clip not in SHEETS:
             sys.exit(f'{clip}: no timing sheet (one of {", ".join(SHEETS)})')
-        by_pose.setdefault(clip.split('-')[0], []).append(clip)
+        by_pose.setdefault(CLIP_POSE.get(clip.split('-')[0], clip.split('-')[0]), []).append(clip)
     for pose_name, clips in by_pose.items():
-        have = {int(p.stem.rsplit('-', 1)[1]) for p in DRAWINGS.glob(f'titan-{pose_name}-*.png') if p.stem.rsplit('-', 1)[1].isdigit()}
+        have = set(drawing_paths(pose_name))
         for clip in list(clips):
             waiting = sorted({track[0] for track in SHEETS[clip]['tracks'] if isinstance(track[0], int)} - have)
-            if waiting and clip != pose_name:
+            if waiting and clip != PAGE_POSE.get(pose_name, pose_name):
                 print(f'titan-{clip}: waiting for drawing {", ".join(map(str, waiting))}')
                 clips.remove(clip)
         if not clips:

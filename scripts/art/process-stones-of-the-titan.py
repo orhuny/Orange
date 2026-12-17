@@ -5,7 +5,9 @@ theme.php reads. Prompts: docs/art/stones-of-the-titan-prompts.md.
     python -I scripts/art/process-stones-of-the-titan.py [--out DIR] [--only-host]
 
 The raw files are read from storage/app/art/stones-of-the-titan/round1/, under the names in
-the prompts doc. Most come transparent; the frame comes on magenta, light effects on black.
+the prompts doc. Most come transparent; the frame comes on magenta, light effects on black. His
+aim (the command pose) is made, not delivered: scripts/art/stones-of-the-titan-drawn.py writes it
+to made/ from idle's still and its drawings, so run that first.
 
 Until a file is delivered, a placeholder drawn here takes its place at the same served path
 (art.json "placeholders" lists them), so the game is playable before the art is done and each
@@ -26,7 +28,7 @@ from artlib import (Out, cut_pieces, dusted, fit, fit_width, frame_pieces, frame
                     light, resized, square, trimmed, unmagenta)
 
 REPO = Path(__file__).resolve().parents[2]
-ROUNDS = [REPO / 'storage' / 'app' / 'art' / 'stones-of-the-titan' / 'round1']
+ROUNDS = [REPO / 'storage' / 'app' / 'art' / 'stones-of-the-titan' / folder for folder in ('round1', 'made')]
 OUT = Path(sys.argv[sys.argv.index('--out') + 1]) if '--out' in sys.argv else REPO / 'public' / 'images' / 'stones-of-the-titan'
 
 SYMBOLS = {  # model letter -> (source, served name, the placeholder's colour)
@@ -55,10 +57,12 @@ SYMBOL_SIZE = 320
 # circle over), fist (the crush), star (the sceptre's caged star), finger (his pointing hand).
 # Measured on the 1024×1536 deliveries of round 1; a pose not yet delivered has none (the page
 # then falls back to another pose's point, or the figure's upper body). A regenerated pose needs
-# its points measured again.
+# its points measured again. His aim, made from idle (stones-of-the-titan-drawn.py, which prints
+# its points), is idle's still with his arm raised, on a canvas wider at the left: its PNG says
+# where idle's still lies in it ('drawn-on'), and build_host() stands it exactly where idle stands.
 HOST_POSES = {
     'idle': ('char-titan-idle', {'palm': (870, 400), 'star': (120, 160), 'head': (440, 250)}),
-    'command': ('char-titan-command', {'finger': (25, 325), 'star': (860, 280), 'head': (560, 270)}),
+    'command': ('char-titan-aim', {'star': (159, 213), 'head': (920, 250)}),
     'crush': ('char-titan-crush', {'fist': (850, 200), 'star': (120, 470), 'head': (480, 200)}),
     'roar': ('char-titan-roar', {'star': (290, 110), 'fist': (560, 680), 'head': (560, 430)}),
     'summon': ('char-titan-summon', {'palm': (930, 400), 'star': (110, 270), 'head': (560, 360)}),
@@ -528,7 +532,7 @@ def host_pose(im, points):
             a = alpha.getpixel((x, y))
             total += a
             weighted += a * x
-    meta = {'cx': round(weighted / total / w if total else 0.5, 4), 'ar': round(w / h, 4), 'feet': round(feet, 4), 'h': h}
+    meta = {'cx': round(weighted / total / w if total else 0.5, 4), 'ar': round(w / h, 4), 'feet': round(feet, 4), 'h': h, 'x0': x0, 'y0': y0, 'w': w}
     for name in ('palm', 'fist', 'star', 'finger', 'head'):
         if points.get(name):
             px, py = points[name]
@@ -542,6 +546,7 @@ def build_host():
     if (out.root / 'host').exists():
         shutil.rmtree(out.root / 'host')
     host = {}
+    drawn_on = {}  # pose -> 'other dx dy': made on another pose's still (HOST_POSES)
     # Once the real Titan is in, a pose not yet delivered is left out (the page shows idle for
     # it) rather than mixing a drawn stand-in with him.
     real = source(HOST_POSES['idle'][0]) is not None
@@ -553,13 +558,25 @@ def build_host():
         im = load(name, ph_host(pose))
         if not delivered:
             points = {'feet': 1460}
+        on = im.info.get('drawn-on') if delivered else None
         shown, meta = host_pose(im, points)
         host[pose] = {'shown': shown, **meta}
+        if on:
+            drawn_on[pose] = on
+    # A pose made on another's still stands where that one does: its body's centre and its soles
+    # are that one's, where that still lies in it (dx, dy px), not found again (which could differ).
+    for pose, on in drawn_on.items():
+        other, dx, dy = on.split()
+        b, m = host[other], host[pose]
+        m['cx'] = round((b['x0'] + b['cx'] * b['w'] + int(dx) - m['x0']) / m['w'], 4)
+        m['feet'] = round((b['y0'] + b['feet'] * b['h'] + int(dy) - m['y0']) / m['h'], 4)
     tallest = max(p['h'] for p in host.values())
     k = min(1.0, HOST_HEIGHT / tallest)
     base = host['idle']['h']
     for pose, meta in host.items():
         shown = meta.pop('shown')
+        for key in ('x0', 'y0', 'w'):
+            meta.pop(key)
         if k < 1:
             shown = resized(shown, (round(shown.width * k), round(shown.height * k)))
         meta['k'] = round(meta.pop('h') / base, 4)

@@ -106,10 +106,12 @@ return [
     'tiers' => [[100, 'sun'], [20, 'ember'], [6, 'jade'], [0, 'ice']],
     'introStars' => [$meteors['ember'] ?? '', $meteors['sun'] ?? ''],
     'fragments' => [],
-    // The Titan: { pose: { src, cx, ar, k, feet, palm?, fist?, star?, finger?, clip? } } for idle,
+    // The Titan: { pose: { src, cx, ar, k, feet, palm?, fist?, star?, head?, clip? } } for idle,
     // command, crush, roar, summon and waiting, full length (the throne layout stands him on
-    // his rock by `feet`). The points are where the kit's effects leave or reach his hands;
-    // `clip` is the pose in motion (see $clips above).
+    // his rock by `feet`). Command is his aim, idle's own figure with the sceptre raised at the
+    // reels, standing exactly where idle stands (the theme's style changes between the two
+    // quickly). The points are where the kit's effects leave or reach his hands; `clip` is the
+    // pose in motion (see $clips above).
     'host' => $host,
     'hostReactions' => [
         'win' => ['command', 2400, 3],

@@ -1,28 +1,28 @@
 {
  "command": {
   "src": "clips/titan-command.webm",
-  "x": -0.1544,
-  "y": -0.117,
-  "w": 1.3106,
-  "h": 1.1998,
-  "secs": 6.0,
+  "x": -0.0928,
+  "y": -0.1211,
+  "w": 1.1729,
+  "h": 1.2009,
+  "secs": 3.0,
   "loop": true
  },
  "command-enter": {
   "src": "clips/titan-command-enter.webm",
-  "x": -0.1544,
-  "y": -0.117,
-  "w": 1.3106,
-  "h": 1.1998,
-  "secs": 1.0,
+  "x": -0.0928,
+  "y": -0.1211,
+  "w": 1.1729,
+  "h": 1.2009,
+  "secs": 1.333,
   "loop": false
  },
  "command-leave": {
   "src": "clips/titan-command-leave.webm",
-  "x": -0.1544,
-  "y": -0.117,
-  "w": 1.3106,
-  "h": 1.1998,
+  "x": -0.0928,
+  "y": -0.1211,
+  "w": 1.1729,
+  "h": 1.2009,
   "secs": 0.833,
   "loop": false
  },

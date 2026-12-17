@@ -136,6 +136,8 @@ Command, crush, roar, summon and waiting each get a loop of their own while they
 
 **Command** (`titan-command`, he points at the reels):
 
+**Retired (round 4, 2026-12-17).** The game's command pose is now his aim (see "Aiming the sceptre at the stones" below). The pointing picture and its drawings 1 to 13 are no longer used. Their prompts stay here for the record.
+
 | Drawing | {CHANGE} |
 |---|---|
 | `titan-command-8` | `the glowing cracks along his outstretched pointing arm, from the shoulder to the fingertip, blaze white-hot, far brighter than the cracks on the rest of him. Only the light in the cracks changes: they keep exactly the same paths and shapes, and the black obsidian of his arm and hand between them stays black and glossy, never grey, white or silver.` |
@@ -244,12 +246,20 @@ Edit the first image. The second image shows the same titan a moment later, aimi
 
 The body never changes, so the game no longer dissolves one figure into another. If the swing still looks jumpy, I'll ask for one or two more steps between.
 
+**Built (2026-12-17).** All four came out as clean edits. Only his arm, the sceptre and a small patch of his face changed; the right side of the picture is untouched. How it plays:
+- **His aim is idle's own figure.** The aim is built on the smaller picture. Idle's drawings, made smaller the same way, move the rest of him: his cracks breathe, the stones circle his palm, the shards drift, and his mane and cloak flow. Those drawings stay off everything the aim drawings change, so the old arm never shows through. His smoke and cloth hold still there, so they don't bend the sceptre.
+- **His still for the page** is idle's own still, with drawing 4 laid over it, on a canvas wider at the left for the sceptre. The game stands it exactly where idle stands, with the same feet and the same body centre.
+- **Way in (1.3 s):** seven frames of idle's very figure while his figure comes in over idle (a quick 0.2 s change, since only the moving light and the stones differ). Then a drawing every three frames, each dissolving into the next. Then light runs from his fist up the shaft, and the star flares and settles into its beat.
+- **While he aims:** the star beats twice every 3 seconds, and the rest of him moves as when he stands.
+- **Way out (0.8 s):** five frames of the aim held (the kit fades this in over the loop), then 3, 2 and 1 back to standing. It ends on the frame before idle's loop begins, so the change back to idle is all but a cut.
+- **With his stills only** (reduced motion, or a slow device), the aiming still crossfades with idle's softly, and only the arm dissolves.
+
 ## What I do with the drawings
 
 `scripts/art/stones-of-the-titan-drawn.py` takes the same steps as Tutti Frutti's combiner (`scripts/art/tutti-frutti-drawn.py`): line each drawing up with its picture, take only what changed, key it, and lay it over the picture by a timing sheet. The Titan adds:
 - **lifting off** the stones and the shards with 7 and 8 (the picture minus the drawing), and moving them myself;
 - **smoke and cloth motion** inside the stencils 9 and 10, with the stars in them twinkling;
-- **light and effects I draw myself:** light running along his arm, rock flying from his fist, the eclipse turning, light running up the ribbons, a flash, a shockwave, a heat haze;
+- **light and effects I draw myself:** light running up the sceptre into its star, rock flying from his fist, the eclipse turning, light running up the ribbons, a flash, a shockwave, a heat haze;
 - **his own picture under it all:** the transparent still from round 1, so his glow and the haze of his mane stay exactly as in the game;
 - **the game's look drawn in:** the filter the page puts on his still, so the clip needs none.
 
