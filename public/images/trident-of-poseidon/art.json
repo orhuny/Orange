@@ -229,13 +229,13 @@
   },
   "point": {
    "src": "host/poseidon-point.webp",
-   "cx": 0.5137,
-   "ar": 1.0022,
+   "cx": 0.5236,
+   "ar": 1.0078,
    "tip": {
-    "x": 0.0958,
-    "y": 0.02
+    "x": 0.1269,
+    "y": 0.019
    },
-   "k": 0.999
+   "k": 1.0
   },
   "strike": {
    "src": "host/poseidon-strike.webp",

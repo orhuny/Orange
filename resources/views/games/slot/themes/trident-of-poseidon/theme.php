@@ -73,12 +73,11 @@ return [
     'stars' => array_map($img, (array) ($art['pearls'] ?? [])),
     'tiers' => [[100, 'abyss'], [20, 'gold'], [6, 'aqua'], [0, 'moon']],
     'fragments' => [],
-    // Poseidon: { pose: { src, cx, ar, k, tip } } for idle, point, strike, roar, summon and
-    // waiting. tip: his trident's tip (x, y, of the image), where the water jets start.
-    'host' => array_map(
-        static fn (array $pose): array => ['src' => $img((string) $pose['src'])] + $pose,
-        (array) ($art['host'] ?? []),
-    ),
+    // Poseidon: { pose: { src, cx, ar, k, tip, clip? } } for idle, point, strike, roar, summon and
+    // waiting. tip: his trident's tip (x, y, of the image), where the water jets start; clip: the
+    // pose in motion (scripts/art/host-drawn.py), with its gestures and its way in and out
+    // (host-clips.php). His point is idle's figure with his hand and head moved.
+    'host' => (require __DIR__.'/../../host-clips.php')($dir, $img, (array) ($art['host'] ?? [])),
     'hostReactions' => [
         'win' => ['point', 2600, 3],
         'big' => ['roar', 4600, 6],

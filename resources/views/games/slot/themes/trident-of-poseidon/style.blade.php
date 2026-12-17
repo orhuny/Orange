@@ -10,6 +10,19 @@
         html, body { background: #03202b; }
         .bg::after { background: radial-gradient(ellipse at center, transparent 48%, rgba(0, 14, 26, .5)); }
 
+        /* His point (the win) is idle's very figure with his hand and head moved
+           (scripts/art/host-drawn.py made_still()), so between the two his size stays. With his
+           clips playing, whose way in begins on idle's still and way out ends on it, the point comes
+           in quickly over idle and goes back as all but a cut (the way out ends where idle's clip
+           begins); with his stills only, a quick crossfade, his hand and head dissolving. */
+        @media (prefers-reduced-motion: no-preference) {
+            .host-fig[data-pose=point], .host-fig[data-pose=idle]:has(~ .host-fig[data-pose=point]:is(.on, .live)) { transform: none; }
+            .host-fig[data-pose=idle].live ~ .host-fig[data-pose=point].on { transition: opacity .2s ease-out; }
+            .host-fig[data-pose=idle].live:not(.on):has(~ .host-fig[data-pose=point].on) { transition: opacity .1s linear .12s; }
+            .host-fig[data-pose=idle].on ~ .host-fig[data-pose=point].live:not(.on) { transition: opacity .1s linear .1s; }
+            .host-fig[data-pose=idle].on:has(~ .host-fig[data-pose=point].live:not(.on)) { transition: opacity .1s linear; }
+        }
+
         /* Kelp in the lower corners (the shared "branch" slots), swaying from its root. */
         .branch { bottom: -4vh; width: clamp(120px, 13vw, 280px); }
         .branch.left { left: 1vw; }
@@ -173,6 +186,9 @@
         @media (orientation: portrait) {
             .tide { --bh: calc(var(--bw) * 5 / 6); right: 0; top: calc(var(--bh) * -.27); width: calc(var(--bh) * .28); }
         }
+        /* A device that drops his clips' frames (host-clips.js relieve()): the light shafts rest too
+           (the shared page rests the kelp and the jellyfish; the kit slows the caustics). */
+        body.lighter .tides-rays { animation-play-state: paused; }
         @media (prefers-reduced-motion: reduce) {
             .tides-rays, .branch img, .lantern, .tide .pool { animation: none; }
             .tides-caustics { display: none; }

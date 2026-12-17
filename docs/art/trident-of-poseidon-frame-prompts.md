@@ -18,7 +18,7 @@ What moves, and how:
 
 **Start with the pilot:** idle and its gestures, drawings 1 to 22. I build his combiner and clips on them and show you the result. The loops of his other poses (strike, roar, summon, waiting) come after, with what the pilot teaches.
 
-**Status (2026-12-17):** prompts and pictures ready; nothing drawn yet.
+**Status (2026-12-17):** the pilot is built. All 22 drawings came in exact (no drift, no line-up needed). `scripts/art/host-drawn.py poseidon` makes his idle clip, his five gestures (glance, strike, sphere, laugh, surge), his point and its way in and out, into `public/images/trident-of-poseidon/clips/`. His point is now idle's figure with drawings 21 and 22 (`storage/app/art/trident-of-poseidon/made/`). Next: the loops of strike, roar, summon and waiting.
 
 ## Your pictures
 
@@ -120,4 +120,4 @@ Like the Titan's: line each drawing up with its picture, take only what changed,
 - **light and effects I draw myself:** the ring of water from the trident's strike, the sea sphere turning and bursting, bubbles;
 - **his own picture under it all:** the transparent still from round 1, so the see-through spray of his water stays exactly as in the game.
 
-In the game, the tides kit (`public/js/orange/slot-kit-tides.js`) will play a pose's clip over its still, as the Titan's kit does. The stills stay with reduced motion and on a device too slow for video.
+In the game, the shared slot page (`public/js/orange/host-clips.js`, which also plays the Titan's) plays a pose's clip over its still. The stills stay with reduced motion and on a device too slow for video.

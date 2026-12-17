@@ -1,0 +1,83 @@
+{
+ "idle": {
+  "src": "clips/poseidon-idle.webm",
+  "x": -0.0718,
+  "y": -0.1138,
+  "w": 1.1517,
+  "h": 1.1141,
+  "secs": 6.0,
+  "loop": true
+ },
+ "idle-glance": {
+  "src": "clips/poseidon-idle-glance.webm",
+  "x": -0.0718,
+  "y": -0.1138,
+  "w": 1.1517,
+  "h": 1.1141,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-laugh": {
+  "src": "clips/poseidon-idle-laugh.webm",
+  "x": -0.0718,
+  "y": -0.1138,
+  "w": 1.1517,
+  "h": 1.1141,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-sphere": {
+  "src": "clips/poseidon-idle-sphere.webm",
+  "x": -0.0718,
+  "y": -0.1138,
+  "w": 1.1927,
+  "h": 1.1141,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-strike": {
+  "src": "clips/poseidon-idle-strike.webm",
+  "x": -0.0718,
+  "y": -0.2705,
+  "w": 1.1517,
+  "h": 1.2721,
+  "secs": 3.0,
+  "loop": true
+ },
+ "idle-surge": {
+  "src": "clips/poseidon-idle-surge.webm",
+  "x": -0.0717,
+  "y": -0.1138,
+  "w": 1.1538,
+  "h": 1.1141,
+  "secs": 3.0,
+  "loop": true
+ },
+ "point": {
+  "src": "clips/poseidon-point.webm",
+  "x": -0.0718,
+  "y": -0.1138,
+  "w": 1.1684,
+  "h": 1.1141,
+  "secs": 3.0,
+  "loop": true
+ },
+ "point-enter": {
+  "src": "clips/poseidon-point-enter.webm",
+  "x": -0.0717,
+  "y": -0.1138,
+  "w": 1.1704,
+  "h": 1.1141,
+  "secs": 0.667,
+  "loop": false
+ },
+ "point-leave": {
+  "src": "clips/poseidon-point-leave.webm",
+  "x": -0.0717,
+  "y": -0.1138,
+  "w": 1.1704,
+  "h": 1.1141,
+  "secs": 0.583,
+  "loop": false
+ }
+}

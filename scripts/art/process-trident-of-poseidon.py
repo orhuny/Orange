@@ -22,6 +22,9 @@ from artlib import (Out, cut_pieces, dusted, fade_bottom, fit, fit_width, frame_
 
 REPO = Path(__file__).resolve().parents[2]
 ROUNDS = [REPO / 'storage' / 'app' / 'art' / 'trident-of-poseidon' / 'round1']
+# Stills made from idle's still and its motion drawings (scripts/art/host-drawn.py made_still()),
+# looked for first: his point is idle's very figure with his hand and head moved.
+MADE = REPO / 'storage' / 'app' / 'art' / 'trident-of-poseidon' / 'made'
 OUT = Path(sys.argv[sys.argv.index('--out') + 1]) if '--out' in sys.argv else REPO / 'public' / 'images' / 'trident-of-poseidon'
 
 SYMBOLS = {  # model letter -> (source, served name)
@@ -47,12 +50,14 @@ GRID_ASPECT = 1.45
 # so his head stays put when he switches; the panels hide the water column below.
 HOST_POSES = {
     'idle': ('char-poseidon-idle', 232, (140, 30), 1.0),
-    'point': ('char-poseidon-point', 262, (106, 62), 1.0),
+    'point': ('char-poseidon-point', 262, (106, 62), 1.0),  # made/: idle's figure, so idle's line and tip (MADE_AS)
     'strike': ('char-poseidon-strike', 330, (982, 940), 1.0),
     'roar': ('char-poseidon-roar', 476, (490, 22), 1.0),
     'summon': ('char-poseidon-summon', 300, (126, 70), 1.0),
     'waiting': ('char-poseidon-waiting', 282, (232, 150), 1.0),
 }
+# A made still (MADE) is idle's figure at idle's size: it is cut as idle is.
+MADE_AS = 'idle'
 HOST_BELOW_EYES = 780
 HOST_FADE = 170
 SYMBOL_SIZE = 320
@@ -61,7 +66,7 @@ out = Out(OUT)
 
 
 def source(name):
-    for folder in ROUNDS:
+    for folder in [MADE, *ROUNDS]:
         path = folder / f'{name}.png'
         if path.exists():
             return path
@@ -111,6 +116,8 @@ def build_host():
         shutil.rmtree(out.root / 'host')
     host = {}
     for pose, (name, eyes, tip, scale) in HOST_POSES.items():
+        if source(name) and source(name).parent == MADE:
+            _, eyes, tip, scale = HOST_POSES[MADE_AS]
         if source(name):
             im, meta = host_pose(load(name), eyes, tip, scale)
             host[pose] = {'src': out.save(im, f'host/poseidon-{pose}.webp', quality=88), **meta}
