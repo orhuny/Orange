@@ -22,6 +22,9 @@ function trident9650(): Variant
     return trident()->variant('v1-9650');
 }
 
+/** What each v2 variant's scatter split adds to the buy's RTP over v1's (docs/slots/trident-of-poseidon-maths.md). */
+const TRIDENT_BUY_LIFT = ['9650' => 0.00102, '9550' => 0.00114, '9450' => 0.00156];
+
 /** @param  list<string|int|null>  $queue */
 function tridentSpin(string $mode, array $queue, ?int $cap = null): SpinResult
 {
@@ -115,6 +118,12 @@ it('offers the measured caps, each with its RTP, the default with the variant\'s
         ->and(trident()->rtp(trident9650(), 500_000))->toBe('0.9650')
         ->and(fn () => trident()->rtp(trident9650(), 123_400))->toThrow(InvalidArgumentException::class);
 
+    // v2's buy pays more, so the caps it sets (below 5,000×) publish a little more.
+    expect(trident()->maxWinChoices(trident()->variant('v2-9650')))->toBe([
+        100_000 => '0.9172', 200_000 => '0.9443', 250_000 => '0.9513', 500_000 => '0.9650',
+        1_000_000 => '0.9656', 1_500_000 => '0.9657', 2_000_000 => '0.9657',
+    ]);
+
     // A higher cap never publishes a lower RTP, in every variant.
     foreach (trident()->variants as $variant) {
         $rtps = array_values(trident()->maxWinChoices($variant));
@@ -132,6 +141,51 @@ it('always gives a bought spin 4 to 6 scatters and at least 15 free spins', func
         expect($scatters)->toBeGreaterThanOrEqual(4)->toBeLessThanOrEqual(6)
             ->and($result->maxWinReached || $result->outcome['free_spins'] >= 15)->toBeTrue();
     }
+});
+
+it('makes each v2 variant of its v1 with only the bought spin\'s scatter split changed', function (): void {
+    foreach (['9650', '9550', '9450'] as $rtp) {
+        $v1 = trident()->variant("v1-{$rtp}");
+        $v2 = trident()->variant("v2-{$rtp}");
+        foreach (['base', 'ante', 'buy', 'free'] as $set) {
+            expect($v2->set($set))->toEqual($v1->set($set));
+        }
+        expect($v2->multipliers)->toEqual($v1->multipliers)
+            ->and($v2->baseMultipliers)->toEqual($v1->baseMultipliers)
+            ->and($v2->rtp)->toBe($v1->rtp)
+            ->and(array_keys($v2->buyScatters->weights()))->toBe([4, 5, 6])
+            ->and($v2->buyScatters->weights())->not->toBe($v1->buyScatters->weights())
+            ->and($v1->replacedBy)->toBe("v2-{$rtp}")
+            ->and($v2->replacedBy)->toBeNull();
+    }
+    expect(trident()->defaultVariant)->toBe('v2-9650');
+});
+
+it('lifts the buy by exactly the scatter pay its new split adds', function (): void {
+    // The bought spin's scatter pay, × the 100× price: 4.00×, 10.00× or 50.00× by the split.
+    $scatterRtp = function (Variant $variant): float {
+        $pay = 0;
+        foreach ($variant->buyScatters->weights() as $count => $weight) {
+            $pay += trident()->scatterPay($count) * $weight;
+        }
+
+        return $pay / $variant->buyScatters->total / 10_000;
+    };
+
+    expect(round($scatterRtp(trident()->variant('v1-9650')), 6))->toBe(0.068);
+    foreach (TRIDENT_BUY_LIFT as $rtp => $lift) {
+        expect(round($scatterRtp(trident()->variant("v2-{$rtp}")) - $scatterRtp(trident()->variant("v1-{$rtp}")), 6))->toBe($lift);
+    }
+});
+
+it('pays a v2 buy\'s scatters and awards the same 15 free spins for 5', function (): void {
+    $v2 = trident()->variant('v2-9650');
+    $result = SpinResolver::resolve(trident(), $v2, 'buy', scripted($v2, [5, 0, 0, 0, 0, 0], trident()), true);
+
+    expect(substr_count($result->outcome['spins'][0]['grid'], 'S'))->toBe(5)
+        ->and($result->outcome['spins'][0]['scatter_win_x'])->toBe('10.00')
+        ->and($result->outcome['free_spins'])->toBe(15)
+        ->and($result->outcome['total_win_x'])->toBe('10.00');
 });
 
 it('records the same totals with and without the outcome', function (): void {

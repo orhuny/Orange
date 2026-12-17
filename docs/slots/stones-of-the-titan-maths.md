@@ -12,6 +12,8 @@ Stones of the Titan's paytable, rules and weight tables are a copy of Trident of
 - So Trident's measurements hold for these three modes, and are not repeated here: the RTP per variant and mode, the split, volatility, the max-win choices and their published RTPs. See [trident-of-poseidon-maths.md](trident-of-poseidon-maths.md).
 - The tables are this model's own from here on. A retune of either game is a new variant of that game only.
 
+**v2 (2026-12-17):** Trident's v2 fixed a buy that measured about 0.1 points under its RTP, by moving the bought spin's scatter split towards 5 scatters (Trident's maths, "v2"). The Titan's buy is the same tables, so it was short by the same amount; it gets the same v2 variants, with the same splits and the same published RTPs per cap. Its games moved to v2 with the same migration as Trident's. v1 stays, so its bets still verify.
+
 **Names:** the symbols are named for this game:
 
 | Letter | Name | 8–9 | 10–11 | 12+ |
@@ -32,7 +34,7 @@ Stones of the Titan's paytable, rules and weight tables are a copy of Trident of
 
 ## The Super Eclipse buy
 
-This mode is not in Trident. It is a bought feature (4–6 scatters guaranteed, 80 : 16 : 4, exactly as the buy draws) whose Eclipse starts at **10** instead of 0. Every winning free spin is therefore multiplied by at least 10×, and the meteors add to that.
+This mode is not in Trident. It is a bought feature (4–6 scatters guaranteed, split exactly as the variant's buy draws them: 80 : 16 : 4 in v1) whose Eclipse starts at **10** instead of 0. Every winning free spin is therefore multiplied by at least 10×, and the meteors add to that.
 
 **Its price** is per variant: what it measured to be worth at the 5,000× cap, divided by the variant's RTP, rounded down to whole bets.
 - Whole bets keep the stake of any bet exact.
@@ -60,6 +62,8 @@ Other figures:
 
 **v1-9450 is the furthest above target**, at +0.43 points: 180.82× rounds down to 180×. A 181× price would pay 94.41%, below target.
 
+**v2 keeps v1's prices.** Its scatter split adds the same amount to the bought spin as it adds to the buy (0.102×, 0.114× and 0.156× the bet), as the scatter pay is never multiplied. That moves the worth at 5,000× to about 172.98×, 172.02× and 171.04×, which still round down to 179×, 180× and 180×. So the super buy pays 0.06 to 0.09 points more in v2 than in the table above. This is worked out from v1's measurement, not measured. v2-9450 sits closest to the next whole bet: 180.99× against 181×.
+
 **To re-measure:**
 
 ```
@@ -73,5 +77,5 @@ The report's RTP is against the variant's current price. Worth = RTP × price.
 Everything in Trident's "Before real money" applies here too: the base game, ante and buy are the same tables.
 
 For the super buy:
-1. Measure each variant again with 100M+ bonuses and a different seed per variant.
+1. Measure each variant again with 100M+ bonuses and a different seed per variant, v2 as well as v1.
 2. If a price moves, it is a new variant id, never an edit of a live one: a bet pins its price (`cost`).

@@ -7,6 +7,7 @@ use App\Filament\Resources\GameResource\Pages\CreateGame;
 use App\Filament\Resources\GameResource\Pages\EditGame;
 use App\Models\User;
 use App\Support\AccessControl;
+use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -35,9 +36,9 @@ it('picks Trident of Poseidon\'s max win, which sets the RTP, and gives it its o
     Livewire::test(CreateGame::class)
         ->fillForm(['type' => 'slot', 'code' => 'trident-1k', 'slug' => 'trident-1k', 'name' => 'Trident 1k', 'status' => 'draft', 'access' => 'listed'])
         ->fillForm(['config.model' => 'trident-of-poseidon'])
-        ->fillForm(['config.variant' => 'v1-9650'])
+        ->fillForm(['config.variant' => 'v2-9650'])
         ->fillForm(['config.max_win_x' => '1000'])
-        ->assertFormSet(['rtp_target' => '0.9169', 'house_edge' => '0.0831'])
+        ->assertFormSet(['rtp_target' => '0.9172', 'house_edge' => '0.0828'])
         // Sugar Orchard has no 1,000× cap: switching to it resets the cap, the RTP and the theme.
         ->fillForm(['config.model' => 'sugar-orchard'])
         ->assertFormSet(['config.max_win_x' => null, 'config.theme' => null, 'rtp_target' => '0.9650'])
@@ -49,9 +50,28 @@ it('picks Trident of Poseidon\'s max win, which sets the RTP, and gives it its o
 
     // Bet steps left empty, as the form says: the defaults.
     expect(Game::query()->where('code', 'trident-1k')->sole()->config)->toMatchArray([
-        'model' => 'trident-of-poseidon', 'variant' => 'v1-9650', 'max_win_x' => 10000, 'theme' => 'trident-of-poseidon',
+        'model' => 'trident-of-poseidon', 'variant' => 'v2-9650', 'max_win_x' => 10000, 'theme' => 'trident-of-poseidon',
         'bet_steps' => ['0.20', '0.40', '0.60', '0.80', '1.00', '2.00', '3.00', '4.00', '5.00', '10.00', '20.00', '50.00', '100.00'],
     ]);
+});
+
+it('offers Trident of Poseidon\'s v2 variants, and shows a game\'s replaced v1 marked until it moves', function (): void {
+    actingAs(User::factory()->withRole(AccessControl::SUPER_ADMIN)->create());
+    $game = Game::factory()->create(['code' => 'trident-old', 'slug' => 'trident-old', 'type' => 'slot', 'rtp_target' => 0.955, 'house_edge' => 0.045,
+        'config' => ['model' => 'trident-of-poseidon', 'variant' => 'v1-9550', 'theme' => 'trident-of-poseidon']]);
+
+    $page = Livewire::test(EditGame::class, ['record' => $game->getRouteKey()])
+        ->assertFormSet(['config.variant' => 'v1-9550'])
+        ->assertFormFieldExists('config.variant', fn (Select $field): bool => array_keys($field->getOptions()) === ['v1-9550', 'v2-9650', 'v2-9550', 'v2-9450']
+            && str_ends_with($field->getOptions()['v1-9550'], 'replaced by v2-9550'));
+
+    $page->fillForm(['config.variant' => 'v2-9550'])
+        ->assertFormFieldExists('config.variant', fn (Select $field): bool => array_keys($field->getOptions()) === ['v2-9650', 'v2-9550', 'v2-9450'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($game->fresh()->config)->toMatchArray(['variant' => 'v2-9550', 'max_win_x' => 5000])
+        ->and((float) $game->fresh()->rtp_target)->toBe(0.955);
 });
 
 it('refuses a slot whose RTP target does not match its variant', function (): void {

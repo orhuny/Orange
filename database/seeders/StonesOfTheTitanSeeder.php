@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Creates Stones of the Titan, the third slot, as if made in the admin panel (Games → New):
- * active, listed (players see it only where an operator has it enabled), RTP variant v1-9650
+ * active, listed (players see it only where an operator has it enabled), RTP variant v2-9650
  * with the default 5,000× max win (the Super Eclipse buy on), the "slots" lobby category and the
  * lobby thumbnail.
  *
@@ -55,7 +55,7 @@ class StonesOfTheTitanSeeder extends Seeder
             'status' => 'active',
         ]);
         // The engine fills in every default (ante, buy, autoplay, bet steps, max win) as the panel would.
-        $game->setAttribute('config', app(SlotEngine::class)->validateConfig($game, ['model' => self::CODE, 'variant' => 'v1-9650', 'theme' => self::CODE]));
+        $game->setAttribute('config', app(SlotEngine::class)->validateConfig($game, ['model' => self::CODE, 'variant' => 'v2-9650', 'theme' => self::CODE]));
         $game->setAttribute('thumbnail', $this->thumbnail());
         $game->save();
 

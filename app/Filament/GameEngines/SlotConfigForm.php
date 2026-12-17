@@ -35,7 +35,7 @@ final class SlotConfigForm implements EngineConfigForm
                         self::fillRtp($set, $get);
                     }),
                 Select::make('config.variant')->label('RTP variant')->live()
-                    ->options(fn (Get $get): array => self::variants(self::modelCode($get)))
+                    ->options(fn (Get $get, ?string $state): array => self::variants(self::modelCode($get), $state))
                     ->helperText('Sets the RTP target and house edge.')
                     ->afterStateUpdated(fn (Set $set, Get $get) => self::fillRtp($set, $get)),
                 Select::make('config.max_win_x')->label('Max win (× bet)')->live()
@@ -148,8 +148,13 @@ final class SlotConfigForm implements EngineConfigForm
         return array_map(fn (array $theme): string => (string) ($theme['label'] ?? ''), $themes);
     }
 
-    /** @return array<string, string> variant id => label */
-    private static function variants(string $model): array
+    /**
+     * The model's variants a game may pick. A replaced one (kept for the bets that named it) is
+     * listed only while it is the game's own, so the form still shows it, marked.
+     *
+     * @return array<string, string> id => label
+     */
+    private static function variants(string $model, ?string $current = null): array
     {
         if (! SlotModels::has($model)) {
             return [];
@@ -157,7 +162,11 @@ final class SlotConfigForm implements EngineConfigForm
 
         $options = [];
         foreach (SlotModels::get($model)->variants as $id => $variant) {
-            $options[$id] = $id.' · RTP '.number_format((float) $variant->rtp * 100, 2).'%';
+            if ($variant->replacedBy !== null && $id !== $current) {
+                continue;
+            }
+            $options[$id] = $id.' · RTP '.number_format((float) $variant->rtp * 100, 2).'%'
+                .($variant->replacedBy !== null ? " · replaced by {$variant->replacedBy}" : '');
         }
 
         return $options;

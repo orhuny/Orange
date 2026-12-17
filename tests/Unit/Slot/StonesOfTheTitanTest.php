@@ -70,21 +70,27 @@ it('draws exactly as Trident of Poseidon does, so Trident\'s measurements hold',
     foreach (titan()->variants as $id => $variant) {
         $trident = TridentOfPoseidon::model()->variant($id);
         expect($variant->rtp)->toBe($trident->rtp)
-            ->and($variant->rtpByCap)->toBe($trident->rtpByCap);
+            ->and($variant->rtpByCap)->toBe($trident->rtpByCap)
+            ->and($variant->buyScatters->weights())->toBe($trident->buyScatters->weights(), "{$id} buy scatters")
+            ->and($variant->replacedBy)->toBe($trident->replacedBy);
         foreach (['base', 'ante', 'buy', 'free'] as $set) {
             expect(array_map(fn (WeightTable $t): array => $t->weights(), $variant->set($set)))
                 ->toBe(array_map(fn (WeightTable $t): array => $t->weights(), $trident->set($set)), "{$id} {$set}");
         }
     }
 
-    foreach (['base', 'ante', 'buy'] as $mode) {
-        for ($nonce = 0; $nonce < 20; $nonce++) {
-            $ours = SpinResolver::resolve(titan(), titan9650(), $mode, (new RandomStream('titan-twin', 'c', $nonce))->nextInt(...));
-            $theirs = SpinResolver::resolve(TridentOfPoseidon::model(), TridentOfPoseidon::model()->variant('v1-9650'), $mode, (new RandomStream('titan-twin', 'c', $nonce))->nextInt(...));
+    foreach (['v1-9650', 'v2-9650'] as $id) {
+        foreach (['base', 'ante', 'buy'] as $mode) {
+            for ($nonce = 0; $nonce < 20; $nonce++) {
+                $ours = SpinResolver::resolve(titan(), titan()->variant($id), $mode, (new RandomStream('titan-twin', 'c', $nonce))->nextInt(...));
+                $theirs = SpinResolver::resolve(TridentOfPoseidon::model(), TridentOfPoseidon::model()->variant($id), $mode, (new RandomStream('titan-twin', 'c', $nonce))->nextInt(...));
 
-            expect(['model' => 'trident-of-poseidon'] + $ours->outcome)->toEqual($theirs->outcome);
+                expect(['model' => 'trident-of-poseidon'] + $ours->outcome)->toEqual($theirs->outcome);
+            }
         }
     }
+
+    expect(titan()->defaultVariant)->toBe(TridentOfPoseidon::model()->defaultVariant);
 });
 
 it('names its own symbols', function (): void {

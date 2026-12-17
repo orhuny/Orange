@@ -67,7 +67,14 @@ final class StonesOfTheTitan
 
     /**
      * id => [rtp, base meteor weight (on BASE), weight of a 2× free-spin meteor, other caps' RTP,
-     * the super buy's price in hundredths of the bet].
+     * the buy's scatter split, the super buy's price in hundredths of the bet, the variant that
+     * replaces it (null while current)].
+     *
+     * v2 is v1 with the buy's scatter split shifted towards 5 scatters: v1's buy measured about
+     * 0.1 points under the variant's RTP. The split pays only the scatters (4×, 10×, 50×, never
+     * multiplied), so it moves the buy and nothing else. They are Trident of Poseidon's v2 splits.
+     * Its games moved to v2 with 2026_12_17_100000_move_trident_and_titan_games_to_v2_variants; v1 stays
+     * so its bets still verify.
      *
      * The super buy's price: what it measured to be worth at the 5,000× cap, divided by the
      * variant's RTP and rounded down to whole bets (so any bet's stake is exact, and it never
@@ -81,9 +88,12 @@ final class StonesOfTheTitan
      * The buy sets the caps below 5,000×, the base game those above.
      */
     private const VARIANTS = [
-        'v1-9650' => ['0.9650', 650, 610, [100_000 => '0.9169', 200_000 => '0.9441', 250_000 => '0.9511', 1_000_000 => '0.9656', 1_500_000 => '0.9657', 2_000_000 => '0.9657'], 17_900],
-        'v1-9550' => ['0.9550', 634, 643, [100_000 => '0.9077', 200_000 => '0.9345', 250_000 => '0.9414', 1_000_000 => '0.9558', 1_500_000 => '0.9558', 2_000_000 => '0.9558'], 18_000],
-        'v1-9450' => ['0.9450', 619, 677, [100_000 => '0.8985', 200_000 => '0.9248', 250_000 => '0.9316', 1_000_000 => '0.9458', 1_500_000 => '0.9458', 2_000_000 => '0.9458'], 18_000],
+        'v1-9650' => ['0.9650', 650, 610, [100_000 => '0.9169', 200_000 => '0.9441', 250_000 => '0.9511', 1_000_000 => '0.9656', 1_500_000 => '0.9657', 2_000_000 => '0.9657'], self::BUY_SCATTERS, 17_900, 'v2-9650'],
+        'v1-9550' => ['0.9550', 634, 643, [100_000 => '0.9077', 200_000 => '0.9345', 250_000 => '0.9414', 1_000_000 => '0.9558', 1_500_000 => '0.9558', 2_000_000 => '0.9558'], self::BUY_SCATTERS, 18_000, 'v2-9550'],
+        'v1-9450' => ['0.9450', 619, 677, [100_000 => '0.8985', 200_000 => '0.9248', 250_000 => '0.9316', 1_000_000 => '0.9458', 1_500_000 => '0.9458', 2_000_000 => '0.9458'], self::BUY_SCATTERS, 18_000, 'v2-9450'],
+        'v2-9650' => ['0.9650', 650, 610, [100_000 => '0.9172', 200_000 => '0.9443', 250_000 => '0.9513', 1_000_000 => '0.9656', 1_500_000 => '0.9657', 2_000_000 => '0.9657'], [4 => 783, 5 => 177, 6 => 40], 17_900, null],
+        'v2-9550' => ['0.9550', 634, 643, [100_000 => '0.9080', 200_000 => '0.9347', 250_000 => '0.9415', 1_000_000 => '0.9558', 1_500_000 => '0.9558', 2_000_000 => '0.9558'], [4 => 781, 5 => 179, 6 => 40], 18_000, null],
+        'v2-9450' => ['0.9450', 619, 677, [100_000 => '0.8987', 200_000 => '0.9249', 250_000 => '0.9316', 1_000_000 => '0.9458', 1_500_000 => '0.9458', 2_000_000 => '0.9458'], [4 => 774, 5 => 186, 6 => 40], 18_000, null],
     ];
 
     private static ?TumbleModel $model = null;
@@ -97,10 +107,9 @@ final class StonesOfTheTitan
     {
         $free = self::columns(self::weights(self::FREE));
         $baseMeteors = new WeightTable(self::BASE_METEORS);
-        $buyScatters = new WeightTable(self::BUY_SCATTERS);
 
         $variants = [];
-        foreach (self::VARIANTS as $id => [$rtp, $meteor, $twos, $rtpByCap, $superCost]) {
+        foreach (self::VARIANTS as $id => [$rtp, $meteor, $twos, $rtpByCap, $buyScatters, $superCost, $replacedBy]) {
             $base = self::BASE + ['M' => $meteor];
             $ante = array_map(fn (int $w): int => $w * 10, $base);
             $ante['S'] = self::ANTE_SCATTER;
@@ -115,10 +124,11 @@ final class StonesOfTheTitan
                 buy: self::columns(self::weights($buy)),
                 free: $free,
                 multipliers: new WeightTable([2 => $twos] + self::METEORS),
-                buyScatters: $buyScatters,
+                buyScatters: new WeightTable($buyScatters),
                 baseMultipliers: $baseMeteors,
                 rtpByCap: $rtpByCap,
                 superCost: $superCost,
+                replacedBy: $replacedBy,
             );
         }
 
@@ -141,7 +151,7 @@ final class StonesOfTheTitan
             maxFreeSpins: 100,
             maxWin: 500_000,
             variants: $variants,
-            defaultVariant: 'v1-9650',
+            defaultVariant: 'v2-9650',
             baseMultipliers: true,
             freeSpinMultiplier: TumbleModel::TIDE,
             superBuyTide: self::SUPER_BUY_ECLIPSE,

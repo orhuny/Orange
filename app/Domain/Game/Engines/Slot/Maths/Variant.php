@@ -25,6 +25,7 @@ final readonly class Variant
      * @param  WeightTable|null  $baseMultipliers  a multiplier's value outside free spins (default: $multipliers)
      * @param  array<int, string>  $rtpByCap  other caps a game may pick (hundredths of the bet) => the RTP measured with it
      * @param  int|null  $superCost  a super buy's price (hundredths of the bet), set so it pays the variant's RTP; null when the model has none
+     * @param  string|null  $replacedBy  the variant that replaced this one: it stays for the bets that named it (and a game still on it), but isn't offered for new picks
      */
     public function __construct(
         public string $id,
@@ -38,6 +39,7 @@ final readonly class Variant
         public ?WeightTable $baseMultipliers = null,
         public array $rtpByCap = [],
         public ?int $superCost = null,
+        public ?string $replacedBy = null,
     ) {
         foreach (['base' => $base, 'ante' => $ante, 'buy' => $buy, 'free' => $free] as $name => $columns) {
             if ($columns === []) {

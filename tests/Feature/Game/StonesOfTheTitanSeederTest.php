@@ -21,7 +21,7 @@ it('creates Stones of the Titan as the panel would, with Sugar Orchard\'s curren
     $game = Game::query()->where('code', 'stones-of-the-titan')->sole();
     expect($game->getAttribute('access'))->toBe(GameAccess::Listed)
         ->and($game->isActive())->toBeTrue()
-        ->and($game->config)->toMatchArray(['model' => 'stones-of-the-titan', 'variant' => 'v1-9650', 'max_win_x' => 5000, 'theme' => 'stones-of-the-titan', 'super' => true])
+        ->and($game->config)->toMatchArray(['model' => 'stones-of-the-titan', 'variant' => 'v2-9650', 'max_win_x' => 5000, 'theme' => 'stones-of-the-titan', 'super' => true])
         ->and((float) $game->rtp_target)->toBe(0.965)
         ->and($game->category?->slug)->toBe('slots')
         ->and(GameLimit::query()->where('game_id', $game->id)->pluck('currency')->all())->toBe(['TRY']);

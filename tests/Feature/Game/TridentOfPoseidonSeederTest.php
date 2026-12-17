@@ -21,7 +21,7 @@ it('creates Trident of Poseidon as the panel would, with Sugar Orchard\'s curren
     $game = Game::query()->where('code', 'trident-of-poseidon')->sole();
     expect($game->getAttribute('access'))->toBe(GameAccess::Listed)
         ->and($game->isActive())->toBeTrue()
-        ->and($game->config)->toMatchArray(['model' => 'trident-of-poseidon', 'variant' => 'v1-9650', 'max_win_x' => 5000, 'theme' => 'trident-of-poseidon'])
+        ->and($game->config)->toMatchArray(['model' => 'trident-of-poseidon', 'variant' => 'v2-9650', 'max_win_x' => 5000, 'theme' => 'trident-of-poseidon'])
         ->and((float) $game->rtp_target)->toBe(0.965)
         ->and($game->category?->slug)->toBe('slots')
         ->and(GameLimit::query()->where('game_id', $game->id)->pluck('currency')->all())->toBe(['TRY']);
