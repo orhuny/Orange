@@ -18,7 +18,7 @@ What moves, and how:
 
 **Start with the pilot:** idle and its gestures, drawings 1 to 22. I build his combiner and clips on them and show you the result. The loops of his other poses (strike, roar, summon, waiting) come after, with what the pilot teaches.
 
-**Status (2026-12-17):** the pilot is built. All 22 drawings came in exact (no drift, no line-up needed). `scripts/art/host-drawn.py poseidon` makes his idle clip, his five gestures (glance, strike, sphere, laugh, surge), his point and its way in and out, into `public/images/trident-of-poseidon/clips/`. His point is now idle's figure with drawings 21 and 22 (`storage/app/art/trident-of-poseidon/made/`). Next: the loops of strike, roar, summon and waiting.
+**Status (2026-12-17):** the pilot is built. Round 3 (smoother moves, below) is waiting for drawings 23 to 26. All 22 drawings came in exact (no drift, no line-up needed). `scripts/art/host-drawn.py poseidon` makes his idle clip, his gestures (strike, sphere and surge; the glance and laugh were dropped with his face moves), his point and its way in and out, into `public/images/trident-of-poseidon/clips/`. His point is now idle's figure with drawing 21 (`storage/app/art/trident-of-poseidon/made/`). Next: the loops of strike, roar, summon and waiting.
 
 ## Your pictures
 
@@ -88,12 +88,12 @@ As with the Titan, the game slips a gesture in now and then between his idle loo
 - **14 and 15 move the trident.** Redo one in which the trident changed length, lost or changed its serpent, became two, or left his hand.
 - **16 adds the water sphere only.** I lift it off the picture and move it myself, so redo one in which his hand changed.
 
-**The gestures, as I'll play them** (3 seconds each):
-- **Glance:** he turns his head to the reels (12, 13), looks, turns back to the player (12) and smiles (6).
+**The gestures, as I play them** (3 seconds each):
 - **Strike:** he lifts the trident (14, 15) and drives it down. On the impact his markings flare (1), the prongs flash (4), and a ring of water and bubbles bursts out from the trident.
 - **Sea sphere:** a sphere of water gathers above his palm (16), turns, and bursts into droplets that become bubbles.
-- **Laugh:** a smile (6) grows into a hearty laugh (17) with his shoulders shaking, then fades.
-- **Surge:** the sea rises around him (18) and his power blazes (19, 3), then it ebbs away.
+- **Surge:** the sea rises around him (18) and his power blazes (19, kept off his eyes), then it ebbs away.
+
+**His face stays as in his picture (2026-12-17).** You didn't like his face moving, so I no longer use the drawings that change it: his eyes (3), the stern look (5), the smile (6), the glance (12, 13), the laugh (17) and the proud look on his win (22). The glance and laugh gestures are gone.
 
 ## His win: pointing at the reels · `poseidon-idle-20` to `-22`
 
@@ -108,10 +108,35 @@ Still from the idle picture, with the same prompt. These take over from the poin
 - Redo 20 or 21 if the hand grew or lost fingers, if the arm moved, or if the finger points anywhere but at the right edge.
 - 21 and 22 change different parts, so I show them together.
 
-**How I'll play it:**
-- **Way in (about half a second):** his hand closes (20) and points (21), cut from drawing to drawing, while his head turns to the reels (12, then 22). His markings flare once (1).
-- **While the win plays:** he holds the point; his markings breathe, the water churns and his eyes glow (3).
-- **Way out:** 20, then his open hand, while his head turns back (12).
+**How I play it:**
+- **Way in (about half a second):** his hand closes (20) and points (21), cut from drawing to drawing. His markings flare once (1). His head and face stay as in his picture.
+- **While the win plays:** he holds the point; his markings breathe and the water churns.
+- **Way out:** 20, then his open hand.
+
+## Smoother moves (round 3) · `poseidon-idle-23` to `-26`
+
+**Why.** The trident's lift and the hand's point have only two drawings each, so they jump from one to the next. Two more steps each make them move instead.
+
+**How.** New chat. Attach two images to each request: `video-in/poseidon-idle.png` first, then the drawing named in the table (yours from the earlier rounds, in `frames/`). Paste the prompt below with the drawing's line. Same delivery folder.
+
+```text
+Edit the first image. The second image shows the same sea god a moment later. Change only {PART}, to {STEP} Everything else stays exactly as it is in the first image: the same sea god with the same face, eyes, long white hair and beard, red coral crown with its pearl, glowing turquoise water markings, scale-armour shoulder, blue cloak with gold trim, gold armbands, the swirl of sea water he rises from, and the golden trident with the sea serpent coiled around its shaft, the same size and position in the picture, the same detailed painted 3D style, colours and lighting, and the same perfectly flat bright magenta background with no shadow, floor or gradient. His head and face do not move. He has no fish tail and no spiked crown. Do not move, crop, zoom or redraw anything else, and keep the image the same shape. No text, no lightning, and no effects beyond what this change asks for.
+```
+
+| Drawing | Second image | {PART} | {STEP} |
+|---|---|---|---|
+| `poseidon-idle-23` | `poseidon-idle-14.png` | `the trident and the hand holding it (on our left)` | `halfway between the first image and the second: the whole trident and his hand raised about half a hand's width, his arm bent only a little more. The trident stays upright and keeps its shape, length and serpent.` |
+| `poseidon-idle-24` | `poseidon-idle-15.png` | `the trident and the hand holding it (on our left)` | `halfway between the trident in poseidon-idle-14 (raised one hand's width) and the second image (raised two hands' width): the whole trident and his hand raised about one and a half hands' width. The trident stays upright and keeps its shape, length and serpent.` |
+| `poseidon-idle-25` | `poseidon-idle-20.png` | `the fingers of his open hand (on our right)` | `halfway between the first image and the second: his fingers just beginning to close, curled about a quarter of the way, his index finger still loose. His arm stays exactly where it is.` |
+| `poseidon-idle-26` | `poseidon-idle-21.png` | `the fingers of his hand (on our right)` | `nearly the second image but not quite: his index finger almost straight toward the right edge of the picture, his other fingers almost curled in. His arm stays exactly where it is.` |
+
+For 24, attach `poseidon-idle-15.png` as the second image and, if the tool takes a third, `poseidon-idle-14.png` too.
+
+**Redo a drawing when** the trident changed length, lost or changed its serpent, became two or left his hand; the hand grew or lost fingers; his head, face or anything else moved; or the step doesn't sit between its neighbours.
+
+**How I'll play them:**
+- **Strike:** the lift goes idle → 23 → 14 → 24 → 15, two frames each (a third of a second), and the strike down 15 → 24 → 14 → idle, one frame each, into the impact.
+- **Point:** idle → 25 → 20 → 26 → 21 on the way in, two frames each, and back the same way.
 
 ## What I do with the drawings
 

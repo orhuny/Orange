@@ -13,10 +13,10 @@ frames before the page's look is drawn in (FFV1, lossless).
 
 His still is the bottom layer, so his glow and the haze of his mane stay as in the game. Over it,
 like Tutti Frutti's girls (tutti-frutti-drawn.py, whose line-up, cut and key this uses):
-- drawings that change his light or his face dissolve in and out by a timing sheet (SHEETS): the
-  cracks swell hotter as he breathes in (1) and sink to embers as he breathes out (2), with a
-  flicker; his eyes flare (3); the sceptre's star pulses (4); he glares (5) and snarls (6); his
-  mane drifts (11);
+- drawings that change his light dissolve in and out by a timing sheet (SHEETS): the cracks
+  swell hotter as he breathes in (1) and sink to embers as he breathes out (2), with a flicker;
+  the sceptre's star pulses (4); his mane drifts (11). His face stays as in his still (faceless
+  in ROLES): the drawings that moved it (eyes, glare, snarl, glance, laugh) are left out;
 - what floats moves on its own: drawing 7 takes the stones off his palm and drawing 8 the
   shards off his halo, so the still minus those is each object, lifted off. The stones circle
   his palm on the ring of light they trail, each one on the ring's ellipse, nearer and larger at
@@ -28,12 +28,13 @@ like Tutti Frutti's girls (tutti-frutti-drawn.py, whose line-up, cut and key thi
   (waves running down to the hem), and stars in them twinkle. Both stay pinned where they meet
   the rest of him, and the parts near his face and shoulders move least;
 - he breathes: his chest and shoulders rise while his legs stay planted.
-His gestures (idle-glance, -crush, -strike, -laugh, -rage) are idle clips too, over the same
-light, smoke, cloth, stones and shards (IDLE), with drawings 12-21 cut in by a cartoon's timing
+His gestures (idle-crush, -strike, -rage) are idle clips too, over the same
+light, smoke, cloth, stones and shards (IDLE), with drawings 14-21 cut in by a cartoon's timing
 and effects drawn over him (glow, shockwave, heat_haze): the stones spiral into his fist and form
 again, the sceptre is lifted and slammed down, his body jolting from his soles. His aim (the
 page's command pose) is idle's figure too, on a smaller picture of it with room for his arm
-(DRAWN_ON): drawings aim-1..4 raise the sceptre to aim its star at the stones, idle's drawings
+(DRAWN_ON): drawings aim-1..4 raise the sceptre to aim its star at the stones (the head turn they
+also drew is left out, head_turns in ROLES), idle's drawings
 move the rest of him, and light runs up the shaft into the star, which flares and then beats
 (runs_up, shine); it makes his still for the page as well (made_still). The other poses (crush,
 roar, summon, waiting) loop the same way over their own drawings (ROLES says what each is for):
@@ -137,16 +138,21 @@ STAR_LIGHT = (255, 236, 190)  # the light of the sceptre's star
 #   the other's drawings are kept off all they change (they would paint the part back where it
 #   was), and so are his smoke's and cloth's motion (they would bend it);
 # - marks: places measured on its own drawings, on its picture (where no drawing changes only them);
-# - still: the drawing his still for the page shows (made_still()).
+# - still: the drawing his still for the page shows (made_still());
+# - faceless: drawings kept off his eyes (where the eyes drawing changes them). His face stays as
+#   in his still in every clip: the user didn't like it moving (2026-12-17), so no sheet lays the
+#   eyes, glare, snarl, glance, laugh, grimace, roar-mouth or eyelid drawings any more;
+# - head_turns: drawings that also turn his head a little (the aim's): all they change that joins
+#   his face is dropped, so his head stays as in his still while his arm moves.
 ROLES = {
     'idle': {'lifts': {7: 'stones', 8: 'shards'}, 'stencils': {9: 'mane', 10: 'cloak'}, 'eyes': 3,
              'points': {'grip': (15, 80), 'foot': (16, 'foot')}, 'treat': {12: 'light', 13: 'light', 20: 'fill', 21: 'inside'},
-             'hazy': {11, 12, 13, 18, 19, 20}},
+             'hazy': {11, 12, 13, 18, 19, 20}, 'faceless': {21}},
     # His aim: idle's figure with his arm raising the sceptre to aim its star at the stones
     # (frames/titan-aim-1..4, AIM + 1..4); the rest of him moves as in idle (its drawings).
     'aim': {'lifts': {7: 'stones', 8: 'shards'}, 'stencils': {9: 'mane', 10: 'cloak'}, 'eyes': 3,
             'moves': {AIM + 1, AIM + 2, AIM + 3, AIM + 4}, 'treat': {AIM + n: 'clear' for n in (1, 2, 3, 4)},
-            'marks': {'star': (105, 775), 'fist': (255, 920)}, 'still': AIM + 4},
+            'marks': {'star': (105, 775), 'fist': (255, 920)}, 'still': AIM + 4, 'head_turns': {AIM + 1, AIM + 2, AIM + 3, AIM + 4}},
     'crush': {'lifts': {4: 'shards', 10: 'fragments'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'points': {'fist': (9, 40)},
               'treat': {8: 'fill', 9: 'fill'}, 'hazy': {7}},
     'roar': {'lifts': {4: 'shards'}, 'stencils': {5: 'mane', 6: 'cloak'}, 'eyes': 3, 'hazy': {7}},
@@ -343,7 +349,7 @@ def spiral_in(t0, t1, back0, back1):
     return move
 
 
-# Timing sheets, by clip: a pose's own loop ('roar') and, for idle, his gestures ('idle-glance'),
+# Timing sheets, by clip: a pose's own loop ('roar') and, for idle, his gestures ('idle-crush'),
 # which the game slips in now and then between idle loops (host-clips.js).
 # `tracks` are laid over his picture in order, each (drawing, keys) as in tutti-frutti-drawn.py
 # (keys: (seconds, opacity), eased) or (drawing, opacity at t).
@@ -365,16 +371,6 @@ SHEETS = {
         'tracks': [
             *IDLE,
             swell(11, 6.0, 0.8),  # his mane drifts in its current, and back
-            (3, [(0.7, 0), (1.2, 1), (1.9, 1), (2.6, 0)]),  # his eyes flare
-            *drawn.steps((2.9, 5), (3.7, 6), (4.8, 5), (5.25, None), blend=4),  # a glare, a snarl, and it fades
-        ],
-    },
-    'idle-glance': {  # he turns his head to the reels, glares at them, turns back and snarls
-        'secs': 3.0,
-        'breath': 0.006,
-        'tracks': [
-            *IDLE,
-            *drawn.steps((0.3, 12), (0.6, 13), (1.65, 12), (1.95, None), (2.05, 6), (2.6, None), blend=4),
         ],
     },
     'idle-crush': {  # the stones spiral into his palm, he crushes them in a burst of light, and they form again
@@ -400,18 +396,7 @@ SHEETS = {
         'fx': [shockwave('foot', 1.3), glow('foot', (255, 236, 180), 1.3, 0.05, 0.45, 90, squash=0.5)],
         'room': (240, 23),
     },
-    'idle-laugh': {  # a mocking half-smile grows into a cold laugh, his shoulders shaking, then it fades
-        'secs': 3.0,
-        'breath': 0.006,
-        'lift': lambda t: -0.0024 * held(t, 0.85, 2.15, 0.15, 0.3) * (1 - math.cos(2 * math.pi * 6.5 * (t - 0.85))) / 2,
-        'tracks': [
-            *IDLE,
-            *drawn.steps((0.2, 18), (0.8, 19), (2.0, 18), (2.5, None), blend=4),
-            flicker(1, 0.7, 0.85, 2.15, 5.5, 0.4),
-            flicker(2, 0.5, 0.85, 2.15, 5.5, 0.4 + math.pi),
-        ],
-    },
-    'idle-rage': {  # his mane flares, his cracks and eyes blaze white, he trembles, and it ebbs away
+    'idle-rage': {  # his mane flares, his cracks blaze white, he trembles, and it ebbs away
         'secs': 3.0,
         'breath': 0.006,
         'tilt': lambda t: 0.22 * held(t, 0.7, 2.2, 0.2, 0.4) * math.sin(2 * math.pi * 9 * t),
@@ -420,7 +405,6 @@ SHEETS = {
             *IDLE,
             (20, [(0.15, 0), (0.75, 1), (2.0, 1), (2.75, 0)]),
             (21, [(0.35, 0), (0.85, 1), (1.95, 1), (2.6, 0)]),
-            (3, [(0.35, 0), (0.8, 1), (2.0, 1), (2.6, 0)]),
         ],
         'fx': [heat_haze([(0.35, 0), (0.85, 1), (1.95, 1), (2.6, 0)]), ring_back([(0.15, 0), (0.75, 1), (2.0, 1), (2.75, 0)])],
         'room': (130, 30),
@@ -468,22 +452,18 @@ SHEETS = {
             swell(7, 6.0, 0.8),
             (8, lambda t: 0.9 * max(0.0, math.sin(2 * math.pi * t / (P / 2)))),
             (9, lambda t: 0.8 * max(0.0, -math.sin(2 * math.pi * t / (P / 2)))),
-            (11, lambda t: 0.85 * max(0.0, math.sin(2 * math.pi * t / (P / 2))) ** 0.8),
-            (3, [(3.5, 0), (3.9, 1), (4.6, 1), (5.2, 0)]),
         ],
         'room': (110, 23),  # the rock flies up past his head
     },
-    'roar': {  # he roars in waves, his cracks and the star blazing with each, the halo's shards sweeping to and fro
+    'roar': {  # he holds his roar, his cracks and the star blazing in waves, the halo's shards sweeping to and fro
         'secs': 6.0,
         'breath': 0.006,
         'swing': 0.2,
         'tracks': [
-            *drawn.steps((0.5, 9), (1.15, 8), (2.25, None), (3.5, 9), (4.15, 8), (5.25, None), blend=6),
             (1, [(1.1, 0), (1.45, 0.95), (2.1, 0.95), (2.7, 0), (4.1, 0), (4.45, 0.95), (5.1, 0.95), (5.7, 0)]),
             (2, [(0.35, 0), (0.75, 0.6), (1.05, 0.6), (1.3, 0), (3.35, 0), (3.75, 0.6), (4.05, 0.6), (4.3, 0)]),
             (10, [(1.2, 0), (1.45, 1), (1.9, 1), (2.5, 0), (4.2, 0), (4.45, 1), (4.9, 1), (5.5, 0)]),
             swell(7, P, 0.9),
-            (3, [(1.2, 0), (1.5, 1), (2.0, 1), (2.5, 0), (4.2, 0), (4.5, 1), (5.0, 1), (5.5, 0)]),
         ],
     },
     'summon': {  # the eclipse turns in its swirl and its corona pulses; the ribbons of starlight spiral up around him
@@ -493,10 +473,9 @@ SHEETS = {
             *fire(),
             swell(7, 6.0, 0.8),
             ('corona', lambda t: ((1 - math.cos(2 * math.pi * t / (P / 2))) / 2) ** 1.5),
-            (3, [(1.0, 0), (1.4, 1), (2.1, 1), (2.6, 0)]),
         ],
     },
-    'waiting': {  # his fingers drum on the sceptre, his eyelids droop and lift, the star glows lazily
+    'waiting': {  # his fingers drum on the sceptre, the star glows lazily
         'secs': 6.0,
         'breath': 0.005,
         'tracks': [
@@ -505,7 +484,6 @@ SHEETS = {
             swell(11, 6.0, 0.75),
             *drawn.steps(*[(0.5 + 0.14 * i, (8, None, 9, None)[i % 4]) for i in range(8)], (1.62, None), blend=1),
             *drawn.steps(*[(3.5 + 0.14 * i, (8, None, 9, None)[i % 4]) for i in range(8)], (4.62, None), blend=1),
-            (10, [(1.9, 0), (2.5, 1), (3.1, 1), (3.5, 0), (4.9, 0), (5.3, 0.7), (5.5, 0.7), (5.85, 0)]),
         ],
     },
 }
@@ -524,6 +502,15 @@ def solid(mask, above):
 def grown(mask, px):
     """`mask` (0/255) grown by about `px` (a blur, then anything it reached)."""
     return mask.filter(ImageFilter.GaussianBlur(px / 2.2)).point(lambda v: 255 if v > 6 else 0) if px > 0 else mask
+
+
+def joined(mask, seed, steps=10, px=8):
+    """What of `mask` (0/255) joins `seed`: grown out from it `px` at a time, only over `mask`, so
+    it follows a patch to its edge but never jumps a gap wider than `px` to another."""
+    got = ImageChops.darker(seed, mask)
+    for _ in range(steps):
+        got = ImageChops.darker(grown(got, px), mask)
+    return got
 
 
 def stencil(im):
@@ -1330,6 +1317,7 @@ class Pose:
         moves = roles.get('moves', set())
         moved = Image.new('L', (W, H))
         keep_off = None
+        face = None
         for n in sorted(self.cels, key=lambda n: n not in moves):  # its own first
             cel = self.cels[n]
             if n in lifts:
@@ -1358,6 +1346,11 @@ class Pose:
                 if inside is None:
                     inside = ImageChops.invert(grown(ImageChops.invert(solid(self.her.getchannel(3), 200)), 3)).filter(ImageFilter.GaussianBlur(1.5))
                 cel[3] = ImageChops.darker(cel[3], inside)
+            if n in roles.get('faceless', ()) or n in roles.get('head_turns', ()):
+                if face is None:
+                    face = grown(solid(self.changed[roles['eyes']], 90), 22)
+                head = grown(joined(solid(cel[3], 8), face), 6) if n in roles.get('head_turns', ()) else face
+                cel[3] = ImageChops.darker(cel[3], ImageChops.invert(head.filter(ImageFilter.GaussianBlur(6))))
             if n in moves:
                 moved = ImageChops.lighter(moved, cel[3])
             elif moves:

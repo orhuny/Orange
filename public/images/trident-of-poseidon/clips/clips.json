@@ -8,24 +8,6 @@
   "secs": 6.0,
   "loop": true
  },
- "idle-glance": {
-  "src": "clips/poseidon-idle-glance.webm",
-  "x": -0.0718,
-  "y": -0.1138,
-  "w": 1.1517,
-  "h": 1.1141,
-  "secs": 3.0,
-  "loop": true
- },
- "idle-laugh": {
-  "src": "clips/poseidon-idle-laugh.webm",
-  "x": -0.0718,
-  "y": -0.1138,
-  "w": 1.1517,
-  "h": 1.1141,
-  "secs": 3.0,
-  "loop": true
- },
  "idle-sphere": {
   "src": "clips/poseidon-idle-sphere.webm",
   "x": -0.0718,

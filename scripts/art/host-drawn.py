@@ -16,16 +16,18 @@ It works as the Titan's combiner does (stones-of-the-titan-drawn.py, whose helpe
 still is the bottom layer, drawings dissolve or cut in over it by a timing sheet (SHEETS), stencil
 drawings show where a part is so it can flow (Flow), and drawings that take a thing away lift it
 off so it can move on its own. For Poseidon:
-- his markings breathe with him (1, 2), his eyes (3) and the trident's prongs (4) glow, a stern
-  look (5) warms into a smile (6), the water (10) and his hair (11) shift;
+- his markings breathe with him (1, 2), the trident's prongs (4) glow, the water (10) and his hair
+  (11) shift; his face stays as in his still (the user didn't like it moving: the eyes, stern,
+  smile, glance and laugh drawings 3, 5, 6, 12, 13, 17 and 22 are left out, and 19 is kept off
+  his eyes);
 - the water he rises from churns and its foam glints (7), his hair drifts as in a current (8),
   his cloak billows (9), and bubbles rise from the water;
-- his gestures (idle-glance, -strike, -sphere, -laugh, -surge) cut in drawings 12-19, with a ring
-  of water from the trident's strike and a sphere of water (lifted out of drawing 16) that gathers
-  over his palm, turns and bursts into droplets that become bubbles;
-- his win (the page's 'point') is idle's figure too: drawings 20-22 close his hand into a point at
-  the reels and turn his head to them (point-enter), he holds it (point) and lets it go
-  (point-leave); it makes his pointing still for the page as well (made_still()).
+- his gestures (idle-strike, -sphere, -surge) cut in drawings 14-19, with a ring of water from the
+  trident's strike and a sphere of water (lifted out of drawing 16) that gathers over his palm,
+  turns and bursts into droplets that become bubbles;
+- his win (the page's 'point') is idle's figure too: drawings 20-21 close his hand into a point at
+  the reels (point-enter), he holds it (point) and lets it go (point-leave); it makes his pointing
+  still for the page as well (made_still()).
 For the Queen:
 - she opens her eyes from the still's wink (1), blinks (2, 3), smiles (4) and beckons (8);
 - her antennae, lifted off with drawing 5, swing from their roots; her curls sway (6) and a sheen
@@ -348,7 +350,7 @@ def tides():
 SEA_LIGHT = (175, 255, 245)  # the aqua-white of his power
 MARKS = tides()
 PRONGS = [(3.3, 0), (3.7, 0.9), (4.2, 0.9), (4.8, 0)]
-POINTED = {12, 20, 21, 22}  # his win: his hand and his head move
+POINTED = {20, 21}  # his win: his hand moves (his face stays as in his still)
 POSEIDON = {
     'idle': {
         'secs': 6.0,
@@ -357,20 +359,11 @@ POSEIDON = {
             *MARKS,
             swell(10, 6.0, 0.65),  # the water turns on, and back
             swell(11, 6.0, 0.8),  # his hair drifts in the current, and back
-            (3, [(0.7, 0), (1.2, 1), (1.9, 1), (2.5, 0)]),  # his eyes glow
             (4, PRONGS),  # the prongs shine
-            *drawn.steps((2.6, 5), (3.6, 6), (5.1, None), blend=5),  # a stern look warms into a smile, and fades
         ],
         'fx': [titan.shine('prongs', SEA_LIGHT, 70, [(t, v * 0.7) for t, v in PRONGS])],
     },
     # His gestures: the page slips one in now and then after an idle loop (host-clips.js).
-    'idle-glance': {  # he turns his head to the reels, looks, turns back and smiles
-        'secs': 3.0,
-        'breath': 0.006,
-        'hold': {12, 13},
-        # His head cuts from drawing to drawing: even one frame of a dissolve shows two heads.
-        'tracks': [*MARKS, *drawn.steps((0.3, 12), (0.6, 13), (1.65, 12), (1.95, None), blend=1), *drawn.steps((2.05, 6), (2.6, None), blend=4)],
-    },
     'idle-strike': {  # he lifts his trident and drives it down: his markings and the prongs flare, a ring of water bursts out
         'secs': 3.0,
         'breath': 0.006,
@@ -390,15 +383,8 @@ POSEIDON = {
         'breath': 0.006,
         'sphere': True,
         'wide': 40,  # its droplets fly out past his palm
-        'tracks': [*MARKS, (3, [(0.5, 0), (0.9, 0.8), (1.8, 0.8), (2.3, 0)])],
+        'tracks': [*MARKS],
         'fx': [titan.shine('palm', SEA_LIGHT, 60, [(0.25, 0), (0.85, 0.5), (1.9, 0.6), (1.97, 1.4), (2.3, 0)])],
-    },
-    'idle-laugh': {  # a smile grows into a hearty laugh, his shoulders shaking, and it fades
-        'secs': 3.0,
-        'breath': 0.006,
-        'hold': {17},
-        'lift': lambda t: -0.0022 * held(t, 0.85, 2.15, 0.15, 0.3) * (1 - math.cos(2 * math.pi * 6 * (t - 0.85))) / 2,
-        'tracks': [*MARKS, (6, [(0.2, 0), (0.45, 1), (2.05, 1), (2.5, 0)]), *drawn.steps((0.8, 17), (2.0, None), blend=1)],  # his head goes back: a cut
     },
     'idle-surge': {  # the sea rises around him and his power blazes, then it ebbs away
         'secs': 3.0,
@@ -411,15 +397,15 @@ POSEIDON = {
         ],
         'fx': [haze([(0.4, 0), (0.9, 1), (1.9, 1), (2.6, 0)], (120, 240, 255))],
     },
-    # His win (the page's 'point'): idle's figure, his hand closing into a point at the reels and
-    # his head turning to them; the rest of him moves as in idle.
+    # His win (the page's 'point'): idle's figure, his hand closing into a point at the reels; the
+    # rest of him moves as in idle, his face as in his still.
     'point': {  # he holds it, proud
         'secs': P,
         'breath': 0.006,
         'hold': POINTED,
-        'tracks': [*MARKS, (21, lambda t: 1.0), (22, lambda t: 1.0)],
+        'tracks': [*MARKS, (21, lambda t: 1.0)],
     },
-    'point-enter': {  # from idle's very figure: his hand closes (20) and points (21), cut, as his head turns (12, 22); his markings flare
+    'point-enter': {  # from idle's very figure: his hand closes (20) and points (21), cut; his markings flare
         'secs': 16 * F,
         'start': -16 * F,
         'once': True,
@@ -428,13 +414,12 @@ POSEIDON = {
         'tracks': [
             *MARKS,
             # Six frames as idle while his figure comes in (the page's crossfade), then the cuts: a
-            # hand or a head in two places at once would show twice.
+            # hand in two places at once would show twice.
             *drawn.steps((-10 * F, 20), (-7 * F, 21), (1.0, None), blend=1),
-            *drawn.steps((-10 * F, 12), (-7 * F, 22), (1.0, None), blend=1),
             (1, [(-9 * F, 0), (-6 * F, 0.9), (-F, 0.15)]),
         ],
     },
-    'point-leave': {  # back to idle: his hand opens (20) as his head turns back (12)
+    'point-leave': {  # back to idle: his hand opens (20)
         'secs': 14 * F,
         'start': -14 * F,  # it ends where idle's loop begins, which follows it
         'once': True,
@@ -443,7 +428,6 @@ POSEIDON = {
         'tracks': [  # its first five frames are the point held: the page fades it in over his loop on them (host-clips.js leave())
             *MARKS,
             *drawn.steps((-15 * F, 21), (-9 * F, 20), (-6 * F, None), blend=1),
-            *drawn.steps((-15 * F, 22), (-9 * F, 12), (-6 * F, None), blend=1),
         ],
     },
 }
@@ -516,7 +500,9 @@ QUEEN = {
 # part (and how it moves), lifts take a thing off (to move on its own), adds bring a thing to lift
 # out of the drawing, eyes is the drawing whose change is the eyes, points are places found from a
 # drawing (drawing, how far a pixel changed to count), treat 'inside' keeps a drawing inside the
-# figure's outline (a glow drawn around it keys off the backdrop badly; haze() and shine() draw it).
+# figure's outline (a glow drawn around it keys off the backdrop badly; haze() and shine() draw it),
+# faceless: drawings kept off his eyes (where the eyes drawing changes them): his face stays as in
+# his still in every clip (the user didn't like it moving).
 # shown: what the page shows of the still (the art build script's host_pose()): from its top down
 # to `below` px under the line (raw px of the still), the last `fade` px fading out.
 # made: a pose of the page made here from idle's still and drawings (made_still()), for the art build.
@@ -527,9 +513,9 @@ HOSTS = {
         'still': ('round1', 'char-poseidon-idle'),
         'shown': {'line': 232, 'below': 780, 'fade': 170},  # process-trident-of-poseidon.py: HOST_POSES idle, HOST_BELOW_EYES, HOST_FADE
         'roles': {'stencils': {7: 'water', 8: 'hair', 9: 'cloak'}, 'adds': {16: 'sphere'}, 'eyes': 3,
-                  'points': {'prongs': (4, 60), 'palm': (16, 40)}, 'treat': {4: 'inside', 19: 'inside'}},
+                  'points': {'prongs': (4, 60), 'palm': (16, 40)}, 'treat': {4: 'inside', 19: 'inside'}, 'faceless': {19}},
         'sheets': POSEIDON,
-        'made': {'point': (21, 22)},
+        'made': {'point': (21,)},
     },
     'queen': {
         'game': 'sugar-orchard',
@@ -649,8 +635,13 @@ class Pose:
         for n, what in adds.items():
             if n in self.cels and what == 'sphere':
                 self.sphere = Sphere(self.cels.pop(n)[1], self.changed[n])
-        for cel in self.cels.values():
+        face = None
+        for n, cel in self.cels.items():
             cel[3] = ImageChops.darker(cel[3], ImageChops.invert(lifted))
+            if n in roles.get('faceless', ()):
+                if face is None:
+                    face = grown(solid(self.changed[roles['eyes']], 60), 22).filter(ImageFilter.GaussianBlur(6))
+                cel[3] = ImageChops.darker(cel[3], ImageChops.invert(face))
             cel.append(cel[3].getbbox())
         self.lifted = lifted
         self.figure = figure

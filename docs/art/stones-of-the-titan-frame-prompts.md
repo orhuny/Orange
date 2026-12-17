@@ -44,6 +44,8 @@ What the build showed:
 - **The sceptre's lift and slam are cuts, not dissolves.** A dissolve between two drawings 230 px apart shows two sceptres.
 - **What's left is small.** The mane's drift (11 in idle, 7 in the other poses) dissolves, so midway its two shapes show faintly at once.
 
+**Round 5 (2026-12-17): his face stays still, and his moves need more steps.** His face no longer moves in any clip (see "His face stays as in his picture" under his gestures). The glance and laugh gestures are gone. The sceptre's lift, the closing hand and the aim jump in steps, so 8 more drawings are asked for in "Smoother moves (round 5)" near the end.
+
 ## Your pictures
 
 Edit `storage/app/art/stones-of-the-titan/video-in/titan-{pose}.png` (made by `scripts/art/stones-of-the-titan-video-frames.py`). Each is the pose as the game has it, 1080 × 1920, standing on the same feet line, on flat **chroma-key green** (`#00FF00`) that I remove. Green, because nothing of him is green; magenta would bite into the violet edges of his cloak.
@@ -90,11 +92,11 @@ Edit this image. Change only this: {CHANGE} Everything else stays exactly as it 
 - The stones above his palm circle his hand smoothly, tumbling as they go (lifted off with 7).
 - The halo's shards float and turn slowly on their ring (lifted off with 8).
 - His mane and beard drift like smoke and his cloak's folds billow slowly, while the stars in them twinkle (9 and 10 show me where they are; 11 is the smoke's drift).
-- His eyes flare (3) and the sceptre's star pulses (4) with his rage. Once a loop his glare narrows (5) and he snarls (6).
+- The sceptre's star pulses (4) with his rage.
 
 ## His gestures · `titan-idle-12` to `-21`
 
-As with the girls, the game slips a gesture in now and then between his idle loops. Each starts and ends on the idle picture. The in-between drawings (12, 14, 16, 18) are what make a move read like video instead of a jump.
+As with the girls, the game slips a gesture in now and then between his idle loops. Each starts and ends on the idle picture. The in-between drawings (14, 16) are what make a move read like video instead of a jump.
 
 | Drawing | {CHANGE} |
 |---|---|
@@ -110,11 +112,16 @@ As with the girls, the game slips a gesture in now and then between his idle loo
 | `titan-idle-21` | `every crack in his body blazes white-hot, far brighter than now, a soft white-gold glow surrounds his whole figure like heat haze, and his eyes blaze pure white.` |
 
 **The gestures, as I play them** (3 seconds each):
-- **Glance:** he turns his head to the reels (12, 13), glares at them, turns back to the player (12) and snarls (6).
 - **Crush:** the stones spiral down into his palm, his hand closes (14, 15) and light bursts from his fist and dies down. Then it opens again (14, then 7) and the stones form again above it.
 - **Strike:** he lifts the sceptre (16, 17) and slams it down. On the impact his cracks flare (1), the star flares (4), he jolts, and a shockwave runs out from the sceptre's foot.
-- **Laugh:** a mocking half-smile (18) grows into a cold laugh (19) with his shoulders shaking and his cracks flickering (1, 2), then fades.
-- **Rage:** his mane flares (20), his cracks and eyes blaze white (21, 3), he trembles, and it ebbs away.
+- **Rage:** his mane flares (20), his cracks blaze white (21), he trembles, and it ebbs away.
+
+**His face stays as in his picture (2026-12-17).** You didn't like his face moving, so I no longer use the drawings that change it:
+- his eyes (3, in every pose), the glare and the snarl (5, 6);
+- the glance (12, 13) and the laugh (18, 19): those two gestures are gone;
+- the grimace in crush (`titan-crush-11`), the roar's mouth (`titan-roar-8`, `-9`) and the bored eyelids in waiting (`titan-waiting-10`).
+
+Drawing 21 still blazes his cracks and the haze around him, but his face is kept off it, so his eyes stay as they are. The aim drawings turned his head a little: that's kept off too, so on a win only his arm and the sceptre move.
 
 ## His other poses
 
@@ -174,7 +181,7 @@ How I play it: the standing pose crossfades into 12, the arm thrusts out through
 | `titan-crush-10` | `the rock fragments and sparks flying out of his clenched fist are gone; the space around the fist is the same flat green background, and his fist and its light stay exactly as they are.` |
 | `titan-crush-11` | `his teeth clench harder and his lips pull back in a grimace of crushing effort, the furrows of his brow deepening; his eyes stay where they look now.` |
 
-How I play it: the light in his fist throbs (8, 9) with his grip (11), and the fragments (lifted off with 10) burst out of the fist again and again, tumbling away and fading.
+How I play it: the light in his fist throbs (8, 9) with his grip, and the fragments (lifted off with 10) burst out of the fist again and again, tumbling away and fading.
 
 **Roar** (`titan-roar`, his sceptre raised, roaring):
 
@@ -184,7 +191,7 @@ How I play it: the light in his fist throbs (8, 9) with his grip (11), and the f
 | `titan-roar-9` | `his mouth is half closed, his jaw half raised and his lips parted over his clenched stone teeth, as between two roars; the rest of his face and his head stay exactly where they are.` |
 | `titan-roar-10` | `the small star in the gold cage at the top of his raised sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
 
-How I play it: he roars in waves (9, then 8, his cracks blazing with each, 1), the star flares at each peak (10), the halo's shards (lifted off with 4) sweep to and fro along their ring, and his mane streams (7).
+How I play it: he holds his roar (his mouth as in the picture, since 8 and 9 moved his face) while his cracks blaze in waves (1), the star flares at each peak (10), the halo's shards (lifted off with 4) sweep to and fro along their ring, and his mane streams (7).
 
 **Summon** (`titan-summon`, the eclipse above him, his arms spread):
 
@@ -205,7 +212,7 @@ How I play it: the eclipse (lifted off with 8) turns slowly in its swirl and its
 | `titan-waiting-10` | `his eyes half close in boredom: his heavy stone eyelids lowered over the glowing eyes, his brow relaxed; the rest of his face stays exactly as it is.` |
 | `titan-waiting-11` | `the small star in the gold cage at the top of his sceptre flares brighter, white-hot at its core, with a soft halo of light around the cage and short rays shining out between its bars; the light catches the gold of the cage.` |
 
-How I play it: his fingers drum on the sceptre (8, 9, in turn), his eyelids droop (10) and lift, the star glows lazily (11), his breath slow.
+How I play it: his fingers drum on the sceptre (8, 9, in turn), the star glows lazily (11), his breath slow. (His eyelids, 10, no longer droop: his face stays as in the picture.)
 
 ## Aiming the sceptre at the stones (round 4) · attach `video-in/titan-aim.png`
 
@@ -254,6 +261,51 @@ The body never changes, so the game no longer dissolves one figure into another.
 - **While he aims:** the star beats twice every 3 seconds, and the rest of him moves as when he stands.
 - **Way out (0.8 s):** five frames of the aim held (the kit fades this in over the loop), then 3, 2 and 1 cut back to standing. It ends on the frame before idle's loop begins, so the change back to idle is all but a cut.
 - **With his stills only** (reduced motion, or a slow device), the aiming still crossfades with idle's softly, and only the arm dissolves.
+- **His head stays still (2026-12-17).** The drawings turned his head toward the sceptre. Now everything they change around his face is dropped, so his face is idle's, in the clips and in the aiming still.
+
+## Smoother moves (round 5) · `titan-idle-22` to `-25`, `titan-aim-5` to `-8`
+
+**Why.** The sceptre's lift, the closing hand and the aim have too few drawings: each frame is one drawing, so the move jumps from one to the next. One more drawing between each pair halves every jump.
+
+**How.** New chat for each pose. Attach the images named in the table: the pose's picture first, then your drawings from the earlier rounds (in `frames/`). The picture comes first because every drawing starts from it (rule 3). Paste the prompt with the drawing's lines. Same delivery folder: `storage/app/art/stones-of-the-titan/frames/`. In all of them his head and face stay exactly as in the picture.
+
+### `titan-idle-22` to `-25` · attach `video-in/titan-idle.png` first, then the drawing named
+
+```text
+Edit the first image. The second image shows the same titan a moment later. Change only {PART}, to {STEP} Everything else stays exactly as it is in the first image: the same titan with the same face, eyes, nebula mane and beard, halo, black obsidian body and glowing cracks, armour, cloak and sceptre, the same size and position in the picture, the same detailed 3D render style, materials, colours and lighting, and the same perfectly flat bright chroma-key green background with no shadow, floor or gradient. His head and face do not move or turn. He stays black obsidian with white-gold eyes: never purple, grey or blue skin, never red eyes, no helmet, no horns, no glove or gauntlet. Do not move, crop, zoom or redraw anything else, and keep the image the same shape. No text, and no effects beyond what this change asks for.
+```
+
+| Drawing | Second image | {PART} | {STEP} |
+|---|---|---|---|
+| `titan-idle-22` | `titan-idle-16.png` | `his right hand (on our left) and the sceptre it holds` | `halfway between the first image and the second: the whole sceptre and his hand raised about half a hand's width, the foot of the sceptre just off the ground, his arm bent only a little more. The sceptre stays upright and keeps its length, shape and gold cage.` |
+| `titan-idle-23` | `titan-idle-17.png` | `his right hand (on our left) and the sceptre it holds` | `between the sceptre in titan-idle-16 (raised one hand's width) and the second image (raised two hands' width): the whole sceptre and his hand raised about one and a half hands' width, his arm bent a little more than in titan-idle-16. The sceptre stays upright and keeps its length, shape and gold cage.` |
+| `titan-idle-24` | `titan-idle-14.png` | `the fingers of his open left hand (on our right)` | `halfway between the first image and the second: his fingers just beginning to close, curled about a quarter of the way. Nothing floats above the hand any more and the curved trails of light are gone. His arm stays exactly where it is.` |
+| `titan-idle-25` | `titan-idle-15.png` | `the fingers of his left hand (on our right)` | `nearly the second image but not quite: his fingers almost closed into a fist, with a little white-gold light glowing between them, much less than in the second image. Nothing floats above the hand and the curved trails of light are gone. His arm stays exactly where it is.` |
+
+For 23, attach `titan-idle-17.png` as the second image and, if the tool takes a third, `titan-idle-16.png` too.
+
+### `titan-aim-5` to `-8` · attach `video-in/titan-aim.png` first, then the drawings named
+
+```text
+Edit the first image. The other images show the same titan a moment later, raising his sceptre to aim it. Change only his right arm (on our left), his right hand and his sceptre, to {STEP} The sceptre stays the same sceptre, with the same length, shape and gold cage, and his hand grips it the same way as in the other images. His head and face do not move or turn: they stay exactly as in the first image. His left hand with the three small glowing stones floating above it, his body, legs, armour, cloak, mane, beard and halo stay exactly as they are in the first image. Everything else stays exactly as it is in the first image: the same titan with the same face, black obsidian body and glowing cracks, the same size and position in the picture, the same detailed 3D render style, materials, colours and lighting, and the same perfectly flat bright chroma-key green background with no shadow, floor or gradient. He stays black obsidian with white-gold eyes: never purple, grey or blue skin, never red eyes, no helmet, no horns, no glove or gauntlet. Do not move, crop, zoom or redraw anything else, and keep the image the same shape. No text, and no effects beyond what this change asks for.
+```
+
+| Drawing | Other images | {STEP} |
+|---|---|---|
+| `titan-aim-5` | `titan-aim-1.png` | `halfway between the first image and the second: the foot of the sceptre just lifting off the ground, the sceptre leaning only slightly toward the left, his right arm barely starting to rise. The star stays as bright as in the first image.` |
+| `titan-aim-6` | `titan-aim-1.png`, then `titan-aim-2.png` | `halfway between the second image and the third: his arm, his hand and the sceptre's slant halfway between where they are in those two. The star as bright as in the second image.` |
+| `titan-aim-7` | `titan-aim-2.png`, then `titan-aim-3.png` | `halfway between the second image and the third: his arm, his hand and the sceptre's slant halfway between where they are in those two. The star between its brightness in those two.` |
+| `titan-aim-8` | `titan-aim-3.png`, then `titan-aim-4.png` | `halfway between the second image and the third: his arm almost at shoulder height and the sceptre almost at its slant in the third image, but not quite. The star nearly as bright as in the third image.` |
+
+**Redo a drawing when:**
+- the sceptre changed length, shape or cage, became two, or left his hand; a hand grew or lost fingers;
+- his head or face moved or turned, or anything else moved (rule 5);
+- the step doesn't sit between its neighbours. The sceptre's foot (in 22 and 23), the fingertips (24, 25) or the star (5 to 8) should land about halfway between where the two drawings around it have them.
+
+**How I'll play them** (every frame one drawing, as now):
+- **Strike:** the lift goes idle → 22 → 16 → 23 → 17, two frames each, and the slam down 17 → 23 → 16 → 22 → idle, one frame each, into the impact.
+- **Crush:** his hand closes idle → 24 → 14 → 25 → 15 and opens back the same way, two frames each.
+- **Aim:** standing → 5 → 1 → 6 → 2 → 7 → 3 → 8 → 4, two frames each (two thirds of a second), and back the same way.
 
 ## What I do with the drawings
 
