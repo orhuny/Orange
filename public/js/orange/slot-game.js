@@ -9,7 +9,7 @@ import { createGameBridge } from './bridge.js';
 import { createHostClips } from './host-clips.js';
 import { __, locale, upper } from './i18n.js';
 import {
-    COLS, ROWS, MULTIPLIER, SCATTER, WILD, affordable, costsFrom, money, plan, playableSteps, setGrid, stake, starTier, toUnits, winAmount, winTier,
+    COLS, ROWS, MULTIPLIER, SCATTER, WILD, affordable, costsFrom, money, plan, playableSteps, setGrid, stake, starTier, startStep, toUnits, winAmount, winTier,
 } from './slot-timeline.js';
 
 // The big-win words, in the player's language (bigWin).
@@ -45,6 +45,8 @@ export function startSlot(cfg) {
         limits: null,
         steps: playableSteps(cfg.config.bet_steps ?? ['1.00'], null),
         bet: null,
+        // The player changed the bet: a later player_info no longer moves it to the default.
+        betPicked: false,
         ante: false,
         turbo: false,
         quick: false,
@@ -1468,6 +1470,7 @@ export function startSlot(cfg) {
         const i = state.steps.indexOf(state.bet);
         const j = Math.max(0, Math.min(state.steps.length - 1, i + dir));
         state.bet = state.steps[j];
+        state.betPicked = true;
         sfx('click');
         controls();
     }
@@ -1519,6 +1522,7 @@ export function startSlot(cfg) {
 
     function pickBet(step) {
         state.bet = step;
+        state.betPicked = true;
         sfx('click');
         closeBets(betsByKey);
         controls();
@@ -1957,7 +1961,10 @@ export function startSlot(cfg) {
                 state.balance = payload.balance || null;
                 state.limits = payload.limits ?? null;
                 state.steps = playableSteps(cfg.config.bet_steps ?? ['1.00'], state.limits);
-                if (!state.steps.includes(state.bet)) state.bet = state.steps[0];
+                // The casino's default bet (its limits), until the player picks one.
+                const start = state.betPicked ? null : startStep(state.steps, state.limits?.default_bet);
+                if (start) state.bet = start;
+                else if (!state.steps.includes(state.bet)) state.bet = state.steps[0];
                 $('history-btn').hidden = payload.bet_history !== true;
                 $('home-btn').hidden = payload.home !== true;
                 kit?.playerInfo?.(payload);

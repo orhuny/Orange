@@ -15,12 +15,13 @@ use InvalidArgumentException;
  * Replaces an operator's own per-currency limits for a game. They may only tighten the
  * game's limits: a higher minimum, a lower maximum or max win, and only in currencies
  * the game takes. (GameLimits applies the stricter value anyway; this refuses looser
- * input so what is stored is what applies.)
+ * input so what is stored is what applies.) An operator's default bet replaces the game's,
+ * inside the limits that apply.
  */
 final class OperatorLimitsEditor
 {
     /**
-     * @param  list<array{currency?: mixed, min_bet?: mixed, max_bet?: mixed, max_win?: mixed}>  $rows
+     * @param  list<array{currency?: mixed, min_bet?: mixed, max_bet?: mixed, max_win?: mixed, default_bet?: mixed}>  $rows
      *
      * @throws InvalidArgumentException with a message fit to show the user
      */
@@ -39,7 +40,7 @@ final class OperatorLimitsEditor
             }
 
             $values = [];
-            foreach (['min_bet', 'max_bet', 'max_win'] as $field) {
+            foreach (['min_bet', 'max_bet', 'max_win', 'default_bet'] as $field) {
                 $value = $row[$field] ?? null;
                 $value = $value === null || $value === '' ? null : trim((string) $value);
                 if ($value !== null && ! preg_match('/^\d{1,10}(\.\d{1,8})?$/', $value)) {
@@ -67,6 +68,13 @@ final class OperatorLimitsEditor
                 throw new InvalidArgumentException("{$currency}: the max win must be above the max bet ({$maxBet}).");
             }
 
+            // The default bet must be a stake the player may place.
+            $minBet = $values['min_bet'] ?? ($limit instanceof GameLimit ? (string) $limit->min_bet : null);
+            if ($values['default_bet'] !== null
+                && (($minBet !== null && bccomp($values['default_bet'], $minBet, 8) < 0) || ($maxBet !== null && bccomp($values['default_bet'], $maxBet, 8) > 0))) {
+                throw new InvalidArgumentException("{$currency}: the default bet must be within the limits (".($minBet ?? '0').' – '.($maxBet ?? 'no maximum').').');
+            }
+
             $clean[$currency] = $values;
         }
 
@@ -87,7 +95,7 @@ final class OperatorLimitsEditor
         });
     }
 
-    /** @param  array{min_bet: string|null, max_bet: string|null, max_win: string|null}  $values */
+    /** @param  array{min_bet: string|null, max_bet: string|null, max_win: string|null, default_bet: string|null}  $values */
     private function assertTighter(string $currency, array $values, GameLimit $limit): void
     {
         $checks = [

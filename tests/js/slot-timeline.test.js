@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    affordable, cellsOf, costsFrom, formatX, fromUnits, hundredths, money, parseGrid, plan, playableSteps, stake, starTier, toUnits, tumble, winAmount, winTier,
+    affordable, cellsOf, costsFrom, formatX, fromUnits, hundredths, money, parseGrid, plan, playableSteps, stake, starTier, startStep, toUnits, tumble, winAmount, winTier,
 } from '../../public/js/orange/slot-timeline.js';
 
 // A real outcome from the server (seed orange-slot-seed-0005 / player-seed, nonce 1, base):
@@ -117,6 +117,19 @@ describe('money', () => {
         expect(affordable('1.00', 'buy', { max_bet: '100' })).toBe(true);
         expect(affordable('2.00', 'buy', { max_bet: '100' })).toBe(false);
         expect(affordable('2.00', 'buy', {})).toBe(true);
+    });
+
+    it('starts on the casino\'s default bet: the largest step at or below it, else the smallest', () => {
+        const steps = ['0.20', '0.40', '1.00', '5.00', '100.00'];
+        expect(startStep(steps, '1.00000000')).toBe('1.00');
+        expect(startStep(steps, '3.50')).toBe('1.00');
+        expect(startStep(steps, '500')).toBe('100.00');
+        expect(startStep(steps, '0.10')).toBe('0.20');
+        expect(startStep(['5.00', '0.20', '1.00'], '0.10')).toBe('0.20');
+        // None: the page's own start.
+        expect(startStep(steps, null)).toBeNull();
+        expect(startStep(steps, undefined)).toBeNull();
+        expect(startStep([], '1.00')).toBeNull();
     });
 
     it('prices a super buy from the published costs of the game', () => {

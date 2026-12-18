@@ -45,6 +45,8 @@ class LimitsRelationManager extends RelationManager
             TextInput::make('max_bet')->label('Max bet')->required()->numeric()->gte('min_bet'),
             // Above the max bet, or a win could pay less than its stake.
             TextInput::make('max_win')->label('Max win')->required()->numeric()->gt('max_bet'),
+            TextInput::make('default_bet')->label('Default bet')->numeric()->gte('min_bet')->lte('max_bet')
+                ->helperText('The stake the game starts at. A slot starts on its nearest bet step at or below it. Empty: the game\'s own start (a slot 1.00, a crash game 10.00, dice 1.00), within the limits.'),
         ]);
     }
 
@@ -59,6 +61,7 @@ class LimitsRelationManager extends RelationManager
                 TextColumn::make('min_bet')->label('Min bet')->numeric(decimalPlaces: 2),
                 TextColumn::make('max_bet')->label('Max bet')->numeric(decimalPlaces: 2),
                 TextColumn::make('max_win')->label('Max win')->numeric(decimalPlaces: 2),
+                TextColumn::make('default_bet')->label('Default bet')->numeric(decimalPlaces: 2)->placeholder('—'),
             ])
             ->headerActions([
                 CreateAction::make()->authorize($canManage)->modalDescription(fn (): ?string => $this->firstRowWarning()),

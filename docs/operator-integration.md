@@ -300,7 +300,7 @@ The iframe carries a slim **operator HUD** at the bottom (stake input, Place Bet
 
 | `type` | `payload` | Purpose |
 |---|---|---|
-| `player_info` | `{ id, username, currency, balance, bet_history?, bet_slots?, home?, limits?, adult_content? }` | Identify the logged-in player to the iframe HUD. `bet_history: true` (optional) shows the My bets button; only send it if you answer `bet_history`. `bet_slots: 2` (optional) offers a second bet per round, see below. `home: true` (optional) shows the game's Lobby button (in a crash game, labelled, at the left of the bet bar), which sends `back_to_lobby`. `limits` (optional): `{ min_bet, max_bet, max_win }`, decimal strings or `null` for none, the player's limits for their currency; the HUD keeps stakes within them and the game's Rules show them (without it, Rules say the casino sets the limits). `adult_content: true` (optional) shows the game's 18+ art, as the `adult_content` key below; Orange's own pages send it when that key is on |
+| `player_info` | `{ id, username, currency, balance, bet_history?, bet_slots?, home?, limits?, adult_content? }` | Identify the logged-in player to the iframe HUD. `bet_history: true` (optional) shows the My bets button; only send it if you answer `bet_history`. `bet_slots: 2` (optional) offers a second bet per round, see below. `home: true` (optional) shows the game's Lobby button (in a crash game, labelled, at the left of the bet bar), which sends `back_to_lobby`. `limits` (optional): `{ min_bet, max_bet, max_win, default_bet? }`, decimal strings or `null` for none, the player's limits for their currency; the HUD keeps stakes within them and the game's Rules show them (without it, Rules say the casino sets the limits). `default_bet` (optional) is the stake the game starts at, until the player changes it; a slot starts on its nearest bet step at or below it. Without it the game's own start applies. `GET /v1/games` gives it per currency. `adult_content: true` (optional) shows the game's 18+ art, as the `adult_content` key below; Orange's own pages send it when that key is on |
 | `round_state` | `{ phase, round_uuid }` | Sync state machine — phase ∈ `waiting`/`betting`/`running`/`crashed` |
 | `bet_placed_result` | `{ success, bet_id, round_uuid, amount, auto_cashout_at, player_balance, error?, error_message?, slot? }` | Echo of your `/v1/bets` response, with the `slot` its `place_bet` named |
 | `cashout_result` | `{ success, bet_id, multiplier?, payout?, is_auto?, player_balance, error?, error_message? }` | Echo of your `/v1/bets/{id}/cashout` response. A `409 already_settled` with `bet_status: "won"` carries the cash-out in `cashout`: send that as a success (`is_auto: true` when its auto cash-out did it). The HUD also learns of the player's own cash-outs from the round's live bet list, so an auto cash-out shows even if you send nothing |
@@ -508,7 +508,7 @@ Lists the games enabled for your operator, ordered for display, with your effect
     "type": "dice", "family": "instant", "category": "originals",
     "thumbnail_url": "https://…/storage/thumbs/dice.webp", "status": "active", "rtp": "0.9900",
     "currencies": "listed",
-    "limits": { "EUR": { "min_bet": "0.10000000", "max_bet": "100.00000000", "max_win": "10000.00000000" } },
+    "limits": { "EUR": { "min_bet": "0.10000000", "max_bet": "100.00000000", "max_win": "10000.00000000", "default_bet": "1.00000000" } },
     "play_mode": "direct" } ] }
 ```
 
@@ -522,6 +522,9 @@ Lists the games enabled for your operator, ordered for display, with your effect
 - `currencies: "any"` with empty `limits`: the game takes any currency without limits. With
   `"listed"`, only the currencies in `limits` are accepted.
 - `status: "maintenance"`: listed, but bets and launches answer `409 game_unavailable`.
+- `default_bet`: the stake the game starts at in that currency (yours if you set one, else the
+  game's, always within the limits), or `null` for the game's own start. Pass it on in
+  `player_info.limits`. It limits nothing.
 
 ### `POST /v1/games/{code}/launch` and `POST /v1/lobby/launch` — open a game or the lobby
 

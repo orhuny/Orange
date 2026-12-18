@@ -132,3 +132,23 @@ it('refuses a stake at or above the max win', function (): void {
     limits()->assertStake($limits, '49.99999999');
     expect(fn () => limits()->assertStake($limits, '50'))->toThrow(StakeOutsideLimits::class, 'below the maximum win');
 });
+
+it('starts at the operator\'s default bet, else the game\'s, always within the limits', function (): void {
+    $game = Game::factory()->create();
+    GameLimit::factory()->create(['game_id' => $game->id, 'currency' => 'EUR', 'min_bet' => '0.1', 'max_bet' => '100', 'max_win' => '10000', 'default_bet' => '1']);
+    GameLimit::factory()->create(['game_id' => $game->id, 'currency' => 'TRY', 'min_bet' => '5', 'max_bet' => '5000', 'max_win' => '250000']);
+    $operator = Operator::factory()->create();
+
+    expect(limits()->for($game, $operator, 'EUR')->defaultBet)->toBe('1.00000000')
+        ->and(limits()->for($game, $operator, 'TRY')->defaultBet)->toBeNull();
+
+    // The operator's own default replaces the game's.
+    $operatorGame = OperatorGame::factory()->create(['operator_id' => $operator->id, 'game_id' => $game->id]);
+    $own = OperatorGameLimit::factory()->create(['operator_game_id' => $operatorGame->id, 'currency' => 'EUR', 'default_bet' => '2.5']);
+    expect(limits()->for($game, $operator, 'EUR')->defaultBet)->toBe('2.50000000');
+
+    // A tighter minimum the game's default falls under: it starts at that minimum.
+    $own->update(['default_bet' => null, 'min_bet' => '2']);
+    expect(limits()->for($game, $operator, 'EUR'))
+        ->toEqual(new EffectiveLimits('EUR', '2.00000000', '100.00000000', '10000.00000000', '2.00000000'));
+});

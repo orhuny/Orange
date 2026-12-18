@@ -359,11 +359,12 @@ class PlayController
             'name' => $game->name,
             'rtp' => number_format((float) $game->rtp_target, 4, '.', ''),
             'currency' => $limits->currency,
-            // Decimal strings; null: no limit.
+            // Decimal strings; null: no limit. default_bet: the stake the game starts at (null: its own start).
             'limits' => [
                 'min_bet' => $limits->minBet,
                 'max_bet' => $limits->maxBet,
                 'max_win' => $limits->maxWin,
+                'default_bet' => $limits->defaultBet,
             ],
         ]);
     }

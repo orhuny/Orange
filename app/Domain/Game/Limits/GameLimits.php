@@ -61,14 +61,23 @@ final class GameLimits
         return self::combine($currency, $limit, $own);
     }
 
-    /** The game's limits for a currency tightened by the operator's (either may be absent). */
+    /**
+     * The game's limits for a currency tightened by the operator's (either may be absent). The
+     * default bet is the operator's if it set one, else the game's, kept inside the limits (an
+     * operator's tighter range may leave the game's default outside it).
+     */
     public static function combine(string $currency, ?GameLimit $limit, ?OperatorGameLimit $own): EffectiveLimits
     {
+        $minBet = self::higher(self::decimal($limit?->min_bet), self::decimal($own?->min_bet));
+        $maxBet = self::lower(self::decimal($limit?->max_bet), self::decimal($own?->max_bet));
+        $defaultBet = self::decimal($own?->default_bet) ?? self::decimal($limit?->default_bet);
+
         return new EffectiveLimits(
             currency: $currency,
-            minBet: self::higher(self::decimal($limit?->min_bet), self::decimal($own?->min_bet)),
-            maxBet: self::lower(self::decimal($limit?->max_bet), self::decimal($own?->max_bet)),
+            minBet: $minBet,
+            maxBet: $maxBet,
             maxWin: self::lower(self::decimal($limit?->max_win), self::decimal($own?->max_win)),
+            defaultBet: $defaultBet === null ? null : self::lower(self::higher($defaultBet, $minBet), $maxBet),
         );
     }
 

@@ -72,6 +72,8 @@ final class GameCatalogue
                 'min_bet' => $effective->minBet,
                 'max_bet' => $effective->maxBet,
                 'max_win' => $effective->maxWin,
+                // The stake the game starts at; null: the game's own start.
+                'default_bet' => $effective->defaultBet,
             ];
         }
 

@@ -93,9 +93,9 @@ it('lets operator users tighten, never loosen, their own limits', function (): v
 
     Livewire::test(ListGames::class)->loadTable()
         ->assertActionVisible(TestAction::make('ownLimits')->table($dice))
-        ->callAction(TestAction::make('ownLimits')->table($dice), data: ['limits' => [['currency' => 'eur', 'min_bet' => '1', 'max_bet' => '50', 'max_win' => '2000']]]);
-    expect(OperatorGameLimit::query()->sole()->only(['currency', 'min_bet', 'max_bet', 'max_win']))
-        ->toBe(['currency' => 'EUR', 'min_bet' => '1.00000000', 'max_bet' => '50.00000000', 'max_win' => '2000.00000000']);
+        ->callAction(TestAction::make('ownLimits')->table($dice), data: ['limits' => [['currency' => 'eur', 'min_bet' => '1', 'max_bet' => '50', 'max_win' => '2000', 'default_bet' => '5']]]);
+    expect(OperatorGameLimit::query()->sole()->only(['currency', 'min_bet', 'max_bet', 'max_win', 'default_bet']))
+        ->toBe(['currency' => 'EUR', 'min_bet' => '1.00000000', 'max_bet' => '50.00000000', 'max_win' => '2000.00000000', 'default_bet' => '5.00000000']);
 
     Livewire::test(ListGames::class)->loadTable()
         ->callAction(TestAction::make('ownLimits')->table($dice), data: ['limits' => [['currency' => 'EUR', 'max_bet' => '500']]]);
@@ -119,12 +119,39 @@ it('validates operator limits in one place for every caller', function (): void 
         [['currency' => 'EUR', 'min_bet' => '20', 'max_bet' => '10']],
         [['currency' => 'EUR'], ['currency' => 'eur']],
         [['currency' => 'EUR', 'max_bet' => '1e3']],
+        // A default bet outside the limits that apply: the game's, or the operator's own.
+        [['currency' => 'EUR', 'default_bet' => '0.05']],
+        [['currency' => 'EUR', 'default_bet' => '150']],
+        [['currency' => 'EUR', 'max_bet' => '10', 'default_bet' => '20']],
     ] as $rows) {
         expect(fn () => $editor->replace($operator->id, $dice, $rows))->toThrow(InvalidArgumentException::class);
     }
 
-    $editor->replace($operator->id, $dice, [['currency' => 'EUR', 'min_bet' => '0.50', 'max_bet' => '', 'max_win' => '500']]);
-    expect(OperatorGameLimit::query()->sole()->max_bet)->toBeNull();
+    $editor->replace($operator->id, $dice, [['currency' => 'EUR', 'min_bet' => '0.50', 'max_bet' => '', 'max_win' => '500', 'default_bet' => '2']]);
+    expect(OperatorGameLimit::query()->sole()->max_bet)->toBeNull()
+        ->and((string) OperatorGameLimit::query()->sole()->default_bet)->toBe('2.00000000');
+});
+
+it('sets a game\'s default bet per currency, within its limits', function (): void {
+    $dice = adminDice();
+    actingAs(User::factory()->withRole(AccessControl::SUPER_ADMIN)->create());
+    $manager = fn () => Livewire::test(LimitsRelationManager::class, ['ownerRecord' => $dice, 'pageClass' => EditGame::class]);
+    $row = ['currency' => 'eur', 'min_bet' => '0.10', 'max_bet' => '100', 'max_win' => '10000'];
+
+    $manager()->callAction(TestAction::make('create')->table(), data: $row + ['default_bet' => '150'])
+        ->assertHasActionErrors(['default_bet']);
+    $manager()->callAction(TestAction::make('create')->table(), data: $row + ['default_bet' => '0.05'])
+        ->assertHasActionErrors(['default_bet']);
+    expect(GameLimit::count())->toBe(0);
+
+    $manager()->callAction(TestAction::make('create')->table(), data: $row + ['default_bet' => '1'])
+        ->assertHasNoActionErrors();
+    expect((string) GameLimit::query()->sole()->default_bet)->toBe('1.00000000');
+
+    // Left empty: none (the game's own start).
+    $manager()->callAction(TestAction::make('create')->table(), data: ['currency' => 'try', 'min_bet' => '5', 'max_bet' => '5000', 'max_win' => '250000'])
+        ->assertHasNoActionErrors();
+    expect(GameLimit::query()->where('currency', 'TRY')->sole()->default_bet)->toBeNull();
 });
 
 it('lets platform staff with game_access.manage enable games for operators; viewers only look', function (): void {

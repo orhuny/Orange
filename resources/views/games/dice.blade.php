@@ -173,6 +173,7 @@
     let direction = 'under';
     let currency = '';
     let limits = null; // the player's own (player_info.limits), for the rules
+    let amountTouched = false; // the player typed a stake: the default bet no longer moves it
     let rolling = false;
 
     // Integer arithmetic in hundredths so the page shows exactly what the server pays.
@@ -222,6 +223,8 @@
             if (type === 'player_info') {
                 currency = payload.currency || '';
                 limits = payload.limits ?? null;
+                // The casino's default bet, until the player types a stake.
+                if (!amountTouched && Number(limits?.default_bet) > 0) $('amount').value = money(limits.default_bet);
                 $('balance').textContent = payload.balance ? `${money(payload.balance)} ${currency}` : currency;
                 setStatus(__('Ready.'));
             } else if (type === 'balance_update') {
@@ -283,6 +286,7 @@
     $('target').addEventListener('input', render);
     // Stakes have two decimals: typing stops at the second, and the field settles on "0.00" form.
     $('amount').addEventListener('input', () => {
+        amountTouched = true;
         const v = $('amount').value;
         const cut = v.replace(/[^\d.]/g, '').replace(/^(\d*\.\d{2})\d+$/, '$1');
         if (cut !== v) $('amount').value = cut;

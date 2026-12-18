@@ -81,8 +81,9 @@ it('lists crash for every operator, in any currency without limits', function ()
 it('lists only the games enabled for the operator, with its effective limits per currency', function (): void {
     $operator = Operator::factory()->create();
     $enabled = listedGame('crash-two', ['category_id' => GameCategory::query()->where('slug', 'crash')->value('id')]);
-    GameLimit::factory()->create(['game_id' => $enabled->id, 'currency' => 'EUR', 'min_bet' => '0.1', 'max_bet' => '100', 'max_win' => '5000']);
-    GameLimit::factory()->create(['game_id' => $enabled->id, 'currency' => 'TRY', 'min_bet' => '5', 'max_bet' => '5000', 'max_win' => '250000']);
+    // EUR's default bet sits above the operator's max bet below: it starts at that max.
+    GameLimit::factory()->create(['game_id' => $enabled->id, 'currency' => 'EUR', 'min_bet' => '0.1', 'max_bet' => '100', 'max_win' => '5000', 'default_bet' => '80']);
+    GameLimit::factory()->create(['game_id' => $enabled->id, 'currency' => 'TRY', 'min_bet' => '5', 'max_bet' => '5000', 'max_win' => '250000', 'default_bet' => '20']);
     $operatorGame = OperatorGame::factory()->create(['operator_id' => $operator->id, 'game_id' => $enabled->id, 'settings' => ['play_mode' => 'direct']]);
     $operatorGame->limits()->create(['currency' => 'EUR', 'max_bet' => '50']);
     listedGame('not-enabled');
@@ -97,8 +98,9 @@ it('lists only the games enabled for the operator, with its effective limits per
     $response->assertJsonPath('data.0.category', 'crash')
         ->assertJsonPath('data.0.currencies', 'listed')
         ->assertJsonPath('data.0.play_mode', 'direct')
-        ->assertJsonPath('data.0.limits.EUR', ['min_bet' => '0.10000000', 'max_bet' => '50.00000000', 'max_win' => '5000.00000000'])
-        ->assertJsonPath('data.0.limits.TRY.max_win', '250000.00000000');
+        ->assertJsonPath('data.0.limits.EUR', ['min_bet' => '0.10000000', 'max_bet' => '50.00000000', 'max_win' => '5000.00000000', 'default_bet' => '50.00000000'])
+        ->assertJsonPath('data.0.limits.TRY.max_win', '250000.00000000')
+        ->assertJsonPath('data.0.limits.TRY.default_bet', '20.00000000');
 });
 
 it('signs the query string: a request whose signature leaves it out is refused', function (): void {

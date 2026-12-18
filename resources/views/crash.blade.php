@@ -3860,11 +3860,13 @@
                 limits.min = Math.max(0.01, num(given?.min_bet) ?? 0.01);
                 limits.max = num(given?.max_bet);
                 limits.maxWin = num(given?.max_win);
+                // The casino's default bet: the stake each bet starts at, until the player changes it.
+                const start = num(given?.default_bet);
                 for (const slot of slots) {
                     slot.$stake.min = String(limits.min);
                     if (limits.max === null) slot.$stake.removeAttribute('max');
                     else slot.$stake.max = String(limits.max);
-                    const v = parseFloat(slot.$stake.value);
+                    const v = start !== null && start > 0 && !slot.stakeTouched ? start : parseFloat(slot.$stake.value);
                     if (Number.isFinite(v)) slot.$stake.value = clampStake(v).toFixed(2);
                 }
                 renderChips();
@@ -3965,6 +3967,7 @@
                     betId: null,
                     betRoundUuid: null,
                     betAmount: null,           // the stake of the bet in play
+                    stakeTouched: false,       // the player changed the stake: the casino's default no longer moves it
                     autoCashoutAt: null,       // threshold sent with the active bet
                     autoCashoutFired: false,   // local guard: already asked parent to cashout
                     cashingOut: false,         // a cashout is on its way to the parent
@@ -4537,6 +4540,7 @@
                 // 20, 12 → 10 → 5); − stops at 5 (and leaves a typed stake under 5 as it is).
                 // The player's limits still apply.
                 function stepStake(direction) {
+                    slot.stakeTouched = true;
                     const cur = parseFloat($stake.value);
                     const next = stakeStep(Number.isFinite(cur) && cur > 0 ? cur : 0, direction);
                     $stake.value = clampStake(next).toFixed(2);
@@ -4545,7 +4549,8 @@
                 // Stakes have two decimals, like the money they come out of: typing
                 // stops at the second decimal, and the field settles on "0.00" form,
                 // within the player's limits (and says so when it had to move).
-                $stake.addEventListener('input', () => {
+                $stake.addEventListener('input', (e) => {
+                    if (e.isTrusted) slot.stakeTouched = true;
                     const cut = $stake.value.replace(/^(\d*\.\d{2})\d+$/, '$1');
                     if (cut !== $stake.value) $stake.value = cut;
                     renderStake(slot);
@@ -4565,6 +4570,7 @@
                     $c.addEventListener('click', () => {
                         const v = Number($c.dataset.value);
                         if (!Number.isFinite(v) || v <= 0) return;
+                        slot.stakeTouched = true;
                         $stake.value = clampStake(v).toFixed(2);
                         $stake.dispatchEvent(new Event('input', { bubbles: true }));
                     });

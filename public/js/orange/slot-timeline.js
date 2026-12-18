@@ -259,6 +259,21 @@ export function playableSteps(steps, limits = {}) {
     return ok.length ? ok : steps.slice(0, 1);
 }
 
+/**
+ * The step a game starts on for the casino's default bet (limits.default_bet): the largest
+ * step at or below it, else the smallest. Null when there is no default (the page's own start).
+ */
+export function startStep(steps, defaultBet) {
+    const target = defaultBet ? toUnits(defaultBet) : null;
+    if (target === null || !steps.length) return null;
+    let best = null;
+    for (const s of steps) {
+        const u = toUnits(s);
+        if (u !== null && u <= target && (best === null || u > toUnits(best))) best = s;
+    }
+    return best ?? steps.reduce((a, b) => (toUnits(b) < toUnits(a) ? b : a));
+}
+
 /** Whether a mode's stake for this bet fits under the max bet. */
 export function affordable(bet, mode, limits = {}, costs = COST) {
     const max = limits?.max_bet ? toUnits(limits.max_bet) : null;

@@ -247,19 +247,19 @@ it('says at what a bet was cashed out when its auto cash-out got there first', f
         ->assertJsonPath('cashout.is_auto', true);
 });
 
-it('tells the game page its RTP and the player\'s limits', function (): void {
+it('tells the game page its RTP, the player\'s limits and the stake it starts at', function (): void {
     $game = Game::factory()->create(['code' => 'crash', 'slug' => 'crash', 'rtp_target' => 0.97, 'house_edge' => 0.03]);
     [$operator, , , $bearer] = directPlay($game);
-    GameLimit::factory()->create(['game_id' => $game->id, 'currency' => 'EUR', 'min_bet' => '0.1', 'max_bet' => '100', 'max_win' => '10000']);
-    // The operator's own limits only tighten the game's.
+    GameLimit::factory()->create(['game_id' => $game->id, 'currency' => 'EUR', 'min_bet' => '0.1', 'max_bet' => '100', 'max_win' => '10000', 'default_bet' => '2']);
+    // The operator's own limits only tighten the game's; its default bet replaces the game's.
     $operatorGame = OperatorGame::query()->where('operator_id', $operator->id)->where('game_id', $game->id)->sole();
-    OperatorGameLimit::factory()->create(['operator_game_id' => $operatorGame->id, 'currency' => 'EUR', 'max_bet' => '50']);
+    OperatorGameLimit::factory()->create(['operator_game_id' => $operatorGame->id, 'currency' => 'EUR', 'max_bet' => '50', 'default_bet' => '5']);
 
     getJson('/play-api/games/crash', ['Authorization' => "Bearer {$bearer}"])
         ->assertOk()
         ->assertJsonPath('rtp', '0.9700')
         ->assertJsonPath('currency', 'EUR')
-        ->assertJsonPath('limits', ['min_bet' => '0.10000000', 'max_bet' => '50.00000000', 'max_win' => '10000.00000000']);
+        ->assertJsonPath('limits', ['min_bet' => '0.10000000', 'max_bet' => '50.00000000', 'max_win' => '10000.00000000', 'default_bet' => '5.00000000']);
 
     getJson('/play-api/games/other', ['Authorization' => "Bearer {$bearer}"])->assertNotFound();
 });

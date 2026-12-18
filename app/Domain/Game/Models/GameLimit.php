@@ -21,6 +21,7 @@ class GameLimit extends Model
         'min_bet',
         'max_bet',
         'max_win',
+        'default_bet',
     ];
 
     protected function casts(): array
@@ -29,6 +30,7 @@ class GameLimit extends Model
             'min_bet' => 'decimal:8',
             'max_bet' => 'decimal:8',
             'max_win' => 'decimal:8',
+            'default_bet' => 'decimal:8',
         ];
     }
 

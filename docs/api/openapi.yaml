@@ -98,6 +98,7 @@ components:
               min_bet: { type: [string, 'null'] }
               max_bet: { type: [string, 'null'] }
               max_win: { type: [string, 'null'] }
+              default_bet: { type: [string, 'null'], description: 'The stake the game starts at (null: the game''s own start). It limits nothing.' }
         play_mode: { type: string, enum: [relay, direct] }
     Error:
       type: object

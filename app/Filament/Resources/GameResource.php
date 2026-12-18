@@ -227,11 +227,13 @@ class GameResource extends Resource
         return Repeater::make('limits')
             ->label('Limits per currency')
             ->schema([
-                Grid::make(4)->schema([
+                Grid::make(5)->schema([
                     TextInput::make('currency')->required()->length(3)->dehydrateStateUsing(fn (?string $state): string => strtoupper((string) $state)),
                     TextInput::make('min_bet')->label('Min bet'),
                     TextInput::make('max_bet')->label('Max bet'),
                     TextInput::make('max_win')->label('Max win'),
+                    // The stake the game starts at, within these limits; empty: the game's own.
+                    TextInput::make('default_bet')->label('Default bet'),
                 ]),
             ])
             ->defaultItems(0)
@@ -244,7 +246,7 @@ class GameResource extends Resource
         $operatorGame = OperatorGame::query()->where('operator_id', AccessControl::operatorId())->where('game_id', $record->id)->first();
 
         return $operatorGame === null ? [] : $operatorGame->limits()->orderBy('currency')->get()
-            ->map(fn ($l): array => ['currency' => $l->currency, 'min_bet' => $l->min_bet, 'max_bet' => $l->max_bet, 'max_win' => $l->max_win])
+            ->map(fn ($l): array => ['currency' => $l->currency, 'min_bet' => $l->min_bet, 'max_bet' => $l->max_bet, 'max_win' => $l->max_win, 'default_bet' => $l->default_bet])
             ->values()->all();
     }
 
@@ -254,7 +256,8 @@ class GameResource extends Resource
 
         return $limits->isEmpty()
             ? 'This game has no limits of its own: any currency, any stake.'
-            : 'Game limits: '.$limits->map(fn (GameLimit $l): string => "{$l->currency} {$l->min_bet}–{$l->max_bet}, max win {$l->max_win}")->implode('; ').'.';
+            : 'Game limits: '.$limits->map(fn (GameLimit $l): string => "{$l->currency} {$l->min_bet}–{$l->max_bet}, max win {$l->max_win}"
+                .($l->default_bet === null ? '' : ", default bet {$l->default_bet}"))->implode('; ').'.';
     }
 
     public static function getRelations(): array

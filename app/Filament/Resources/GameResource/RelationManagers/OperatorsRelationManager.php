@@ -83,9 +83,9 @@ class OperatorsRelationManager extends RelationManager
                     ->label('Limits')
                     ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
                     ->authorize($canManage)
-                    ->modalDescription('Stricter limits for this operator only; they can never loosen the game\'s own limits.')
+                    ->modalDescription('Stricter limits for this operator only; they can never loosen the game\'s own limits. A default bet here replaces the game\'s.')
                     ->fillForm(fn (OperatorGame $record): array => ['limits' => $record->limits()->orderBy('currency')->get()
-                        ->map(fn ($l): array => ['currency' => $l->currency, 'min_bet' => $l->min_bet, 'max_bet' => $l->max_bet, 'max_win' => $l->max_win])
+                        ->map(fn ($l): array => ['currency' => $l->currency, 'min_bet' => $l->min_bet, 'max_bet' => $l->max_bet, 'max_win' => $l->max_win, 'default_bet' => $l->default_bet])
                         ->values()->all()])
                     ->schema([GameResource::limitsRepeater()])
                     ->action(function (OperatorGame $record, array $data, Action $action): void {
