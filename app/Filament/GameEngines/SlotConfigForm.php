@@ -34,9 +34,19 @@ final class SlotConfigForm implements EngineConfigForm
                         }
                         self::fillRtp($set, $get);
                     }),
-                Select::make('config.variant')->label('RTP variant')->live()
-                    ->options(fn (Get $get, ?string $state): array => self::variants(self::modelCode($get), $state))
+                Select::make('config.variant')->label('RTP')->live()
+                    ->options(fn (Get $get): array => self::variants(self::modelCode($get)))
+                    ->placeholder(fn (Get $get): string => self::defaultVariant($get))
                     ->helperText('Sets the RTP target and house edge.')
+                    ->afterStateHydrated(function (Select $component, ?string $state, Set $set, Get $get): void {
+                        // A game still on a replaced variant opens on its replacement, and saving
+                        // moves it there (as the migration that moved the live games did).
+                        $current = self::current(self::modelCode($get), $state);
+                        if ($current !== $state) {
+                            $component->state($current);
+                            self::fillRtp($set, $get);
+                        }
+                    })
                     ->afterStateUpdated(fn (Set $set, Get $get) => self::fillRtp($set, $get)),
                 Select::make('config.max_win_x')->label('Max win (× bet)')->live()
                     ->options(fn (Get $get): array => self::maxWins($get))
@@ -149,12 +159,13 @@ final class SlotConfigForm implements EngineConfigForm
     }
 
     /**
-     * The model's variants a game may pick. A replaced one (kept for the bets that named it) is
-     * listed only while it is the game's own, so the form still shows it, marked.
+     * The model's variants a game may pick, by their RTP alone. A replaced one stays in the code
+     * for the bets that named it (they replay it), but is never listed: the id's version is
+     * the maths' bookkeeping, not a choice.
      *
      * @return array<string, string> id => label
      */
-    private static function variants(string $model, ?string $current = null): array
+    private static function variants(string $model): array
     {
         if (! SlotModels::has($model)) {
             return [];
@@ -162,13 +173,35 @@ final class SlotConfigForm implements EngineConfigForm
 
         $options = [];
         foreach (SlotModels::get($model)->variants as $id => $variant) {
-            if ($variant->replacedBy !== null && $id !== $current) {
-                continue;
+            if ($variant->replacedBy === null) {
+                $options[$id] = number_format((float) $variant->rtp * 100, 2).'%';
             }
-            $options[$id] = $id.' · RTP '.number_format((float) $variant->rtp * 100, 2).'%'
-                .($variant->replacedBy !== null ? " · replaced by {$variant->replacedBy}" : '');
         }
 
         return $options;
+    }
+
+    /** The variant that stands for $id today: $id, or what replaced it (and so on). */
+    private static function current(string $model, ?string $id): ?string
+    {
+        $variants = SlotModels::has($model) ? SlotModels::get($model)->variants : [];
+        $seen = [];
+        while ($id !== null && isset($variants[$id]) && $variants[$id]->replacedBy !== null && ! isset($seen[$id])) {
+            $seen[$id] = true;
+            $id = $variants[$id]->replacedBy;
+        }
+
+        return $id;
+    }
+
+    private static function defaultVariant(Get $get): string
+    {
+        $code = self::modelCode($get);
+        if (! SlotModels::has($code)) {
+            return '';
+        }
+        $model = SlotModels::get($code);
+
+        return (self::variants($code)[$model->defaultVariant] ?? '').' (default)';
     }
 }

@@ -55,23 +55,28 @@ it('picks Trident of Poseidon\'s max win, which sets the RTP, and gives it its o
     ]);
 });
 
-it('offers Trident of Poseidon\'s v2 variants, and shows a game\'s replaced v1 marked until it moves', function (): void {
+it('lists the variants by their RTP alone, and never a replaced one: a game still on v1 opens on, and saves, its v2', function (): void {
     actingAs(User::factory()->withRole(AccessControl::SUPER_ADMIN)->create());
-    $game = Game::factory()->create(['code' => 'trident-old', 'slug' => 'trident-old', 'type' => 'slot', 'rtp_target' => 0.955, 'house_edge' => 0.045,
-        'config' => ['model' => 'trident-of-poseidon', 'variant' => 'v1-9550', 'theme' => 'trident-of-poseidon']]);
+    // At 1,000× v1-9550 publishes 90.77%, its v2 90.80%.
+    $game = Game::factory()->create(['code' => 'trident-old', 'slug' => 'trident-old', 'type' => 'slot', 'rtp_target' => 0.9077, 'house_edge' => 0.0923,
+        'config' => ['model' => 'trident-of-poseidon', 'variant' => 'v1-9550', 'max_win_x' => 1000, 'theme' => 'trident-of-poseidon']]);
 
-    $page = Livewire::test(EditGame::class, ['record' => $game->getRouteKey()])
-        ->assertFormSet(['config.variant' => 'v1-9550'])
-        ->assertFormFieldExists('config.variant', fn (Select $field): bool => array_keys($field->getOptions()) === ['v1-9550', 'v2-9650', 'v2-9550', 'v2-9450']
-            && str_ends_with($field->getOptions()['v1-9550'], 'replaced by v2-9550'));
-
-    $page->fillForm(['config.variant' => 'v2-9550'])
-        ->assertFormFieldExists('config.variant', fn (Select $field): bool => array_keys($field->getOptions()) === ['v2-9650', 'v2-9550', 'v2-9450'])
+    Livewire::test(EditGame::class, ['record' => $game->getRouteKey()])
+        ->assertFormSet(['config.variant' => 'v2-9550', 'config.max_win_x' => 1000, 'rtp_target' => '0.9080', 'house_edge' => '0.0920'])
+        ->assertFormFieldExists('config.variant', fn (Select $field): bool => $field->getOptions() === ['v2-9650' => '96.50%', 'v2-9550' => '95.50%', 'v2-9450' => '94.50%'])
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($game->fresh()->config)->toMatchArray(['variant' => 'v2-9550', 'max_win_x' => 5000])
-        ->and((float) $game->fresh()->rtp_target)->toBe(0.955);
+    expect($game->fresh()->config)->toMatchArray(['variant' => 'v2-9550', 'max_win_x' => 1000])
+        ->and((float) $game->fresh()->rtp_target)->toBe(0.908);
+
+    // A game on a current variant opens as it is; Sugar Orchard's v1 is its current one.
+    $orchard = Game::factory()->create(['code' => 'orchard-94', 'slug' => 'orchard-94', 'type' => 'slot', 'rtp_target' => 0.945, 'house_edge' => 0.055,
+        'config' => ['model' => 'sugar-orchard', 'variant' => 'v1-9450', 'theme' => 'sugar-orchard']]);
+
+    Livewire::test(EditGame::class, ['record' => $orchard->getRouteKey()])
+        ->assertFormSet(['config.variant' => 'v1-9450'])
+        ->assertFormFieldExists('config.variant', fn (Select $field): bool => $field->getOptions() === ['v1-9650' => '96.50%', 'v1-9550' => '95.50%', 'v1-9450' => '94.50%']);
 });
 
 it('refuses a slot whose RTP target does not match its variant', function (): void {

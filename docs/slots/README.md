@@ -15,7 +15,7 @@ A slot is two independent pieces, picked in the admin panel:
 | **Theme** | `config.theme` | Art, sound and colours for one model's symbols. The panel lists only the model's own themes, and none picked means the model's first. | `config/slots.php`, `resources/views/games/slot/themes/{theme}/theme.php`, `public/images/{theme}/` |
 
 The admin panel also sets:
-- `config.variant`: the RTP variant. It sets the game's RTP target and house edge.
+- `config.variant`: the RTP variant. It sets the game's RTP target and house edge. The panel lists only current variants, by their RTP alone ("96.50%"): a replaced one (e.g. Trident's v1) stays in the code for the bets that replay it, but is never offered, and a game still on one opens on, and saves, its replacement.
 - `config.ante`, `config.buy`, `config.autoplay`: switch those features off where a jurisdiction requires it.
 - `config.super`: the super buy, for a model that has one (Stones of the Titan). Same reason to switch it off. It needs a max win of at least the model's default.
 - `config.max_win_x`: the max win, from the variant's measured choices (below). It also sets the RTP target.
