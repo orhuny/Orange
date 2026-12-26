@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Assistant\AssistantModel;
+use App\Domain\Assistant\ClaudeAssistantModel;
 use App\Domain\Audit\Listeners\AuditObserver;
 use App\Domain\Audit\Listeners\RecordSignIns;
 use App\Domain\Audit\Services\AuditTrail;
@@ -64,6 +66,9 @@ class AppServiceProvider extends ServiceProvider
 
             return new EngineRegistry($app, $engines);
         });
+
+        // The admin assistant's replies come from Claude (tests swap in a fake).
+        $this->app->bind(AssistantModel::class, ClaudeAssistantModel::class);
     }
 
     public function boot(): void
