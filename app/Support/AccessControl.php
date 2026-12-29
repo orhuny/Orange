@@ -82,6 +82,9 @@ final class AccessControl
             'player_seeds.view' => "View players' instant-game seed pairs (server seeds only once revealed)",
             'rng_seeds.manage' => 'Reveal RNG seeds',
         ],
+        'Assistant' => [
+            'assistant_reports.manage' => "Create, edit and delete the assistant's ready-made reports (anyone can run them)",
+        ],
         'Access control' => [
             'users.manage' => 'Create, edit and deactivate users',
             'roles.manage' => 'Create and edit roles and their permissions',

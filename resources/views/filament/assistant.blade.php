@@ -1,5 +1,5 @@
-{{-- The assistant (App\Filament\Pages\AssistantPage): the user's chats on the left, the open one on
-     the right. While a question is being answered, Alpine calls step() until $working turns false
+{{-- The assistant (App\Filament\Pages\AssistantPage): the user's chats and the ready-made reports
+     on the left (two tabs), the open chat on the right. While a question is being answered, Alpine calls step() until $working turns false
      (one call to Claude per step). Styles: public/css/majestic-admin.css, "Assistant" (.mg-ai…). --}}
 <x-filament-panels::page>
     <div
@@ -22,11 +22,36 @@
         x-init="if ($wire.working) run()"
         x-on:assistant-working.window="run()"
     >
-        <aside class="mg-card mg-ai-chats">
-            <x-filament::button wire:click="newChat" icon="heroicon-m-plus" color="gray" size="sm" class="mg-ai-new">
+        <aside class="mg-card mg-ai-chats" x-data="{ tab: 'chats' }">
+            <x-filament::button wire:click="newChat" x-on:click="tab = 'chats'" icon="heroicon-m-plus" color="gray" size="sm" class="mg-ai-new">
                 New chat
             </x-filament::button>
-            <nav>
+            <div class="mg-ai-tabs" role="tablist">
+                <button type="button" role="tab" x-on:click="tab = 'chats'" x-bind:aria-selected="tab === 'chats'" x-bind:class="{ 'is-on': tab === 'chats' }">Chats</button>
+                <button type="button" role="tab" x-on:click="tab = 'reports'" x-bind:aria-selected="tab === 'reports'" x-bind:class="{ 'is-on': tab === 'reports' }">
+                    Reports <span class="mg-ai-count">{{ $reports->count() }}</span>
+                </button>
+            </div>
+
+            <nav class="mg-ai-reports" x-show="tab === 'reports'" x-cloak>
+                @forelse ($reports as $report)
+                    <button type="button" wire:key="report-{{ $report->id }}" class="mg-ai-report"
+                        wire:click="runReport({{ $report->id }})" x-on:click="tab = 'chats'" title="Run this report in a new chat">
+                        <span>{{ $report->name }}</span>
+                        @if (filled($report->description))
+                            <small>{{ $report->description }}</small>
+                        @endif
+                        <x-filament::icon icon="heroicon-m-play" class="mg-ai-report-run" />
+                    </button>
+                @empty
+                    <p class="mg-ai-none">No ready-made reports yet.@if ($reportsUrl) Write one, and anyone can run it with one click.@endif</p>
+                @endforelse
+                @if ($reportsUrl)
+                    <a href="{{ $reportsUrl }}" class="mg-ai-manage">Manage reports</a>
+                @endif
+            </nav>
+
+            <nav x-show="tab === 'chats'">
                 @forelse ($chats as $chat)
                     <div wire:key="chat-{{ $chat->id }}" @class(['mg-ai-chat', 'is-on' => $conversation?->id === $chat->id])>
                         <button type="button" wire:click="open({{ $chat->id }})" class="mg-ai-chat-open">
@@ -48,7 +73,7 @@
                 @endforelse
             </nav>
             @if ($chats->isNotEmpty())
-                <button type="button" class="mg-ai-clear" wire:click="deleteAllChats"
+                <button type="button" class="mg-ai-clear" x-show="tab === 'chats'" wire:click="deleteAllChats"
                     wire:confirm="Delete all your chats? They can't be brought back.">
                     Delete all chats
                 </button>

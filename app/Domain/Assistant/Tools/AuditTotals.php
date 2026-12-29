@@ -19,7 +19,7 @@ final class AuditTotals extends Tool
     private const GROUPS = ['action', 'target_type', 'day'];
 
     /** Targets whose labels name a thing, not a person (users are labelled by e-mail). */
-    private const NAMED_TARGETS = ['Operator', 'Game', 'Game limit', 'Operator game', 'Operator game limit', 'Game category', 'Role', 'Rng seed', 'Webhook', 'Report'];
+    private const NAMED_TARGETS = ['Operator', 'Game', 'Game limit', 'Operator game', 'Operator game limit', 'Game category', 'Role', 'Rng seed', 'Webhook', 'Report', 'Assistant report'];
 
     public function name(): string
     {

@@ -6,8 +6,10 @@ namespace App\Filament\Pages;
 
 use App\Domain\Assistant\Assistant;
 use App\Domain\Assistant\CannotAsk;
+use App\Domain\Assistant\Models\AssistantReport;
 use App\Domain\Assistant\Models\Conversation;
 use App\Domain\Assistant\Provider;
+use App\Filament\Resources\AssistantReportResource;
 use App\Models\User;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -122,6 +124,28 @@ class AssistantPage extends Page
         $this->dispatch('assistant-working');
     }
 
+    /** Runs a ready-made report: a new chat that asks its question. */
+    public function runReport(int $id, Assistant $assistant): void
+    {
+        $report = AssistantReport::query()->visibleTo($this->user())->find($id);
+        if ($report === null) {
+            return;
+        }
+
+        try {
+            $conversation = $assistant->run($this->user(), $report);
+        } catch (CannotAsk $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+
+            return;
+        }
+
+        $this->conversationId = $conversation->id;
+        $this->question = '';
+        $this->working = true;
+        $this->dispatch('assistant-working');
+    }
+
     public function ask(string $question, Assistant $assistant): void
     {
         $this->question = $question;
@@ -202,6 +226,8 @@ class AssistantPage extends Page
                 ->get(['id', 'title', 'status', 'updated_at']),
             'remaining' => $assistant->remainingToday($user),
             'sentTo' => Provider::current()->label(),
+            'reports' => AssistantReport::query()->visibleTo($user)->get(['id', 'name', 'description']),
+            'reportsUrl' => AssistantReportResource::canViewAny() ? AssistantReportResource::getUrl() : null,
             'suggestions' => [
                 "What was yesterday's GGR per currency?",
                 'Which games are furthest from their target RTP this month?',

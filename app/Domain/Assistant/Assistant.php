@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Assistant;
 
+use App\Domain\Assistant\Models\AssistantReport;
 use App\Domain\Assistant\Models\Conversation;
 use App\Domain\Assistant\Models\Message;
 use App\Domain\Assistant\Tools\ToolBox;
@@ -50,17 +51,15 @@ final class Assistant
     /** A new conversation, with its first question. */
     public function start(User $user, string $question): Conversation
     {
-        $question = $this->checked($user, $question);
+        return $this->open($user, $question, Str::limit(preg_replace('/\s+/u', ' ', trim($question)) ?? $question, 80));
+    }
 
-        return DB::transaction(function () use ($user, $question): Conversation {
-            $conversation = Conversation::query()->create([
-                'user_id' => $user->getKey(),
-                'title' => Str::limit(preg_replace('/\s+/u', ' ', $question) ?? $question, 80),
-            ]);
-            $this->append($conversation, $question);
+    /** A new conversation that asks a ready-made report's question, named after the report. */
+    public function run(User $user, AssistantReport $report): Conversation
+    {
+        abort_unless(AssistantReport::query()->visibleTo($user)->whereKey($report->getKey())->exists(), 404);
 
-            return $conversation;
-        });
+        return $this->open($user, $report->prompt, Str::limit($report->name, 80), $report->name);
     }
 
     /** A follow-up question in an existing conversation. */
@@ -333,7 +332,19 @@ final class Assistant
     }
 
     /** The question as Claude gets it: when it was asked (for "today", "yesterday"…), then the question. */
-    private function append(Conversation $conversation, string $question): void
+    private function open(User $user, string $question, string $title, ?string $report = null): Conversation
+    {
+        $question = $this->checked($user, $question);
+
+        return DB::transaction(function () use ($user, $question, $title, $report): Conversation {
+            $conversation = Conversation::query()->create(['user_id' => $user->getKey(), 'title' => $title]);
+            $this->append($conversation, $question, $report);
+
+            return $conversation;
+        });
+    }
+
+    private function append(Conversation $conversation, string $question, ?string $report = null): void
     {
         $now = CarbonImmutable::now('UTC');
         $conversation->messages()->create([
@@ -342,7 +353,7 @@ final class Assistant
                 ['type' => 'text', 'text' => 'Asked on '.$now->format('l j F Y, H:i').' UTC.'],
                 ['type' => 'text', 'text' => $question],
             ],
-            'meta' => ['kind' => Message::QUESTION, 'question' => $question],
+            'meta' => array_filter(['kind' => Message::QUESTION, 'question' => $question, 'report' => $report]),
         ]);
         $conversation->forceFill(['status' => Conversation::WORKING, 'steps' => 0, 'error' => null])->save();
         $conversation->touch();
@@ -437,6 +448,7 @@ final class Assistant
 
         $this->audit->record('asked_assistant', changes: array_filter([
             'question' => $question?->meta['question'] ?? null,
+            'report' => $question?->meta['report'] ?? null,
             'outcome' => $outcome,
             'lookups' => $lookups,
             'steps' => $conversation->steps,

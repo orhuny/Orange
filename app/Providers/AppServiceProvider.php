@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Assistant\AssistantModel;
 use App\Domain\Assistant\ClaudeAssistantModel;
+use App\Domain\Assistant\Models\AssistantReport;
 use App\Domain\Assistant\Provider;
 use App\Domain\Audit\Listeners\AuditObserver;
 use App\Domain\Audit\Listeners\RecordSignIns;
@@ -128,7 +129,7 @@ class AppServiceProvider extends ServiceProvider
         // The audit log: what panel users change (AuditObserver skips anything done without
         // a signed-in user, e.g. the crash loop revealing a seed), exports, and sign-ins.
         foreach ([Operator::class, OperatorApiKey::class, Game::class, GameLimit::class, OperatorGame::class, OperatorGameLimit::class,
-            GameCategory::class, User::class, Role::class, RngSeed::class, Webhook::class] as $audited) {
+            GameCategory::class, User::class, Role::class, RngSeed::class, Webhook::class, AssistantReport::class] as $audited) {
             $audited::observe(AuditObserver::class);
         }
         // An export is logged once, as it starts: its progress updates aren't panel actions.
