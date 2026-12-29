@@ -18,7 +18,7 @@ Provably-fair RNG, real-time WebSocket gameplay, multi-operator REST API with HM
 | Layer | Choice |
 |---|---|
 | Backend | Laravel 13 (PHP 8.3+) |
-| Runtime | Octane (RoadRunner) in prod, `php artisan serve` in dev |
+| Runtime | Octane (RoadRunner) behind nginx in prod ([setup](docs/production-octane.md)), `php artisan serve` in dev |
 | Database | PostgreSQL 16 |
 | Cache / Queue / Locks / Pub-Sub | Redis 7 |
 | Queue dashboard | Laravel Horizon |

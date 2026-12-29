@@ -114,8 +114,12 @@ return [
      * When set to true, Laravel\Octane\Events\OperationTerminated event listener will be registered
      * this will refresh permissions on every TickTerminated, TaskTerminated and RequestTerminated
      * NOTE: This should not be needed in most cases, but an Octane/Vapor combination benefited from it.
+     *
+     * Orange: on. Under Octane every worker keeps its own copy of the permissions in memory, so
+     * a permission taken away from a role in one worker would still pass in the others until
+     * they restart. Re-reading them after each request costs one cache read.
      */
-    'register_octane_reset_listener' => false,
+    'register_octane_reset_listener' => true,
 
     /*
      * Events will fire when a role or permission is assigned/unassigned:

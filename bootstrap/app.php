@@ -19,8 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Behind Cloudflare the app is reached over plain http but builds https URLs
         // (AppServiceProvider): trust the forwarded scheme so https signed URLs, such as
-        // admin file uploads, validate. Only the scheme: the client IP headers stay untrusted.
-        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_PROTO);
+        // admin file uploads, validate.
+        // And the client address: under Octane nginx proxies every request from 127.0.0.1,
+        // so without X-Forwarded-For all players would share one IP, and one rate limit
+        // (play-api's throttle), and the audit log would show 127.0.0.1. Only the connecting
+        // peer is trusted, so the address is the last one it added: nginx must set the header
+        // itself (proxy_set_header X-Forwarded-For $remote_addr), never pass on a client's.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_FOR);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Live updates are best effort (the round events are ShouldRescue): while Reverb is
