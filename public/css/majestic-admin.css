@@ -628,7 +628,14 @@
 .mg-ai { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem; height: calc(100vh - 14.5rem); min-height: 28rem; }
 .mg-ai-chats { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; padding: 0.75rem; }
 .mg-ai-chats nav { display: grid; align-content: start; gap: 0.125rem; overflow-y: auto; min-height: 0; }
-.mg-ai-chat { display: grid; gap: 0.1rem; width: 100%; padding: 0.5rem 0.625rem; border: 0; border-radius: 0.5rem; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.mg-ai-chat { display: flex; align-items: center; gap: 0.125rem; border-radius: 0.5rem; }
+.mg-ai-chat-open { flex: 1; min-width: 0; display: grid; gap: 0.1rem; padding: 0.5rem 0.625rem; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.mg-ai-chat-delete { flex: none; margin-right: 0.25rem; opacity: 0; }
+.mg-ai-chat:hover .mg-ai-chat-delete, .mg-ai-chat:focus-within .mg-ai-chat-delete, .mg-ai-chat.is-on .mg-ai-chat-delete { opacity: 1; }
+.mg-ai-chat-delete:hover { color: var(--danger-600); }
+@media (hover: none) { .mg-ai-chat-delete { opacity: 1; } }
+.mg-ai-clear { align-self: flex-start; margin: 0 0.5rem; padding: 0; border: 0; background: none; font: inherit; font-size: 0.75rem; color: var(--mg-muted); cursor: pointer; }
+.mg-ai-clear:hover { color: var(--danger-600); text-decoration: underline; }
 .mg-ai-chat span { font-size: 0.8125rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-ai-chat small { font-size: 0.6875rem; color: var(--mg-muted); }
 .mg-ai-chat:hover { background: color-mix(in oklab, var(--gray-500) 8%, transparent); }

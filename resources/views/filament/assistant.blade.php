@@ -28,15 +28,31 @@
             </x-filament::button>
             <nav>
                 @forelse ($chats as $chat)
-                    <button type="button" wire:click="open({{ $chat->id }})" wire:key="chat-{{ $chat->id }}"
-                        @class(['mg-ai-chat', 'is-on' => $conversation?->id === $chat->id])>
-                        <span>{{ $chat->title }}</span>
-                        <small>{{ $chat->updated_at?->diffForHumans() }}</small>
-                    </button>
+                    <div wire:key="chat-{{ $chat->id }}" @class(['mg-ai-chat', 'is-on' => $conversation?->id === $chat->id])>
+                        <button type="button" wire:click="open({{ $chat->id }})" class="mg-ai-chat-open">
+                            <span>{{ $chat->title }}</span>
+                            <small>{{ $chat->updated_at?->diffForHumans() }}</small>
+                        </button>
+                        <x-filament::icon-button
+                            icon="heroicon-m-trash"
+                            color="gray"
+                            size="sm"
+                            label="Delete chat"
+                            class="mg-ai-chat-delete"
+                            wire:click="deleteChat({{ $chat->id }})"
+                            wire:confirm="Delete this chat? It can't be brought back."
+                        />
+                    </div>
                 @empty
                     <p class="mg-ai-none">Your chats will show here. Only you can see them.</p>
                 @endforelse
             </nav>
+            @if ($chats->isNotEmpty())
+                <button type="button" class="mg-ai-clear" wire:click="deleteAllChats"
+                    wire:confirm="Delete all your chats? They can't be brought back.">
+                    Delete all chats
+                </button>
+            @endif
         </aside>
 
         <section class="mg-card mg-ai-main">

@@ -55,6 +55,7 @@ class AuditLogResource extends Resource
         'signed_out' => 'Signed out',
         'sign_in_failed' => 'Sign-in failed',
         'asked_assistant' => 'Asked the assistant',
+        'deleted_assistant_chat' => 'Deleted an assistant chat',
     ];
 
     public static function form(Schema $schema): Schema

@@ -135,6 +135,41 @@ class AssistantPage extends Page
         $this->working = false;
     }
 
+    public function deleteChat(int $id, Assistant $assistant): void
+    {
+        $conversation = Conversation::query()->where('user_id', $this->user()->getKey())->find($id);
+        if ($conversation === null) {
+            return;
+        }
+
+        if (! $assistant->delete($conversation, $this->user())) {
+            Notification::make()->title('This chat is still being answered. Delete it once the answer is in.')->warning()->send();
+
+            return;
+        }
+
+        if ($this->conversationId === $id) {
+            $this->newChat();
+        }
+        Notification::make()->title('Chat deleted')->success()->send();
+    }
+
+    public function deleteAllChats(Assistant $assistant): void
+    {
+        ['deleted' => $deleted, 'kept' => $kept] = $assistant->deleteAll($this->user());
+
+        if ($this->conversation() === null) {
+            $this->newChat();
+        }
+
+        $title = $deleted === 1 ? '1 chat deleted' : "{$deleted} chats deleted";
+        if ($kept > 0) {
+            Notification::make()->title($title)->body("{$kept} still being answered ".($kept === 1 ? 'was' : 'were').' kept.')->warning()->send();
+        } else {
+            Notification::make()->title($title)->success()->send();
+        }
+    }
+
     public function open(int $id): void
     {
         $this->conversationId = $id;

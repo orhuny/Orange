@@ -24,6 +24,7 @@ use App\Domain\Wallet\Models\WalletTransaction;
 use App\Filament\Pages\AssistantPage;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Support\FakeAssistantModel;
@@ -401,4 +402,69 @@ it('escapes any HTML in an answer', function (): void {
         ->not->toContain('<script')
         ->not->toContain('<img')
         ->not->toContain('href="javascript');
+});
+
+it('deletes a chat with its messages, and logs it', function (): void {
+    $user = aiUser('Viewer');
+    $this->claude->willReply([FakeAssistantModel::text('Hello.')]);
+    $assistant = app(Assistant::class);
+    $chat = $assistant->start($user, 'Hi there');
+    $assistant->step($chat, $user);
+    $other = $assistant->start($user, 'Second chat');
+
+    Livewire::test(AssistantPage::class, ['conversationId' => $chat->id])
+        ->call('deleteChat', $chat->id)
+        ->assertSet('conversationId', null)
+        ->assertDontSee('Hi there');
+
+    expect(Conversation::query()->find($chat->id))->toBeNull()
+        ->and(Message::query()->where('conversation_id', $chat->id)->count())->toBe(0)
+        ->and(Conversation::query()->find($other->id))->not->toBeNull();
+
+    $log = AuditLog::query()->where('action', 'deleted_assistant_chat')->sole();
+    expect($log->getAttribute('target_label'))->toBe('Hi there')
+        ->and(json_decode((string) $log->getRawOriginal('changes'), true))->toBe(['questions' => 1]);
+});
+
+it("can't delete someone else's chat", function (): void {
+    $owner = User::factory()->withRole('Viewer')->create();
+    $chat = app(Assistant::class)->start($owner, 'Mine');
+    $intruder = aiUser('Viewer');
+
+    Livewire::test(AssistantPage::class)->call('deleteChat', $chat->id);
+
+    expect(Conversation::query()->find($chat->id))->not->toBeNull()
+        ->and(fn () => app(Assistant::class)->delete($chat, $intruder))->toThrow(NotFoundHttpException::class);
+});
+
+it('keeps a chat whose answer is being written right now', function (): void {
+    $user = aiUser('Viewer');
+    $assistant = app(Assistant::class);
+    $busy = $assistant->start($user, 'Being answered');
+    $done = $assistant->start($user, 'Answered');
+    $lock = Cache::lock('assistant:conversation:'.$busy->id, 60);
+    $lock->get();
+
+    expect($assistant->delete($busy, $user))->toBeFalse();
+    Livewire::test(AssistantPage::class)->call('deleteAllChats');
+    $lock->release();
+
+    expect(Conversation::query()->pluck('id')->all())->toBe([$busy->id])
+        ->and($done->fresh())->toBeNull();
+});
+
+it("deletes all of a user's chats, and no one else's", function (): void {
+    $other = User::factory()->withRole('Viewer')->create();
+    $theirs = app(Assistant::class)->start($other, 'Theirs');
+    $user = aiUser('Viewer');
+    app(Assistant::class)->start($user, 'One');
+    app(Assistant::class)->start($user, 'Two');
+
+    Livewire::test(AssistantPage::class)
+        ->assertSee('Delete all chats')
+        ->call('deleteAllChats')
+        ->assertDontSee('Delete all chats');
+
+    expect(Conversation::query()->pluck('id')->all())->toBe([$theirs->id])
+        ->and(AuditLog::query()->where('action', 'deleted_assistant_chat')->count())->toBe(2);
 });

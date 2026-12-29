@@ -83,7 +83,7 @@ final class Assistant
     public function step(Conversation $conversation, User $user): string
     {
         $this->assertOwner($conversation, $user);
-        $lock = Cache::lock('assistant:conversation:'.$conversation->getKey(), (int) config('assistant.timeout', 90) * 3);
+        $lock = Cache::lock(self::lockKey($conversation), (int) config('assistant.timeout', 90) * 3);
         if (! $lock->get()) {
             return self::BUSY;
         }
@@ -169,6 +169,56 @@ final class Assistant
             return;
         }
         $conversation->forceFill(['status' => Conversation::WORKING, 'steps' => 0, 'error' => null])->save();
+    }
+
+    /**
+     * Deletes one of the user's chats with its messages. The audit log keeps what each question
+     * asked. A chat whose answer is being written right now is left alone: false.
+     */
+    public function delete(Conversation $conversation, User $user): bool
+    {
+        $this->assertOwner($conversation, $user);
+        $lock = Cache::lock(self::lockKey($conversation), (int) config('assistant.timeout', 90) * 3);
+        if (! $lock->get()) {
+            return false;
+        }
+
+        try {
+            DB::transaction(function () use ($conversation, $user): void {
+                $questions = Message::query()->where('conversation_id', $conversation->getKey())->where('meta->kind', Message::QUESTION)->count();
+
+                Message::query()->where('conversation_id', $conversation->getKey())->delete();
+                $conversation->delete();
+
+                $this->audit->record('deleted_assistant_chat', changes: ['questions' => $questions], actor: $user, target: [
+                    'type' => 'Assistant chat',
+                    'id' => (string) $conversation->getKey(),
+                    'label' => $conversation->title,
+                ]);
+            });
+        } finally {
+            $lock->release();
+        }
+
+        return true;
+    }
+
+    /**
+     * Deletes all of the user's chats but those being answered right now.
+     *
+     * @return array{deleted: int, kept: int}
+     */
+    public function deleteAll(User $user): array
+    {
+        $deleted = 0;
+        $kept = 0;
+        Conversation::query()->where('user_id', $user->getKey())->orderBy('id')->each(
+            function (Conversation $conversation) use ($user, &$deleted, &$kept): void {
+                $this->delete($conversation, $user) ? $deleted++ : $kept++;
+            },
+        );
+
+        return ['deleted' => $deleted, 'kept' => $kept];
     }
 
     /** Questions the user may still ask today (UTC); null when there is no limit. */
@@ -396,6 +446,12 @@ final class Assistant
             'id' => (string) $conversation->getKey(),
             'label' => $conversation->title,
         ]);
+    }
+
+    /** Held while a step runs (or a chat is deleted), so the two never overlap. */
+    private static function lockKey(Conversation $conversation): string
+    {
+        return 'assistant:conversation:'.$conversation->getKey();
     }
 
     private function assertOwner(Conversation $conversation, User $user): void
