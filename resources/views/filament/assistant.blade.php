@@ -106,7 +106,7 @@
                 <x-filament::button type="submit" icon="heroicon-m-paper-airplane" :disabled="$working">Send</x-filament::button>
             </form>
             <p class="mg-ai-fine">
-                Only totals are sent to Claude (Anthropic): never a player or a single bet. Please don't type players' names, ids or other personal details.
+                Only totals are sent to {{ $sentTo }}: never a player or a single bet. Please don't type players' names, ids or other personal details.
                 @if ($remaining !== null)
                     {{ $remaining }} {{ \Illuminate\Support\Str::plural('question', $remaining) }} left today.
                 @endif

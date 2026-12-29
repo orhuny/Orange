@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Domain\Assistant\Assistant;
 use App\Domain\Assistant\CannotAsk;
 use App\Domain\Assistant\Models\Conversation;
+use App\Domain\Assistant\Provider;
 use App\Models\User;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -165,6 +166,7 @@ class AssistantPage extends Page
                 ->limit(30)
                 ->get(['id', 'title', 'status', 'updated_at']),
             'remaining' => $assistant->remainingToday($user),
+            'sentTo' => Provider::current()->label(),
             'suggestions' => [
                 "What was yesterday's GGR per currency?",
                 'Which games are furthest from their target RTP this month?',

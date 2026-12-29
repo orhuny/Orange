@@ -18,46 +18,77 @@ use Anthropic\Core\Exceptions\PaymentRequiredException;
 use Anthropic\Core\Exceptions\PermissionDeniedException;
 use Anthropic\Core\Exceptions\RateLimitException;
 use Illuminate\Support\Facades\Log;
+use Psr\Http\Client\ClientInterface;
 
 /**
- * Claude, through Anthropic's PHP SDK (Messages API).
+ * Claude, through Anthropic's PHP SDK (Messages API), served by Anthropic or by OpenRouter
+ * (see Provider).
  *
  * - Adaptive thinking at the configured effort.
- * - The server-side refusal fallback is on: if Claude declines a request, the API retries it
- *   on another model within the same call, instead of the question simply stopping.
  * - Caching: the system prompt's fixed part carries its own breakpoint (shared by every user),
  *   and the top-level one caches the conversation so far for the next step.
+ * - Anthropic: the server-side refusal fallback is on: if Claude declines a request, the API
+ *   retries it on another model within the same call, instead of the question simply stopping.
+ * - OpenRouter: the key goes as a bearer token, and requests may only be routed to providers
+ *   that don't store or train on what they're sent.
  */
 final class ClaudeAssistantModel implements AssistantModel
 {
     private const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
+    /** @param  ClientInterface|null  $transporter  tests only: the HTTP client the SDK sends through */
+    public function __construct(
+        private readonly Provider $provider,
+        private readonly ?ClientInterface $transporter = null,
+    ) {}
+
     public function reply(array $system, array $messages, array $tools): array
     {
+        $options = ['maxRetries' => (int) config('assistant.max_retries', 1)];
+        if ($this->transporter === null) {
+            // The SDK only times out the HTTP client it finds itself.
+            $options['timeout'] = (float) config('assistant.timeout', 90);
+        }
+
         try {
-            $message = $this->client()->beta->messages->create(
-                maxTokens: (int) config('assistant.max_tokens', 8000),
-                messages: $messages,
-                model: (string) config('assistant.model', 'claude-opus-5-5'),
-                cacheControl: ['type' => 'ephemeral'],
-                fallbacks: 'default',
-                outputConfig: ['effort' => (string) config('assistant.effort', 'medium')],
-                system: $system,
-                thinking: ['type' => 'adaptive'],
-                tools: $tools,
-                betas: [self::FALLBACK_BETA],
-                requestOptions: [
-                    'timeout' => (float) config('assistant.timeout', 90),
-                    'maxRetries' => (int) config('assistant.max_retries', 1),
-                ],
-            );
+            $client = $this->client();
+
+            if ($this->provider->isOpenRouter()) {
+                $options['extraBodyParams'] = ['provider' => ['data_collection' => 'deny']];
+
+                $message = $client->beta->messages->create(
+                    maxTokens: (int) config('assistant.max_tokens', 8000),
+                    messages: $messages,
+                    model: $this->provider->model,
+                    cacheControl: ['type' => 'ephemeral'],
+                    outputConfig: ['effort' => (string) config('assistant.effort', 'medium')],
+                    system: $system,
+                    thinking: ['type' => 'adaptive'],
+                    tools: $tools,
+                    requestOptions: $options,
+                );
+            } else {
+                $message = $client->beta->messages->create(
+                    maxTokens: (int) config('assistant.max_tokens', 8000),
+                    messages: $messages,
+                    model: $this->provider->model,
+                    cacheControl: ['type' => 'ephemeral'],
+                    fallbacks: 'default',
+                    outputConfig: ['effort' => (string) config('assistant.effort', 'medium')],
+                    system: $system,
+                    thinking: ['type' => 'adaptive'],
+                    tools: $tools,
+                    betas: [self::FALLBACK_BETA],
+                    requestOptions: $options,
+                );
+            }
         } catch (APIException $e) {
-            throw self::unavailable($e);
+            throw $this->unavailable($e);
         } catch (AnthropicException $e) {
             // The client itself couldn't be set up: no usable credentials.
-            Log::warning('assistant.claude.unconfigured', ['error' => $e->getMessage()]);
+            Log::warning('assistant.claude.unconfigured', ['provider' => $this->provider->name, 'error' => $e->getMessage()]);
 
-            throw new AssistantUnavailable('The assistant is not connected to Claude: no Anthropic API key is set. An admin needs to set ANTHROPIC_API_KEY.', 0, $e);
+            throw new AssistantUnavailable($this->noKey(), 0, $e);
         }
 
         /** @var list<array<string, mixed>> $content the blocks in the API's own format */
@@ -80,25 +111,54 @@ final class ClaudeAssistantModel implements AssistantModel
 
     private function client(): Client
     {
-        $key = config('assistant.api_key');
+        if (! $this->provider->isKnown()) {
+            throw new AssistantUnavailable('The assistant is not set up: ASSISTANT_PROVIDER must be "anthropic" or "openrouter". An admin needs to fix it.');
+        }
+
+        $options = $this->transporter === null ? null : ['transporter' => $this->transporter];
+        $key = $this->provider->apiKey;
+        $baseUrl = $this->provider->baseUrl;
+
+        if ($this->provider->isOpenRouter()) {
+            if ($key === null) {
+                throw new AssistantUnavailable($this->noKey());
+            }
+
+            return new Client(authToken: $key, baseUrl: $baseUrl, requestOptions: $options);
+        }
 
         // No key here: the SDK finds ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile itself.
-        return is_string($key) && $key !== '' ? new Client(apiKey: $key) : new Client;
+        return $key !== null
+            ? new Client(apiKey: $key, baseUrl: $baseUrl, requestOptions: $options)
+            : new Client(baseUrl: $baseUrl, requestOptions: $options);
+    }
+
+    private function noKey(): string
+    {
+        return "The assistant is not connected to Claude: no {$this->provider->account()} API key is set. An admin needs to set {$this->provider->keySetting()}.";
     }
 
     /** What the panel user is told, and what the log keeps. */
-    private static function unavailable(APIException $e): AssistantUnavailable
+    private function unavailable(APIException $e): AssistantUnavailable
     {
-        $status = $e instanceof APIStatusException ? $e->getCode() : null;
-        Log::warning('assistant.claude.failed', ['class' => $e::class, 'status' => $status, 'error' => $e->getMessage()]);
+        $status = $e instanceof APIStatusException ? $e->status : null;
+        Log::warning('assistant.claude.failed', [
+            'provider' => $this->provider->name,
+            'class' => $e::class,
+            'status' => $status,
+            'error' => $e->getMessage(),
+            // A connection error's own message hides the cause (DNS, TLS certificates…).
+            'cause' => $e->getPrevious()?->getMessage(),
+        ]);
 
+        $account = $this->provider->account();
         $message = match (true) {
-            $e instanceof AuthenticationException => 'The assistant is not connected to Claude: its Anthropic API key is missing or wrong. An admin needs to set ANTHROPIC_API_KEY.',
-            $e instanceof PaymentRequiredException, $e instanceof PermissionDeniedException => "The assistant's Anthropic account can't be used right now (billing or permissions). An admin needs to check it.",
+            $e instanceof AuthenticationException => "The assistant is not connected to Claude: its {$account} API key is missing or wrong. An admin needs to set {$this->provider->keySetting()}.",
+            $e instanceof PaymentRequiredException, $e instanceof PermissionDeniedException => "The assistant's {$account} account can't be used right now (credits, billing or permissions). An admin needs to check it.",
             $e instanceof RateLimitException => 'Too many questions at once. Try again in a minute.',
             $e instanceof InternalServerException => 'Claude is busy right now. Try again in a moment.',
             $e instanceof APITimeoutException => 'Claude took too long to answer. Try again, or ask a narrower question.',
-            $e instanceof APIConnectionException => "The server couldn't reach Claude. Try again in a moment.",
+            $e instanceof APIConnectionException => "The server couldn't reach {$account}. Try again in a moment.",
             $e instanceof BadRequestException => 'The question could not be sent to Claude. Start a new chat and try again.',
             default => 'The assistant could not answer right now. Try again in a moment.',
         };

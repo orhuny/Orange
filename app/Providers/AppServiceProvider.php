@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Assistant\AssistantModel;
 use App\Domain\Assistant\ClaudeAssistantModel;
+use App\Domain\Assistant\Provider;
 use App\Domain\Audit\Listeners\AuditObserver;
 use App\Domain\Audit\Listeners\RecordSignIns;
 use App\Domain\Audit\Services\AuditTrail;
@@ -67,8 +68,9 @@ class AppServiceProvider extends ServiceProvider
             return new EngineRegistry($app, $engines);
         });
 
-        // The admin assistant's replies come from Claude (tests swap in a fake).
-        $this->app->bind(AssistantModel::class, ClaudeAssistantModel::class);
+        // The admin assistant's replies come from Claude, served by Anthropic or OpenRouter
+        // (tests swap in a fake).
+        $this->app->bind(AssistantModel::class, fn (): AssistantModel => new ClaudeAssistantModel(Provider::current()));
     }
 
     public function boot(): void

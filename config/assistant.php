@@ -12,11 +12,28 @@ return [
     // Off: the page is hidden from everyone.
     'enabled' => (bool) env('ASSISTANT_ENABLED', true),
 
-    // Empty: the SDK looks for ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN or an `ant auth login`
-    // profile itself.
-    'api_key' => env('ANTHROPIC_API_KEY'),
+    // Who serves Claude: "anthropic" (a Claude Console key) or "openrouter" (an OpenRouter key).
+    // Switching is safe at any time: both speak the same Messages API, so old chats carry on.
+    'provider' => env('ASSISTANT_PROVIDER', 'anthropic'),
 
-    'model' => env('ASSISTANT_MODEL', 'claude-opus-5-5'),
+    'providers' => [
+
+        'anthropic' => [
+            // Empty: the SDK looks for ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN or an
+            // `ant auth login` profile itself.
+            'api_key' => env('ANTHROPIC_API_KEY'),
+            'model' => env('ASSISTANT_MODEL', 'claude-opus-5-5'),
+        ],
+
+        'openrouter' => [
+            'api_key' => env('OPENROUTER_API_KEY'),
+            // OpenRouter's model names: anthropic/claude-opus-5.5, anthropic/claude-sonnet-5.5…
+            'model' => env('OPENROUTER_MODEL', 'anthropic/claude-opus-5.5'),
+            // Its Anthropic-compatible endpoint; the SDK adds /v1/messages.
+            'base_url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api'),
+        ],
+
+    ],
 
     // How hard Claude thinks before answering: low, medium, high, xhigh or max.
     'effort' => env('ASSISTANT_EFFORT', 'medium'),
