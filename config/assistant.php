@@ -27,7 +27,8 @@ return [
 
         'openrouter' => [
             'api_key' => env('OPENROUTER_API_KEY'),
-            // OpenRouter's model names: anthropic/claude-opus-5.5, anthropic/claude-sonnet-5.5…
+            // OpenRouter's model names: anthropic/claude-opus-5.5, anthropic/claude-haiku-5.5…
+            // Other families work too (openai/gpt-4o-mini…), without Claude's thinking and caching.
             'model' => env('OPENROUTER_MODEL', 'anthropic/claude-opus-5.5'),
             // Its Anthropic-compatible endpoint; the SDK adds /v1/messages.
             'base_url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api'),

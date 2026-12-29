@@ -52,6 +52,18 @@ final readonly class Provider
         return $this->name === self::OPENROUTER;
     }
 
+    /** Claude itself, whoever serves it. OpenRouter also serves other families (openai/…, google/…). */
+    public function isClaude(): bool
+    {
+        return ! $this->isOpenRouter() || preg_match('#^~?anthropic/#', $this->model) === 1;
+    }
+
+    /** The model as panel users are told of it. */
+    public function modelName(): string
+    {
+        return $this->isClaude() ? 'Claude' : $this->model;
+    }
+
     /** Whose account the key belongs to, as panel users and admins are told. */
     public function account(): string
     {
@@ -71,6 +83,6 @@ final readonly class Provider
             return 'Claude (Anthropic)';
         }
 
-        return preg_match('#^~?anthropic/#', $this->model) === 1 ? 'Claude (Anthropic) via OpenRouter' : "{$this->model} via OpenRouter";
+        return $this->isClaude() ? 'Claude (Anthropic) via OpenRouter' : "{$this->model} via OpenRouter";
     }
 }

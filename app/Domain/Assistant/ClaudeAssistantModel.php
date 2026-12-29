@@ -31,6 +31,8 @@ use Psr\Http\Client\ClientInterface;
  *   retries it on another model within the same call, instead of the question simply stopping.
  * - OpenRouter: the key goes as a bearer token, and requests may only be routed to providers
  *   that don't store or train on what they're sent.
+ * - Another model family through OpenRouter (openai/gpt-4o-mini…): the plain Messages API only,
+ *   without Claude's own features (see reply()).
  */
 final class ClaudeAssistantModel implements AssistantModel
 {
@@ -55,7 +57,22 @@ final class ClaudeAssistantModel implements AssistantModel
 
             if ($this->provider->isOpenRouter()) {
                 $options['extraBodyParams'] = ['provider' => ['data_collection' => 'deny']];
+            }
 
+            if (! $this->provider->isClaude()) {
+                // Another family through OpenRouter (openai/…, google/…): the plain Messages API.
+                // Thinking, effort and cache breakpoints are Claude's own. Claude's strict schemas
+                // allow optional fields, which OpenAI's strict mode rejects, so the tools go
+                // without it.
+                $message = $client->beta->messages->create(
+                    maxTokens: (int) config('assistant.max_tokens', 8000),
+                    messages: self::withoutThinking($messages),
+                    model: $this->provider->model,
+                    system: self::withoutKeys($system, 'cache_control'),
+                    tools: self::withoutKeys($tools, 'strict'),
+                    requestOptions: $options,
+                );
+            } elseif ($this->provider->isOpenRouter()) {
                 $message = $client->beta->messages->create(
                     maxTokens: (int) config('assistant.max_tokens', 8000),
                     messages: $messages,
@@ -133,9 +150,43 @@ final class ClaudeAssistantModel implements AssistantModel
             : new Client(baseUrl: $baseUrl, requestOptions: $options);
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $blocks  system blocks or tool definitions
+     * @return list<array<string, mixed>>
+     */
+    private static function withoutKeys(array $blocks, string $key): array
+    {
+        return array_map(static function (array $block) use ($key): array {
+            unset($block[$key]);
+
+            return $block;
+        }, $blocks);
+    }
+
+    /**
+     * Claude's thinking blocks, left out for another model: only Claude can read them, and a chat
+     * Claude started may carry on with another model after the provider is switched.
+     *
+     * @param  list<array<string, mixed>>  $messages
+     * @return list<array<string, mixed>>
+     */
+    private static function withoutThinking(array $messages): array
+    {
+        return array_map(static function (array $message): array {
+            if (is_array($message['content'] ?? null)) {
+                $message['content'] = array_values(array_filter(
+                    $message['content'],
+                    static fn (mixed $block): bool => ! is_array($block) || ! in_array($block['type'] ?? null, ['thinking', 'redacted_thinking'], true),
+                ));
+            }
+
+            return $message;
+        }, $messages);
+    }
+
     private function noKey(): string
     {
-        return "The assistant is not connected to Claude: no {$this->provider->account()} API key is set. An admin needs to set {$this->provider->keySetting()}.";
+        return "The assistant is not connected: no {$this->provider->account()} API key is set. An admin needs to set {$this->provider->keySetting()}.";
     }
 
     /** What the panel user is told, and what the log keeps. */
@@ -152,14 +203,15 @@ final class ClaudeAssistantModel implements AssistantModel
         ]);
 
         $account = $this->provider->account();
+        $model = $this->provider->modelName();
         $message = match (true) {
-            $e instanceof AuthenticationException => "The assistant is not connected to Claude: its {$account} API key is missing or wrong. An admin needs to set {$this->provider->keySetting()}.",
+            $e instanceof AuthenticationException => "The assistant is not connected: its {$account} API key is missing or wrong. An admin needs to set {$this->provider->keySetting()}.",
             $e instanceof PaymentRequiredException, $e instanceof PermissionDeniedException => "The assistant's {$account} account can't be used right now (credits, billing or permissions). An admin needs to check it.",
             $e instanceof RateLimitException => 'Too many questions at once. Try again in a minute.',
-            $e instanceof InternalServerException => 'Claude is busy right now. Try again in a moment.',
-            $e instanceof APITimeoutException => 'Claude took too long to answer. Try again, or ask a narrower question.',
+            $e instanceof InternalServerException => "{$model} is busy right now. Try again in a moment.",
+            $e instanceof APITimeoutException => "{$model} took too long to answer. Try again, or ask a narrower question.",
             $e instanceof APIConnectionException => "The server couldn't reach {$account}. Try again in a moment.",
-            $e instanceof BadRequestException => 'The question could not be sent to Claude. Start a new chat and try again.',
+            $e instanceof BadRequestException => "The question could not be sent to {$model}. Start a new chat and try again.",
             default => 'The assistant could not answer right now. Try again in a moment.',
         };
 

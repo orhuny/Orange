@@ -104,6 +104,46 @@ it('sends OpenRouter the same Messages request, with its key as a bearer token',
         ->and($reply['refusal'])->toBeNull();
 });
 
+it('sends another model on OpenRouter only the plain Messages API', function (): void {
+    config(['assistant.provider' => 'openrouter', 'assistant.providers.openrouter.model' => 'openai/gpt-4o-mini']);
+    $strictTool = [
+        'name' => 'bet_totals',
+        'description' => 'Count bets.',
+        'input_schema' => ['type' => 'object', 'properties' => ['from' => ['type' => 'string'], 'group_by' => ['type' => 'string']], 'required' => ['from'], 'additionalProperties' => false],
+        'strict' => true,
+    ];
+
+    aiModel($this, aiReply('openai/gpt-4o-mini'))->reply(
+        [['type' => 'text', 'text' => 'You answer from lookups.', 'cache_control' => ['type' => 'ephemeral']]],
+        [
+            ['role' => 'user', 'content' => [['type' => 'text', 'text' => 'How many bets?']]],
+            // A chat Claude started before the provider was switched.
+            ['role' => 'assistant', 'content' => [
+                ['type' => 'thinking', 'thinking' => 'Look it up.', 'signature' => 'c2ln'],
+                ['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'bet_totals', 'input' => ['from' => '2026-12-01']],
+            ]],
+            ['role' => 'user', 'content' => [['type' => 'tool_result', 'tool_use_id' => 'toolu_1', 'content' => '{"bets":3}']]],
+        ],
+        [$strictTool],
+    );
+
+    [, $body] = aiSent($this);
+    // OpenAI's strict mode rejects optional fields, which Claude's allows.
+    expect($body['tools'][0])->not->toHaveKey('strict')
+        ->and($body['tools'][0]['input_schema']['required'])->toBe(['from'])
+        ->and($body)->not->toHaveKeys(['thinking', 'output_config', 'cache_control', 'fallbacks'])
+        ->and($body['system'][0])->toBe(['type' => 'text', 'text' => 'You answer from lookups.'])
+        ->and(array_column($body['messages'][1]['content'], 'type'))->toBe(['tool_use'])
+        ->and($body['provider'])->toBe(['data_collection' => 'deny']);
+});
+
+it('names the model that failed', function (): void {
+    config(['assistant.provider' => 'openrouter', 'assistant.providers.openrouter.model' => 'openai/gpt-4o-mini']);
+    $failure = new Response(400, ['Content-Type' => 'application/json'], (string) json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'Invalid schema']]));
+
+    expect(fn () => aiAsk(aiModel($this, $failure)))->toThrow(AssistantUnavailable::class, 'The question could not be sent to openai/gpt-4o-mini.');
+});
+
 it('sends Anthropic the request with its API key and the refusal fallback', function (): void {
     config(['assistant.provider' => 'anthropic']);
 
