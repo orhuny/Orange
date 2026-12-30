@@ -9,8 +9,7 @@ use function Pest\Laravel\withHeaders;
 use function Pest\Laravel\withServerVariables;
 
 // In production Octane (RoadRunner) sits behind nginx, which proxies every request from
-// 127.0.0.1. The app must still see each player's own address: play-api's rate limit and the
-// audit log go by it.
+// 127.0.0.1. The app must still see each visitor's own address: the audit log records it.
 beforeEach(function (): void {
     Route::get('/_test/ip', fn (Request $request): string => (string) $request->ip());
 });

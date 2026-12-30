@@ -19,8 +19,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // The player API behind Orange's game and lobby pages, authenticated by the play session.
+// No rate limit, here or on the public game routes below: a player must never be refused a
+// bet or a page, and players in a venue or behind a carrier's NAT share one address.
 Route::prefix('play-api')
-    ->middleware([AuthenticatePlaySession::class, 'throttle:120,1'])
+    ->middleware([AuthenticatePlaySession::class])
     ->group(function (): void {
         Route::get('/session', [PlayController::class, 'session']);
         Route::get('/balance', [PlayController::class, 'balance']);
@@ -36,13 +38,12 @@ Route::prefix('play-api')
 Route::prefix('v1')->group(function (): void {
     Route::post('/fairness/verify', VerifyController::class);
 
-    // Public per-game fairness: what to verify with, and a verifier; and a round's details.
-    Route::middleware('throttle:60,1')->group(function (): void {
-        Route::get('/fairness/{code}', [GameFairnessController::class, 'show'])->where('code', '[a-z0-9_-]+');
-        Route::get('/fairness/{code}/verify', [GameFairnessController::class, 'verify'])->where('code', '[a-z0-9_-]+');
-        Route::get('/rounds/{uuid}', [RoundController::class, 'show'])->whereUuid('uuid');
-        Route::get('/rounds/{uuid}/bets', [RoundController::class, 'bets'])->whereUuid('uuid');
-    });
+    // Public per-game fairness: what to verify with, and a verifier; and a round's details
+    // (the crash pages read these).
+    Route::get('/fairness/{code}', [GameFairnessController::class, 'show'])->where('code', '[a-z0-9_-]+');
+    Route::get('/fairness/{code}/verify', [GameFairnessController::class, 'verify'])->where('code', '[a-z0-9_-]+');
+    Route::get('/rounds/{uuid}', [RoundController::class, 'show'])->whereUuid('uuid');
+    Route::get('/rounds/{uuid}/bets', [RoundController::class, 'bets'])->whereUuid('uuid');
 
     Route::middleware([VerifyOperatorSignature::class, EnforceIdempotency::class])
         ->group(function (): void {

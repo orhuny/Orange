@@ -21,10 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // (AppServiceProvider): trust the forwarded scheme so https signed URLs, such as
         // admin file uploads, validate.
         // And the client address: under Octane nginx proxies every request from 127.0.0.1,
-        // so without X-Forwarded-For all players would share one IP, and one rate limit
-        // (play-api's throttle), and the audit log would show 127.0.0.1. Only the connecting
-        // peer is trusted, so the address is the last one it added: nginx must set the header
-        // itself (proxy_set_header X-Forwarded-For $remote_addr), never pass on a client's.
+        // so without X-Forwarded-For the audit log and the sign-in records would show
+        // 127.0.0.1 for everyone. Only the connecting peer is trusted, so the address is the
+        // last one it added: nginx must set the header itself
+        // (proxy_set_header X-Forwarded-For $remote_addr), never pass on a client's.
         $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_FOR);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

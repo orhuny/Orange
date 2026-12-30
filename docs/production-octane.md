@@ -25,8 +25,8 @@ operator, game and wallet, with a matching ledger. Each worker used about 100 MB
   from a role takes effect in every worker at once. Otherwise each worker would keep its own
   in-memory copy until it restarted.
 - `bootstrap/app.php` trusts `X-Forwarded-For` from the connecting peer (nginx on 127.0.0.1).
-  Without it every player would appear as 127.0.0.1 and share play-api's per-IP rate limit
-  (120 a minute for everyone), and the audit log would show 127.0.0.1.
+  Without it the audit log and sign-in records would show 127.0.0.1 for everyone.
+- The player and public game routes have no rate limit at all (routes/api.php).
 - Code rules that keep this safe: no request state in `static` properties or singletons (the
   slot models' static caches hold read-only tables), no `exit`/`header()`/superglobals.
 
@@ -96,9 +96,8 @@ Keep the existing Reverb websocket location as it is. `X-Forwarded-Proto` from C
 passed on unchanged.
 
 **Real visitor IPs behind Cloudflare.** nginx's `$remote_addr` is a Cloudflare edge address
-unless nginx is told to read `CF-Connecting-IP` from Cloudflare's ranges. Without that, players
-who reach us through the same edge share one rate limit, and the audit log shows Cloudflare's
-addresses (as it did under php-fpm). To use real addresses:
+unless nginx is told to read `CF-Connecting-IP` from Cloudflare's ranges. Without that the
+audit log shows Cloudflare's addresses (as it did under php-fpm). To use real addresses:
 
 ```bash
 { for ip in $(curl -s https://www.cloudflare.com/ips-v4) $(curl -s https://www.cloudflare.com/ips-v6); do
