@@ -52,7 +52,7 @@ Ports: Octane listens on 127.0.0.1:8000, and RoadRunner's control port on 127.0.
 
 ```ini
 [program:orange-octane]
-command=php /var/www/orange/artisan octane:start --server=roadrunner --host=127.0.0.1 --port=8000 --workers=16 --max-requests=500
+command=php /var/www/orange/artisan octane:start --server=roadrunner --host=127.0.0.1 --port=8000 --workers=12 --max-requests=500
 directory=/var/www/orange
 user=www-data
 autostart=true
@@ -68,7 +68,8 @@ Then `supervisorctl reread && supervisorctl update`. Check it: `curl -s -o /dev/
 
 `--workers` is how many requests run at the same time. A bet waits on the operator's wallet,
 and an assistant reply on the model, so use more workers than CPU cores: about 2–4× the cores,
-at about 100 MB of RAM each. `--max-requests=500` restarts each worker now and then, so a slow
+at about 100 MB of RAM each. srvtommy has 4 cores and 8 GB (6.4 GB free before Octane): 12 workers take
+about 1.2 GB. If pages slow down at busy times while `top` shows the CPU is not maxed out, raise it to 16. `--max-requests=500` restarts each worker now and then, so a slow
 leak can't grow.
 
 ### nginx
