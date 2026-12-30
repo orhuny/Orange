@@ -39,6 +39,19 @@ Octane workers and how many requests each served:
 ./rr workers -c .rr.yaml -o version=3 -o rpc.listen=tcp://127.0.0.1:6001
 ```
 
+## Load test
+
+GET only: no bets, no wallet calls. Run it on the server, at a quiet time; players share the
+same machine.
+
+```bash
+php scripts/loadtest.php --player -c 10,50,100 -n 1000 http://127.0.0.1   # player pages + game APIs
+php scripts/loadtest.php -c 50 -n 2000 http://127.0.0.1/up                  # one URL
+php scripts/loadtest.php -h                                                 # all options
+```
+Healthy: failed 0%, p99 stays low as "at once" grows. 502s or "no answer": not enough
+workers or Octane down. Watch `top` in a second terminal while it runs.
+
 ## Restart
 
 ```bash
