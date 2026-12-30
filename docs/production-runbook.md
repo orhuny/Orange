@@ -52,6 +52,14 @@ php scripts/loadtest.php -h                                                 # al
 Healthy: failed 0%, p99 stays low as "at once" grows. 502s or "no answer": not enough
 workers or Octane down. Watch `top` in a second terminal while it runs.
 
+Real bets (slot, dice) as a temporary operator with a stand-in wallet; deleted at the end:
+```bash
+$A loadtest:bets --concurrency=10,50,100 --bets=1000                 # wallet answers at once
+$A loadtest:bets --concurrency=10,50,100 --bets=1000 --wallet-ms=80  # like a real operator's wallet
+$A loadtest:bets --cleanup                                           # if a test was killed half-way
+```
+It ends with "Bets in the database: N (answered as placed: N) ✓" and "Deleted the test data".
+
 ## Restart
 
 ```bash
